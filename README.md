@@ -37,9 +37,18 @@ Each method exports `solve(instance: dict, seed: int = 42) -> dict` with keys `s
 
 Robot is a point. Maps are bounded rectangles with polygonal obstacles. Obstacle interiors are forbidden; touching obstacle boundaries is allowed. Length is Euclidean polyline length. Timing: report preprocessing separately from query execution, and disclose exact per-method measurement boundary.
 
+## Shared maps and visualization
+
+- Map contract and collision rules: [`instances/README.md`](instances/README.md); schema: [`instances/schema.json`](instances/schema.json).
+- M03 has offset start/goal so the 2-unit passage requires a bent path.
+- M04 is a seven-obstacle zigzag/clutter stress test, not tuned to any one method.
+- Render all maps: `python -m src.visualization --all`.
+- Render Visibility Graph paths: `python -m src.visualization --all --method visibility`.
+- Validate maps and shared collision policy: `python -m pytest -q tests/test_geometry.py`.
+
 ## Experiments
 
-- Shared instances: `M01_simple`, `M02_cluttered`, `M03_narrow_passage`; use the same start/goal and collision conventions.
+- Shared instances: `M01_simple`, `M02_cluttered`, `M03_narrow_passage`, `M04_complex_maze`; use the same start/goal and collision conventions.
 - PRM* should run with recorded independent seeds, targeting 50–100 repeated runs per instance.
 - Compute gap (%) versus the collision-free Visibility Graph shortest-path length on the **same geometry**: `100*(L_method-L_visibility)/L_visibility` where defined.
 - Keep failed runs; save machine details and random seeds. Do not fabricate results or claim optimality certificates absent from code.
