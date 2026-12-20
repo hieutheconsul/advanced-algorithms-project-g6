@@ -3,6 +3,49 @@ import heapq
 from math import hypot
 from time import perf_counter
 from src.geometry import free_segment, length, validate_instance
+def build_visibility_graph(instance):
+    """
+    Build a visibility graph from a 2D polygonal map.
+    Returns:
+        points: list of vertex coordinates
+        adj: weighted adjacency list
+    """
+
+    validate_instance(instance)
+
+    # Step 1: Extract obstacle vertices
+    corners = [
+        tuple(v)
+        for polygon in instance["obstacles"]
+        for v in polygon
+    ]
+
+    # Step 2: Create graph nodes
+    points = [
+        tuple(instance["start"]),
+        tuple(instance["goal"]),
+        *corners
+    ]
+
+    # Step 3: Initialize adjacency list
+    adj = [[] for _ in points]
+
+    # Step 4: Connect mutually visible nodes
+    for i in range(len(points)):
+        for j in range(i + 1, len(points)):
+
+            if free_segment(instance, points[i], points[j]):
+
+                w = hypot(
+                    points[i][0] - points[j][0],
+                    points[i][1] - points[j][1]
+                )
+
+                adj[i].append((j, w))
+                adj[j].append((i, w))
+
+    return points, adj
+
 
 def _astar(points, adj, start=0, goal=1):
     def h(u):
@@ -29,22 +72,30 @@ def _astar(points, adj, start=0, goal=1):
     return []
 
 def solve(instance, seed=42):
-    validate_instance(instance)
+    # Step 1: Build visibility graph
     t0 = perf_counter()
-    corners = [tuple(v) for polygon in instance["obstacles"] for v in polygon]
-    pts = [tuple(instance["start"]), tuple(instance["goal"]), *corners]
-    adj = [[] for _ in pts]
-    for i in range(len(pts)):
-        for j in range(i+1, len(pts)):
-            if free_segment(instance, pts[i], pts[j]):
-                w = hypot(pts[i][0]-pts[j][0], pts[i][1]-pts[j][1])
-                adj[i].append((j, w))
-                adj[j].append((i, w))
-    build_time = perf_counter()-t0
+    points, adj = build_visibility_graph(instance)
+    build_time = perf_counter() - t0
+
+    # Step 2: Run A*
     t1 = perf_counter()
-    path = _astar(pts, adj)
-    query_time = perf_counter()-t1
-    return dict(success=bool(path), path=path,
-                path_length=length(path) if path else None,
-                offline_time=build_time, online_time=query_time,
-                n_regions=None, status="ok" if path else "no_path")
+    path = _astar(points, adj)
+    search_time = perf_counter() - t1
+
+    # Step 3: Calculate graph statistics
+    n_nodes = len(points)
+    n_edges = sum(len(neighbors) for neighbors in adj) // 2 #Handshaking Lemma
+
+    # Step 4: Return results
+    return {
+        "success": bool(path),
+        "path": path,
+        "path_length": length(path) if path else None,
+        "offline_time": build_time,
+        "online_time": search_time,
+        "total_time": build_time + search_time,
+        "n_nodes": n_nodes,
+        "n_edges": n_edges,
+        "n_regions": None,
+        "status": "ok" if path else "no_path"
+    }
