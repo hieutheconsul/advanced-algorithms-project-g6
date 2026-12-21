@@ -56,7 +56,14 @@ Run on the official timing machine (this Mac), plugged in, nothing else running.
 ```
 
 ## 7. Week 5: E2 scaling, E3 profiling, paper reproduction
-(Filled in when the Week 5 tracks are committed; see `scripts/run_week5_timing.sh`.)
+PRM* (dev run took ~10 min; final run: set `method_seeds: {start: 0, count: 50}` and `out: results/e2/prm_final.jsonl` in the config):
+```bash
+.venv/bin/python experiments/run.py experiments/configs/e2_prm.yaml > /dev/null
+.venv/bin/python analysis/plots.py e2_prm results/e2/prm.jsonl          # -> report/figures/e2_prm_loglog.pdf, results/e2/prm_fits.json
+.venv/bin/python analysis/profile_prm.py                                # -> results/e3/prm_profile.json
+.venv/bin/python analysis/plots.py e3_prm results/e3/prm_profile.json   # -> report/figures/e3_prm.pdf
+```
+(More Week 5 steps are added as the tracks are committed; all timing runs are collected in `scripts/run_week5_timing.sh`.)
 
 ## Report
 ```bash
