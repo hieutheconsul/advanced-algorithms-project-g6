@@ -1,0 +1,64 @@
+# E2 for GCS (W5-B1, Plan W5-B#1/#2): time vs number of regions.
+#
+#   x-axis: n_regions of the decomposition (taken from each row, not from the knob below).
+#   knobs : CDT refinement via triangle's max-area flag (decomp_kw.max_area) and the
+#           box grid size (decomp_kw.n_cells), on ONE fixed map family.
+#   timed : relaxation (Clarabel, 1 thread) and the exact MICP (SCIP/MOSEK, 1 thread,
+#           time limit 60 s). cvxpy compile time (problem.compilation_time ->
+#           compile_time_s) is logged separately from the solver time
+#           (solver_stats.solve_time -> solve_time_s); model_build_time_s is the cvxpy
+#           expression build. Clarabel "optimal_inaccurate" is kept and flagged in
+#           metrics.status (docs/review_queue.md).
+#
+# Region counts on random_nonconvex size 60 seed 0 (probe, W5):
+#   CDT max_area: none 78 | 200 103 | 100 158 | 50 278 | 20 643 | 10 1287 | 5 2532 | 2.5 ~5000
+#   boxes n_cells: 8 11 | 12 18 | 16 26 | 24 46 | 32 56 | 48 87 | 64 111 | 96 165 | 128 217
+#
+# MICP only on <= ~60 regions (Plan W5 pitfall): boxes n_cells 8..32 plus the unrefined
+# CDT (78 regions, one exact-partition point). Runs that hit the time limit have
+# metrics.status = "time_limit": censored (hollow markers, not fitted), never dropped.
+#
+# Seeds (Global rule 3): TUNING seeds only (instance seeds 0-4, rounding seeds 0-4).
+# Timings are DEV timings until re-run on the official machine (W5-B1 human step):
+#   .venv/bin/python experiments/run.py experiments/configs/e2_gcs.yaml --dry-run
+#   .venv/bin/python experiments/run.py experiments/configs/e2_gcs.yaml
+# Then: .venv/bin/python analysis/fig_gcs.py   (figure + results/e2/gcs_slopes.json)
+
+timeout_s: 150               # MICP limit 60 s + start-up; relaxation on ~5k regions takes ~15 s
+tracemalloc: false           # timing run: tracemalloc inflates pure-Python timings
+out: results/e2/gcs.jsonl
+resume: true
+
+instances:
+  - {family: random_nonconvex, size: 60, seeds: {start: 0, count: 5}}
+
+methods:
+  # ---- relaxation + rounding, CDT refined by max_area (8 region counts, ~78 .. ~5000) ----
+  - {name: gcs, params: {kind: cdt, rounding: mixed, max_paths: 10, max_trials: 100}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: cdt, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {max_area: 200}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: cdt, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {max_area: 100}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: cdt, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {max_area: 50}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: cdt, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {max_area: 20}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: cdt, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {max_area: 10}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: cdt, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {max_area: 5}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: cdt, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {max_area: 2.5}}, seeds: {start: 0, count: 5}}
+
+  # ---- relaxation + rounding, boxes by grid size (9 region counts, ~11 .. ~220) ----
+  - {name: gcs, params: {kind: boxes, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 8}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: boxes, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 12}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: boxes, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 16}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: boxes, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 24}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: boxes, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 32}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: boxes, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 48}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: boxes, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 64}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: boxes, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 96}}, seeds: {start: 0, count: 5}}
+  - {name: gcs, params: {kind: boxes, rounding: mixed, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 128}}, seeds: {start: 0, count: 5}}
+
+  # ---- exact MICP (deterministic, one run per map), <= ~60 regions + unrefined CDT ----
+  - {name: gcs_micp, params: {kind: boxes, time_limit_s: 60, decomp_kw: {n_cells: 8}}}
+  - {name: gcs_micp, params: {kind: boxes, time_limit_s: 60, decomp_kw: {n_cells: 12}}}
+  - {name: gcs_micp, params: {kind: boxes, time_limit_s: 60, decomp_kw: {n_cells: 16}}}
+  - {name: gcs_micp, params: {kind: boxes, time_limit_s: 60, decomp_kw: {n_cells: 20}}}
+  - {name: gcs_micp, params: {kind: boxes, time_limit_s: 60, decomp_kw: {n_cells: 24}}}
+  - {name: gcs_micp, params: {kind: boxes, time_limit_s: 60, decomp_kw: {n_cells: 32}}}
+  - {name: gcs_micp, params: {kind: cdt, time_limit_s: 60}}

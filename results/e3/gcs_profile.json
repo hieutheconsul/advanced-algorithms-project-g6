@@ -1,0 +1,513 @@
+{
+ "generated_by": "analysis/profile_gcs.py",
+ "git": "bd073e5",
+ "timing": "DEV",
+ "instance": {
+  "family": "random_nonconvex",
+  "size": 60,
+  "seed": 0
+ },
+ "rounding": {
+  "kind": "mixed",
+  "max_paths": 10,
+  "max_trials": 100,
+  "seed": 0
+ },
+ "stages": [
+  "decomposition",
+  "region_graph",
+  "attach",
+  "model_build",
+  "compile",
+  "solve",
+  "cvxpy_other",
+  "rounding",
+  "restriction_cvxpy",
+  "restriction_solve"
+ ],
+ "sizes": [
+  {
+   "label": "small",
+   "kind": "cdt",
+   "decomp_kw": {},
+   "n_regions": 78,
+   "n_edges": 172,
+   "relaxation_status": "optimal",
+   "n_candidates": 3,
+   "n_restrictions": 3,
+   "stage_time_s": {
+    "decomposition": 0.004634875000192551,
+    "region_graph": 0.0003203749984095339,
+    "attach": 5.820899968966842e-05,
+    "model_build": 0.002813833998516202,
+    "compile": 0.002888202667236328,
+    "solve": 0.021750164,
+    "cvxpy_other": 0.0013662950404659986,
+    "rounding": 0.003136291001283098,
+    "restriction_cvxpy": 0.01905066399667691,
+    "restriction_solve": 0.00101508
+   },
+   "stage_share": {
+    "decomposition": 0.08126513723432893,
+    "region_graph": 0.005617264373066603,
+    "attach": 0.0010206019251559958,
+    "model_build": 0.04933608911449391,
+    "compile": 0.050640025050031394,
+    "solve": 0.38135441889063465,
+    "cvxpy_other": 0.023955803330497513,
+    "rounding": 0.05498985811170171,
+    "restriction_cvxpy": 0.3340229939385036,
+    "restriction_solve": 0.017797808031585666
+   },
+   "stage_sum_s": 0.05703398970247029,
+   "wall_s": 0.05717858299976797,
+   "coverage": 0.9974711983104187,
+   "repeats": 3,
+   "cprofile": {
+    "total_s": 0.11581132600000002,
+    "wall_s": 0.11586466600056156,
+    "entry_cumtime_s": {
+     "decomposition": 0.008424833000000001,
+     "region_graph": 0.000704291,
+     "attach": 9.6834e-05,
+     "model_build": 0.007310166000000001,
+     "compile": 0.050830166,
+     "solve": 0.024696959,
+     "restriction": 0.060584582000000005
+    },
+    "note": "compile/solve here sum ALL cvxpy calls (relaxation + restriction SOCPs)",
+    "top_tottime": [
+     {
+      "function": "~:0(<method 'solve' of 'builtins.DefaultSolver' objects>)",
+      "ncalls": 4,
+      "tottime_s": 0.021710583000000002,
+      "cumtime_s": 0.021710583000000002
+     },
+     {
+      "function": "performance_utils.py:74(_compute_once)",
+      "ncalls": 13605,
+      "tottime_s": 0.004974885,
+      "cumtime_s": 0.021801656000000003
+     },
+     {
+      "function": "rounding.py:67(random_path)",
+      "ncalls": 100,
+      "tottime_s": 0.003293264,
+      "cumtime_s": 0.005000204
+     },
+     {
+      "function": "~:0(<built-in method builtins.isinstance>)",
+      "ncalls": 31795,
+      "tottime_s": 0.00320849,
+      "cumtime_s": 0.006779979
+     },
+     {
+      "function": "performance_utils.py:48(_cache_key)",
+      "ncalls": 13605,
+      "tottime_s": 0.002821769,
+      "cumtime_s": 0.006591015
+     },
+     {
+      "function": "clarabel_conif.py:228(new_solver)",
+      "ncalls": 4,
+      "tottime_s": 0.002155082,
+      "cumtime_s": 0.002208958
+     },
+     {
+      "function": "atom.py:43(__init__)",
+      "ncalls": 1554,
+      "tottime_s": 0.0018525820000000002,
+      "cumtime_s": 0.006727004000000001
+     },
+     {
+      "function": "~:0(<built-in method _abc._abc_instancecheck>)",
+      "ncalls": 16161,
+      "tottime_s": 0.001741279,
+      "cumtime_s": 0.001904426
+     },
+     {
+      "function": "leaf.py:100(__init__)",
+      "ncalls": 830,
+      "tottime_s": 0.0017146300000000002,
+      "cumtime_s": 0.003369378
+     },
+     {
+      "function": "~:0(<built-in method builtins.getattr>)",
+      "ncalls": 31648,
+      "tottime_s": 0.0016979780000000002,
+      "cumtime_s": 0.001698145
+     },
+     {
+      "function": "<frozen abc>:117(__instancecheck__)",
+      "ncalls": 16161,
+      "tottime_s": 0.001667938,
+      "cumtime_s": 0.003572364
+     },
+     {
+      "function": "numeric.py:2320(isclose)",
+      "ncalls": 234,
+      "tottime_s": 0.001361914,
+      "cumtime_s": 0.002920461
+     },
+     {
+      "function": "region.py:70(from_vertices)",
+      "ncalls": 78,
+      "tottime_s": 0.001357626,
+      "cumtime_s": 0.006901789
+     },
+     {
+      "function": "scopes.py:49(dpp_scope_active)",
+      "ncalls": 13917,
+      "tottime_s": 0.001233013,
+      "cumtime_s": 0.0019558590000000003
+     },
+     {
+      "function": "scopes.py:73(quad_form_dpp_scope_active)",
+      "ncalls": 13605,
+      "tottime_s": 0.00119319,
+      "cumtime_s": 0.001852998
+     }
+    ]
+   }
+  },
+  {
+   "label": "medium",
+   "kind": "cdt",
+   "decomp_kw": {
+    "max_area": 20
+   },
+   "n_regions": 643,
+   "n_edges": 1808,
+   "relaxation_status": "optimal_inaccurate",
+   "n_candidates": 19,
+   "n_restrictions": 19,
+   "stage_time_s": {
+    "decomposition": 0.0323539589990105,
+    "region_graph": 0.0025473330024397,
+    "attach": 6.995900184847414e-05,
+    "model_build": 0.011182541002199287,
+    "compile": 0.008584737777709961,
+    "solve": 0.502585044,
+    "cvxpy_other": 0.011861676220124462,
+    "rounding": 0.013504127993655857,
+    "restriction_cvxpy": 0.7730273339988214,
+    "restriction_solve": 0.051773625000000004
+   },
+   "stage_share": {
+    "decomposition": 0.02298698481160999,
+    "region_graph": 0.0018098404908958774,
+    "attach": 4.9704783052221e-05,
+    "model_build": 0.007945021509751637,
+    "compile": 0.00609932271082833,
+    "solve": 0.3570788592927273,
+    "cvxpy_other": 0.008427536522518788,
+    "rounding": 0.009594472969867403,
+    "restriction_cvxpy": 0.549223901351106,
+    "restriction_solve": 0.036784355557642555
+   },
+   "stage_sum_s": 1.4074903369958096,
+   "wall_s": 1.4176069589993858,
+   "coverage": 0.992863591745686,
+   "repeats": 3,
+   "cprofile": {
+    "total_s": 2.9107940850000014,
+    "wall_s": 2.911440332998609,
+    "entry_cumtime_s": {
+     "decomposition": 0.059065375,
+     "region_graph": 0.004999458,
+     "attach": 0.00011412500000000001,
+     "model_build": 0.021297958000000002,
+     "compile": 1.61829846,
+     "solve": 0.566931543,
+     "restriction": 2.252261459
+    },
+    "note": "compile/solve here sum ALL cvxpy calls (relaxation + restriction SOCPs)",
+    "top_tottime": [
+     {
+      "function": "~:0(<method 'solve' of 'builtins.DefaultSolver' objects>)",
+      "ncalls": 20,
+      "tottime_s": 0.5351411690000001,
+      "cumtime_s": 0.5351411690000001
+     },
+     {
+      "function": "performance_utils.py:74(_compute_once)",
+      "ncalls": 467286,
+      "tottime_s": 0.174245382,
+      "cumtime_s": 0.7399854610000001
+     },
+     {
+      "function": "~:0(<built-in method builtins.isinstance>)",
+      "ncalls": 1007763,
+      "tottime_s": 0.09814307700000001,
+      "cumtime_s": 0.22248287300000003
+     },
+     {
+      "function": "performance_utils.py:48(_cache_key)",
+      "ncalls": 467286,
+      "tottime_s": 0.093503714,
+      "cumtime_s": 0.21717556400000002
+     },
+     {
+      "function": "leaf.py:100(__init__)",
+      "ncalls": 29366,
+      "tottime_s": 0.062279230000000005,
+      "cumtime_s": 0.13077744500000002
+     },
+     {
+      "function": "atom.py:43(__init__)",
+      "ncalls": 54536,
+      "tottime_s": 0.060108931000000004,
+      "cumtime_s": 0.21486464500000002
+     },
+     {
+      "function": "<frozen abc>:117(__instancecheck__)",
+      "ncalls": 548179,
+      "tottime_s": 0.05610874800000001,
+      "cumtime_s": 0.12434221300000001
+     },
+     {
+      "function": "~:0(<built-in method builtins.getattr>)",
+      "ncalls": 1060894,
+      "tottime_s": 0.055863813000000005,
+      "cumtime_s": 0.055863897
+     },
+     {
+      "function": "~:0(<built-in method _abc._abc_instancecheck>)",
+      "ncalls": 548179,
+      "tottime_s": 0.05408057300000001,
+      "cumtime_s": 0.06823346500000001
+     },
+     {
+      "function": "expression.py:635(is_scalar)",
+      "ncalls": 112658,
+      "tottime_s": 0.041816311,
+      "cumtime_s": 0.075492378
+     },
+     {
+      "function": "scopes.py:49(dpp_scope_active)",
+      "ncalls": 475710,
+      "tottime_s": 0.040406170000000005,
+      "cumtime_s": 0.063786483
+     },
+     {
+      "function": "expression.py:344(is_constant)",
+      "ncalls": 63025,
+      "tottime_s": 0.039689999000000004,
+      "cumtime_s": 0.119531436
+     },
+     {
+      "function": "scopes.py:73(quad_form_dpp_scope_active)",
+      "ncalls": 467286,
+      "tottime_s": 0.039198016,
+      "cumtime_s": 0.06093011
+     },
+     {
+      "function": "converters.py:198(convert_expr)",
+      "ncalls": 35789,
+      "tottime_s": 0.036977670000000004,
+      "cumtime_s": 0.18700828600000002
+     },
+     {
+      "function": "expression.py:725(cast)",
+      "ncalls": 192623,
+      "tottime_s": 0.034866365,
+      "cumtime_s": 0.208024796
+     }
+    ]
+   }
+  },
+  {
+   "label": "large",
+   "kind": "cdt",
+   "decomp_kw": {
+    "max_area": 5
+   },
+   "n_regions": 2532,
+   "n_edges": 7390,
+   "relaxation_status": "optimal_inaccurate",
+   "n_candidates": 19,
+   "n_restrictions": 19,
+   "stage_time_s": {
+    "decomposition": 0.1271772920008516,
+    "region_graph": 0.009877625001536217,
+    "attach": 9.254200267605484e-05,
+    "model_build": 0.036534375001792796,
+    "compile": 0.02401280403137207,
+    "solve": 2.5930081659999997,
+    "cvxpy_other": 0.04454351091124398,
+    "rounding": 0.07618062501569511,
+    "restriction_cvxpy": 2.612158880993228,
+    "restriction_solve": 0.176099173
+   },
+   "stage_share": {
+    "decomposition": 0.022313038726817034,
+    "region_graph": 0.0017330124405131847,
+    "attach": 1.6236336354403506e-05,
+    "model_build": 0.00640989371176106,
+    "compile": 0.0042130054655345655,
+    "solve": 0.4549388551733228,
+    "cvxpy_other": 0.007815082931505795,
+    "rounding": 0.013365760580882232,
+    "restriction_cvxpy": 0.45829881541911316,
+    "restriction_solve": 0.030896299214195733
+   },
+   "stage_sum_s": 5.699684993958396,
+   "wall_s": 5.70322808399942,
+   "coverage": 0.9993787570847877,
+   "repeats": 3,
+   "cprofile": {
+    "total_s": 10.54792481700001,
+    "wall_s": 10.550553374996525,
+    "entry_cumtime_s": {
+     "decomposition": 0.23668712500000003,
+     "region_graph": 0.020142958000000002,
+     "attach": 0.00012170900000000001,
+     "model_build": 0.073349042,
+     "compile": 5.275084626,
+     "solve": 2.80955954,
+     "restriction": 7.358284629000001
+    },
+    "note": "compile/solve here sum ALL cvxpy calls (relaxation + restriction SOCPs)",
+    "top_tottime": [
+     {
+      "function": "~:0(<method 'solve' of 'builtins.DefaultSolver' objects>)",
+      "ncalls": 20,
+      "tottime_s": 2.692956167,
+      "cumtime_s": 2.692956167
+     },
+     {
+      "function": "performance_utils.py:74(_compute_once)",
+      "ncalls": 1488646,
+      "tottime_s": 0.553491087,
+      "cumtime_s": 2.386569982
+     },
+     {
+      "function": "~:0(<built-in method builtins.isinstance>)",
+      "ncalls": 3218904,
+      "tottime_s": 0.313091399,
+      "cumtime_s": 0.676883271
+     },
+     {
+      "function": "performance_utils.py:48(_cache_key)",
+      "ncalls": 1488646,
+      "tottime_s": 0.301881443,
+      "cumtime_s": 0.697769402
+     },
+     {
+      "function": "atom.py:43(__init__)",
+      "ncalls": 174158,
+      "tottime_s": 0.19184304100000002,
+      "cumtime_s": 0.739453553
+     },
+     {
+      "function": "leaf.py:100(__init__)",
+      "ncalls": 93780,
+      "tottime_s": 0.18446230200000002,
+      "cumtime_s": 0.349944109
+     },
+     {
+      "function": "<frozen abc>:117(__instancecheck__)",
+      "ncalls": 1746971,
+      "tottime_s": 0.17866868400000002,
+      "cumtime_s": 0.363793872
+     },
+     {
+      "function": "~:0(<built-in method builtins.getattr>)",
+      "ncalls": 3382862,
+      "tottime_s": 0.17851350700000002,
+      "cumtime_s": 0.178513632
+     },
+     {
+      "function": "~:0(<built-in method _abc._abc_instancecheck>)",
+      "ncalls": 1746971,
+      "tottime_s": 0.171748524,
+      "cumtime_s": 0.18512518800000002
+     },
+     {
+      "function": "expression.py:635(is_scalar)",
+      "ncalls": 361106,
+      "tottime_s": 0.144870529,
+      "cumtime_s": 0.27539224500000004
+     },
+     {
+      "function": "expression.py:344(is_constant)",
+      "ncalls": 201049,
+      "tottime_s": 0.135582815,
+      "cumtime_s": 0.385491532
+     },
+     {
+      "function": "scopes.py:49(dpp_scope_active)",
+      "ncalls": 1515474,
+      "tottime_s": 0.129232014,
+      "cumtime_s": 0.20406906400000002
+     },
+     {
+      "function": "scopes.py:73(quad_form_dpp_scope_active)",
+      "ncalls": 1488646,
+      "tottime_s": 0.125611642,
+      "cumtime_s": 0.19518512300000002
+     },
+     {
+      "function": "subexpr_cache.py:107(expr_key)",
+      "ncalls": 120826,
+      "tottime_s": 0.121500748,
+      "cumtime_s": 0.42152337900000003
+     },
+     {
+      "function": "affine_atom.py:56(<genexpr>)",
+      "ncalls": 200707,
+      "tottime_s": 0.118630408,
+      "cumtime_s": 0.21689185100000002
+     }
+    ]
+   }
+  }
+ ],
+ "env": {
+  "timestamp": "2026-12-21T15:27:25.895937+00:00",
+  "os": {
+   "platform": "macOS-27.3-arm64-arm-64bit",
+   "system": "Darwin",
+   "release": "27.3.0",
+   "machine": "arm64"
+  },
+  "cpu": {
+   "brand": "Apple M5 Max",
+   "count": 18
+  },
+  "python": {
+   "version": "3.12.15",
+   "implementation": "CPython"
+  },
+  "libraries": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "shapely": "2.2.0",
+   "networkx": "3.7",
+   "cvxpy": "1.10.0",
+   "clarabel": "0.11.1",
+   "pyscipopt": "6.3.0",
+   "triangle": "20250106",
+   "matplotlib": "3.11.2",
+   "pandas": "3.1.2"
+  },
+  "cvxpy_solvers": [
+   "CLARABEL",
+   "HIGHS",
+   "MOSEK",
+   "OSQP",
+   "SCIP",
+   "SCIPY",
+   "SCS"
+  ],
+  "git": {
+   "commit": "bd073e575acbe8aa35716bd2d1ed2e4c12573e3c",
+   "dirty": true
+  },
+  "threads": {
+   "OMP_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": null,
+   "OPENBLAS_NUM_THREADS": null
+  }
+ }
+}
