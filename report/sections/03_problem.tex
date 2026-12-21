@@ -1,9 +1,10 @@
 % =====================================================================
 % 03_problem.tex: Problem definition and complexity
 % Owner: A (§4.1 definition, complexity), B (GCS reformulation)
-% Plan refs: §9.1.3 (03_problem row), §4.1, §9.1.5 items 4, 5, 12
+% Plan refs: §9.1.3 (03_problem row), §4.1, §4.4, §9.1.5 items 4, 5, 12
 % Target length: 1.5 pages
 % The Input/Output/Objective definition below is FROZEN (W1-Rep).
+% Status: HYBRID draft (W2-R1 A part, W2-R2 B part); owners must review.
 % =====================================================================
 \section{Problem Definition}
 \label{sec:problem}
@@ -20,14 +21,74 @@ We write $\Lstar$ for the optimal length.
 \end{definition}
 
 Paths may touch obstacle boundaries but may not cross obstacle interiors, because the obstacles are open sets.
-The problem is solvable in polynomial time: the visibility graph gives an $O(n^2 \log n)$ algorithm~\cite{deberg2008computational}, and the continuous Dijkstra method gives $O(n \log n)$~\cite{hershberger1999optimal}.
+The problem is solvable in polynomial time.
+
+\begin{theorem}[{\cite{hershberger1999optimal}}]
+\label{thm:esp-in-p}
+The Euclidean shortest path among polygons (\cref{def:esp}) is in P.
+It can be computed in $O(n \log n)$ time and $O(n \log n)$ space by the continuous Dijkstra method.
+\end{theorem}
+
+A simpler route, which we implement, builds the visibility graph in $O(n^2 \log n)$ time with a rotational sweep~\cite{lee1978proximity}, \cite[Ch.~15]{deberg2008computational} and runs a graph search on it.
+\todoA{Verify the space bound in \cref{thm:esp-in-p} against \cite{hershberger1999optimal} and the attribution of the $O(n^2 \log n)$ sweep to \cite{lee1978proximity} (Plan §12).}
 
 \subsection{Shortest Paths in Graphs of Convex Sets}
 \label{sec:problem-gcs}
-\todoB{Def.~2: SPP in GCS, $G=(V,E)$, convex $X_v$, edge cost $\norm{x_v - x_u}_2$, perspective MICP~\cite{marcucci2024shortest} (Plan §4.1, §4.4, §9.1.3).}
+
+The second method reformulates the problem over a decomposition of $\Xfree$ into convex regions.
+A \emph{graph of convex sets} (GCS) is a directed graph $G = (V, E)$ in which every vertex $v \in V$ carries a non-empty compact convex set $X_v \subset \mathbb{R}^d$ and a point $x_v \in X_v$ that is a decision variable.
+Every edge $e = (u, v) \in E$ carries a convex cost function of its endpoints; in our setting it is the Euclidean distance
+\begin{equation}
+\label{eq:gcs-edge-cost}
+\ell_e(x_u, x_v) = \norm{x_v - x_u}_2 .
+\end{equation}
+
+\begin{definition}[Shortest-path problem in a GCS~\cite{marcucci2024shortest}]
+\label{def:spp-gcs}
+\emph{Input:} a GCS $G = (V, E)$ with convex sets $\{X_v\}_{v \in V}$, convex edge costs $\{\ell_e\}_{e \in E}$, a source $s \in V$ and a target $t \in V$.
+\emph{Output:} a path $p = (s = v_0, v_1, \dots, v_K = t)$ in $G$ that visits each vertex at most once, together with points $x_{v_k} \in X_{v_k}$ for $k = 0, \dots, K$.
+\emph{Objective:} minimise $\sum_{k=1}^{K} \ell_{(v_{k-1}, v_k)}(x_{v_{k-1}}, x_{v_k})$.
+\end{definition}
+
+For the planning problem, each $X_v$ is a convex region of $\Xfree$, an edge joins two regions that intersect, the source and target sets are the singletons $\{s\}$ and $\{g\}$, and the cost is \cref{eq:gcs-edge-cost}.
+The problem is a joint discrete choice (the path $p$) and continuous choice (the points $x_v$), and it can be written as a mixed-integer convex program whose perspective formulation and convex relaxation we describe in \cref{sec:algorithms}.
+\todoB{Decide whether the perspective MICP (Plan §4.4) is stated here as part of \cref{def:spp-gcs} or only in \cref{sec:algorithms} (Plan §9.1.3 lists ``Def.~2: SPP in GCS (perspective MICP)'').}
+
+\begin{theorem}[{\cite[Thm~1]{marcucci2024shortest}}]
+\label{thm:gcs-np-hard}
+The shortest-path problem in a GCS (\cref{def:spp-gcs}) is NP-hard.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+The reduction is from the Hamiltonian path problem between two given vertices $s$ and $t$ of a directed graph $G = (V, E)$, which is NP-complete.
+Keep the graph $G$, and set $X_s = \{0\}$, $X_t = \{1\}$ and $X_v = [0, 1]$ for every other vertex, with the squared Euclidean edge cost $\ell_e(x_u, x_v) = (x_v - x_u)^2$.
+Consider any $s$--$t$ path with $K$ edges and increments $d_k = x_{v_k} - x_{v_{k-1}}$.
+The increments sum to $x_t - x_s = 1$, so by the Cauchy--Schwarz inequality the cost is $\sum_{k=1}^{K} d_k^2 \geq \frac{1}{K} \bigl(\sum_{k=1}^{K} d_k\bigr)^2 = \frac{1}{K}$, with equality for equally spaced points $x_{v_k} = k / K$.
+The optimal cost of a fixed path is therefore exactly $1/K$, so the optimal cost of the instance decreases as the path gets longer.
+A path that visits each vertex at most once has $K \leq |V| - 1$ edges, so the optimum equals $1 / (|V| - 1)$ if and only if $G$ has a Hamiltonian $s$--$t$ path.
+\end{proof}
+\todoB{W3: write the full proof (Plan §2.2 T2) and check this sketch against \cite[Sec.~3]{marcucci2024shortest}, in particular the exact variant of Hamiltonian path used and the requirement that paths visit each vertex at most once.}
+
+\begin{remark}[{\cite[Thm~2]{marcucci2024shortest}}]
+\label{rem:gcs-np-hard-dag}
+The squared cost in the reduction is not essential.
+The problem stays NP-hard with the Euclidean edge cost \cref{eq:gcs-edge-cost}, even when $G$ is acyclic and the sets $X_v$ are pairwise disjoint.
+\end{remark}
+
+This gives the central contrast of the project.
+The \emph{geometric} 2D problem of \cref{def:esp} is in P (\cref{thm:esp-in-p}), but the \emph{decomposition-based formulation} of \cref{def:spp-gcs} belongs to an NP-hard problem class (\cref{thm:gcs-np-hard}), and it is the convex relaxation of \cref{sec:algorithms} that makes it tractable in practice.
 
 \subsection{Complexity Landscape}
 \label{sec:problem-complexity}
-\todoA{Thm (2D ESP in P), Thm (GCS NP-hard, Thms 1--2 of marcucci2024shortest), Thm (contrast: 3D ESP NP-hard, mover's problem PSPACE-hard); see Plan §9.1.5 items 4, 5, 12.}
-\todoA{tables/tab\_complexity\_landscape.tex (\textbackslash label\{tab:complexity-landscape\}): 2D in P, 3D NP-hard, GCS NP-hard, mover's PSPACE-hard (Plan §9.1.3).}
-\todoB{Sketch of the Hamiltonian-path reduction (Plan §4.1).}
+
+\Cref{tab:complexity} places our problem among related shortest-path and motion-planning problems.
+The polynomial bound of \cref{thm:esp-in-p} depends on the dimension, and the problem becomes hard as soon as the dimension or the number of degrees of freedom grows.
+
+\begin{theorem}[{\cite{canny1987new}, \cite{reif1979complexity}}]
+\label{thm:contrast}
+The Euclidean shortest path among polyhedral obstacles in $\mathbb{R}^3$ is NP-hard~\cite{canny1987new}.
+The generalised mover's problem is PSPACE-hard~\cite{reif1979complexity}.
+\end{theorem}
+\todoA{Verify \cref{thm:contrast} against the primary sources, in particular the exact problem and reduction used by \cite{canny1987new} (Plan §12, §9.1.5 item 12).}
+
+\input{tables/tab_complexity_landscape.tex}
