@@ -1,0 +1,175 @@
+"""Method registry for the experiment runner (owner C, W2-C6).
+
+A *method* is a callable ``fn(instance, params, rng) -> dict`` that solves one
+query on one instance and returns a flat, JSON-serialisable dict of metrics
+(plan §2, ``docs/plan.md`` §2). Methods plug in by name with the decorator::
+
+    from gcsplan.methods import register_method
+
+    @register_method("my_method", randomized=True)
+    def my_method(instance, params, rng):
+        ...
+        return {"length": ..., "found": ..., "offline_time_s": ..., "online_time_s": ...}
+
+``rng`` is a ``numpy.random.Generator`` built from the run's method seed for
+methods registered with ``randomized=True``; deterministic methods receive
+``rng=None`` and are run once per instance (no method seeds).
+
+Metric naming convention (shared by all methods so the analysis code can
+compare them): ``length`` (``None`` if no path), ``found`` (bool),
+``offline_time_s`` (query-independent work), ``online_time_s`` (per-query
+work), ``collision_checks``, ``expanded``. Method-specific extras are allowed.
+
+Heavy or not-yet-finished dependencies are imported *inside* the method, so
+the registry itself always imports cleanly.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+from dataclasses import dataclass
+from typing import Any, Callable
+
+MethodFn = Callable[[Any, dict, Any], dict]
+
+
+@dataclass(frozen=True)
+class MethodInfo:
+    name: str
+    fn: MethodFn
+    randomized: bool = False
+
+
+_REGISTRY: dict[str, MethodInfo] = {}
+
+
+def register_method(name: str, *, randomized: bool = False) -> Callable[[MethodFn], MethodFn]:
+    """Decorator: register ``fn(instance, params, rng) -> dict`` under ``name``.
+
+    Re-registering a name with a different function raises ``ValueError``.
+    """
+
+    def _add(fn: MethodFn) -> MethodFn:
+        old = _REGISTRY.get(name)
+        if old is not None and old.fn is not fn:
+            raise ValueError(f"method {name!r} already registered")
+        _REGISTRY[name] = MethodInfo(name=name, fn=fn, randomized=randomized)
+        return fn
+
+    return _add
+
+
+def get_method(name: str) -> MethodInfo:
+    try:
+        return _REGISTRY[name]
+    except KeyError:
+        raise KeyError(f"unknown method {name!r}; available: {available_methods()}") from None
+
+
+def available_methods() -> list[str]:
+    return sorted(_REGISTRY)
+
+
+def _length_or_none(x: Any) -> float | None:
+    if x is None:
+        return None
+    x = float(x)
+    return x if math.isfinite(x) else None
+
+
+# --------------------------------------------------------------------------- #
+# Built-in methods
+# --------------------------------------------------------------------------- #
+
+
+@register_method("vg_naive")
+def vg_naive(instance: Any, params: dict, rng: Any) -> dict:
+    """Method (a): naive O(n^3) visibility graph (offline) + A* (online)."""
+    from gcsplan.visgraph import astar, build_visgraph_naive
+
+    eps = params.get("eps")
+    t0 = time.perf_counter()
+    vg = build_visgraph_naive(instance, eps)
+    t1 = time.perf_counter()
+    res = astar(vg.adj, vg.coords, vg.s, vg.g)
+    t2 = time.perf_counter()
+    found = res.path is not None
+    return {
+        "found": found,
+        "length": _length_or_none(res.length) if found else None,
+        "offline_time_s": t1 - t0,
+        "online_time_s": t2 - t1,
+        "n_nodes": vg.n_nodes,
+        "n_edges": vg.n_edges,
+        "collision_checks": vg.stats.get("n_pair_tests"),
+        "expanded": res.expanded,
+        "pushes": res.pushes,
+        "n_waypoints": len(res.path) if found else 0,
+    }
+
+
+@register_method("cdt_regions")
+def cdt_regions(instance: Any, params: dict, rng: Any) -> dict:
+    """Method (b), offline part only: convex decomposition of the free space.
+
+    ``params``: ``kind`` (default ``"cdt"``) plus builder keyword arguments
+    (e.g. ``max_area``, ``quality``). No path yet; GCS is added in W3.
+    """
+    from gcsplan.decomp import decompose
+
+    kw = dict(params)
+    kind = kw.pop("kind", "cdt")
+    t0 = time.perf_counter()
+    dec = decompose(instance, kind=kind, **kw)
+    t1 = time.perf_counter()
+    return {
+        "found": None,
+        "length": None,
+        "offline_time_s": t1 - t0,
+        "online_time_s": None,
+        "kind": dec.kind,
+        "n_regions": dec.n_regions,
+        "n_edges": len(dec.adjacency),
+        "exact": bool(dec.exact),
+    }
+
+
+# Keys looked up (in order) in ``PRMResult.stats`` for the shared metric names.
+_PRM_STAT_ALIASES: dict[str, tuple[str, ...]] = {
+    "offline_time_s": ("offline_time_s", "build_time_s", "roadmap_time_s"),
+    "online_time_s": ("online_time_s", "query_time_s", "search_time_s"),
+    "collision_checks": ("collision_checks", "n_collision_checks"),
+    "expanded": ("expanded",),
+}
+
+
+@register_method("prmstar", randomized=True)
+def prmstar(instance: Any, params: dict, rng: Any) -> dict:
+    """Method (c): PRM* (``gcsplan.prm.prm_star``), imported lazily.
+
+    ``params`` are forwarded as keyword arguments (``n_samples`` etc.).
+    """
+    from gcsplan.prm import prm_star  # lazy: the runner works while prm is unfinished
+
+    t0 = time.perf_counter()
+    res = prm_star(instance, rng=rng, **params)
+    wall = time.perf_counter() - t0
+    stats = dict(getattr(res, "stats", None) or {})
+    length = _length_or_none(getattr(res, "length", None))
+    path = getattr(res, "path", None)
+    out: dict[str, Any] = {
+        "found": path is not None and length is not None,
+        "length": length,
+        "method_wall_s": wall,
+    }
+    for key, aliases in _PRM_STAT_ALIASES.items():
+        out[key] = next((stats[a] for a in aliases if a in stats), None)
+    # Keep any other scalar stats (prefixed) for later analysis.
+    for k, v in stats.items():
+        if isinstance(v, (bool, int, float, str)) or v is None:
+            out.setdefault(f"prm_{k}", v)
+    return out
+
+
+__all__ = ["MethodInfo", "register_method", "get_method", "available_methods"]
