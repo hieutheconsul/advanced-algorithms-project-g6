@@ -151,7 +151,7 @@ def vg_sweep(instance: Any, params: dict, rng: Any) -> dict:
         raise TypeError(f"vg_sweep: unknown params {unknown}; allowed: ['prune', 'eps']")
     t0 = time.perf_counter()
     length, path, st = optimal_length(instance, method="sweep", eps=params.get("eps"),
-                                      prune=params.get("prune"))
+                                      prune=params.get("prune"), use_cache=False)
     wall = time.perf_counter() - t0
     found = path is not None
     out: dict[str, Any] = {
@@ -167,6 +167,7 @@ def vg_sweep(instance: Any, params: dict, rng: Any) -> dict:
         "collision_checks": None,
         "expanded": st.get("expanded"),
         "pushes": st.get("pushes"),
+        "edges_relaxed": st.get("edges_relaxed"),
         "n_waypoints": len(path) if found else 0,
         "prune": params.get("prune"),
     }

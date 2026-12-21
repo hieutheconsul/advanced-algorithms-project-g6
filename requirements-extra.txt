@@ -6,5 +6,6 @@
 drake>=1.58          # GCS SolveShortestPath / Iris; Python 3.12, macOS arm64 or Linux
 ompl>=2.0            # PRMstar cross-check; no Windows wheels
 pyvisgraph           # visibility-graph oracle (unmaintained since 2018)
+tqdm                 # runtime dependency of pyvisgraph
 polygenerator        # random polygon generation (Plan §6 extras)
 fastpathplanning @ git+https://github.com/cvxgrp/fastpathplanning

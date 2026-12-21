@@ -9,6 +9,13 @@
   Because a node is re-expanded whenever a strictly better ``g`` appears,
   the result stays optimal even if the heuristic is only admissible (e.g.
   float rounding of ``hypot``).
+* Counters (W4-A2, M5 "expanded nodes"): ``expanded`` = non-stale pops
+  (the goal pop included), ``pushes`` = heap pushes (the initial push of
+  ``s`` included, so ``pushes = 1 + #successful relaxations``) and
+  ``edges_relaxed`` = adjacency entries ``(u, v, w)`` examined from expanded
+  nodes, i.e. edges *tested* whether or not they improved ``g(v)``. The
+  goal is not scanned, so ``edges_relaxed = sum(deg(u))`` over the expanded
+  nodes other than ``t``.
 * If the open set empties before ``t`` is popped, ``t`` is unreachable: the
   result has ``path=None`` and ``length=inf`` (the infeasibility certificate
   of T4 for a complete graph such as the visibility graph).
@@ -35,14 +42,20 @@ class AStarResult:
 
     ``path`` is the node list from ``s`` to ``t`` (``None`` if unreachable),
     ``length`` its cost (``inf`` if unreachable), ``expanded`` the number of
-    node expansions (pops that were not stale) and ``pushes`` the number of
-    heap pushes.
+    node expansions (pops that were not stale), ``pushes`` the number of
+    heap pushes and ``edges_relaxed`` the number of edges tested from
+    expanded nodes (see the module docstring).
     """
 
     path: list | None
     length: float
     expanded: int
     pushes: int
+    edges_relaxed: int = 0
+
+    def counters(self) -> dict[str, int]:
+        """The three search counters as a dict (for runner metrics / JSONL)."""
+        return {"expanded": self.expanded, "pushes": self.pushes, "edges_relaxed": self.edges_relaxed}
 
     @property
     def found(self) -> bool:
@@ -74,6 +87,7 @@ def astar(
     heap: list[tuple[float, int, float, Hashable]] = [(heuristic(s), next(tie), 0.0, s)]
     pushes = 1
     expanded = 0
+    relaxed = 0
     while heap:
         _, _, gu, u = heapq.heappop(heap)
         if gu > g[u]:
@@ -84,12 +98,15 @@ def astar(
             while path[-1] != s:
                 path.append(parent[path[-1]])
             path.reverse()
-            return AStarResult(path=path, length=gu, expanded=expanded, pushes=pushes)
+            return AStarResult(path=path, length=gu, expanded=expanded, pushes=pushes,
+                               edges_relaxed=relaxed)
         for v, w in adj.get(u, ()):
+            relaxed += 1
             gv = gu + float(w)
             if gv < g.get(v, math.inf):
                 g[v] = gv
                 parent[v] = u
                 heapq.heappush(heap, (gv + heuristic(v), next(tie), gv, v))
                 pushes += 1
-    return AStarResult(path=None, length=math.inf, expanded=expanded, pushes=pushes)
+    return AStarResult(path=None, length=math.inf, expanded=expanded, pushes=pushes,
+                       edges_relaxed=relaxed)
