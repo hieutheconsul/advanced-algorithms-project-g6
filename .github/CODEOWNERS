@@ -1,0 +1,20 @@
+# CODEOWNERS for the Topic 3 (Graphs of Convex Sets) team repo.
+# Ownership follows Plan §7.1. Later rules override earlier ones.
+# A = @huatoanduong. Replace @B_HANDLE and @C_HANDLE with the real GitHub usernames of members B and C.
+
+# Member A: geometry kernel, visibility graph, report, docs
+/src/gcsplan/geometry/    @huatoanduong
+/src/gcsplan/visgraph/    @huatoanduong
+/report/                  @huatoanduong
+/docs/                    @huatoanduong
+
+# Member B: decompositions and GCS
+/src/gcsplan/decomp/      @B_HANDLE
+/src/gcsplan/gcs/         @B_HANDLE
+
+# Member C: PRM*, instances, experiments, analysis, scripts
+/src/gcsplan/prm/         @C_HANDLE
+/src/gcsplan/instances/   @C_HANDLE
+/experiments/             @C_HANDLE
+/analysis/                @C_HANDLE
+/scripts/                 @C_HANDLE

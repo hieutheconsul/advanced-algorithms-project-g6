@@ -1,0 +1,62 @@
+% =====================================================================
+% 04_algorithms.tex: Algorithms
+% Owner: A (a), B (b), C (c); B creates the file, A and C add their own subsection stubs
+% Plan refs: §9.1.3 (04_algorithms row), §2.3, §4.2--§4.5
+% Target length: 2.5 pages
+% =====================================================================
+\section{Algorithms}
+\label{sec:algorithms}
+
+\todoA{Statement of which code is our own and which libraries serve only as infrastructure (Plan §9.1.3, Global rule 8).}
+
+% --- (a) owner A ---
+\subsection{(a) Visibility Graph and A*}
+\label{sec:algorithms-visgraph}
+\todoA{Alg.~1 VisibleVertices (rotational sweep, \textbackslash label\{alg:visible-vertices\}) and Alg.~2 A* (\textbackslash label\{alg:astar\}); data-structure paragraph (Plan §4.3, §9.1.3).}
+\paragraph{Point 1: Formal definition and complexity class}
+\todoA{§3.2 point 1 (formal definition and complexity class): ESP among polygons is in P (Lee 1978; Hershberger--Suri 1999) (Plan §2.3 row 1).}
+\paragraph{Point 2: Correctness}
+\todoA{§3.2 point 2 (pseudocode, invariants, termination, guarantee type): sweep invariant (BST holds edges cut by the ray, ordered by distance); A* with consistent heuristic: exact, complete (Plan §2.3 row 2).}
+\paragraph{Point 3: Time and space complexity}
+\todoA{§3.2 point 3 (time/space tied to the data structures): sort + balanced BST: O(n\^{}2 log n) time, O(n\^{}2) space; A* with binary heap: O((V+E) log V) (Plan §2.3 row 3).}
+\paragraph{Point 4: Empirical validation}
+\todoA{§3.2 point 4 (log--log runtime vs size, plus profiling): slope of naive vs sweep construction against n (E2, E3) (Plan §2.3 row 4).}
+\paragraph{Point 5: Design choices and ablation}
+\todoA{§3.2 point 5 (at least one design choice with parameter sensitivity): pruning to convex-vertex / supporting edges, on vs off (E4(iv)) (Plan §2.3 row 5).}
+\paragraph{Point 6: Optimality gap}
+\todoA{§3.2 point 6 (gap vs optimum or lower bound on small instances): it is the optimum; cross-check vs pyvisgraph / Polyanya (Plan §2.3 row 6).}
+
+% --- (b) owner B ---
+\subsection{(b) Decomposition and GCS}
+\label{sec:algorithms-gcs}
+\todoB{Alg.~3 CDT / Hertel--Mehlhorn / box decomposition, Alg.~4 GCS relaxation, Alg.~5 randomised rounding plus convex restriction; data-structure paragraph (Plan §4.4, §9.1.3).}
+\paragraph{Point 1: Formal definition and complexity class}
+\todoB{§3.2 point 1 (formal definition and complexity class): SPP in GCS is NP-hard (marcucci2024shortest Thm 1); contrast 3D ESP NP-hard, motion planning PSPACE-hard (Plan §2.3 row 1).}
+\paragraph{Point 2: Correctness}
+\todoB{§3.2 point 2 (pseudocode, invariants, termination, guarantee type): relaxation $\le$ OPT $\le$ rounded; rounding terminates (bounded trials); no a-priori guarantee but a certified a-posteriori gap; complete relative to the cover (Plan §2.3 row 2).}
+\paragraph{Point 3: Time and space complexity}
+\todoB{§3.2 point 3 (time/space tied to the data structures): MICP size O($|$E$|$) binaries, O(d$|$E$|$) continuous vars; relaxation = one SOCP; CDT O(n log n) (Plan §2.3 row 3).}
+\paragraph{Point 4: Empirical validation}
+\todoB{§3.2 point 4 (log--log runtime vs size, plus profiling): solve time vs \#regions; profile split model build vs solver (E2, E3) (Plan §2.3 row 4).}
+\paragraph{Point 5: Design choices and ablation}
+\todoB{§3.2 point 5 (at least one design choice with parameter sensitivity): decomposition type x \#regions; rounding N paths, M trials; relaxation vs MICP (E4(i)(ii)) (Plan §2.3 row 5).}
+\paragraph{Point 6: Optimality gap}
+\todoB{§3.2 point 6 (gap vs optimum or lower bound on small instances): MICP exact (MOSEK/SCIP) vs relaxation (LB) vs rounded; gap vs L* (E5) (Plan §2.3 row 6).}
+
+% --- (c) owner C ---
+\subsection{(c) PRM*}
+\label{sec:algorithms-prm}
+\todoC{Alg.~6 PRM* with kd-tree and union-find; data-structure paragraph (Plan §4.5, §9.1.3).}
+\paragraph{Point 1: Formal definition and complexity class}
+\todoC{§3.2 point 1 (formal definition and complexity class): same problem as (a); PRM* is an anytime approximation (Plan §2.3 row 1).}
+\paragraph{Point 2: Correctness}
+\todoC{§3.2 point 2 (pseudocode, invariants, termination, guarantee type): probabilistically complete (karaman2011sampling Thm 22), asymptotically optimal (Thm 34) (Plan §2.3 row 2).}
+\paragraph{Point 3: Time and space complexity}
+\todoC{§3.2 point 3 (time/space tied to the data structures): kd-tree O(log n) per query, O(n log n) total; union-find for connectivity (Plan §2.3 row 3).}
+\paragraph{Point 4: Empirical validation}
+\todoC{§3.2 point 4 (log--log runtime vs size, plus profiling): time vs \#samples; profile share spent in collision checks (E2, E3) (Plan §2.3 row 4).}
+\paragraph{Point 5: Design choices and ablation}
+\todoC{§3.2 point 5 (at least one design choice with parameter sensitivity): gamma multiplier; radius vs k-nearest (E4) (Plan §2.3 row 5).}
+\paragraph{Point 6: Optimality gap}
+\todoC{§3.2 point 6 (gap vs optimum or lower bound on small instances): cost / L* vs n (Plan §2.3 row 6).}
+

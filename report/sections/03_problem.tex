@@ -1,0 +1,33 @@
+% =====================================================================
+% 03_problem.tex: Problem definition and complexity
+% Owner: A (§4.1 definition, complexity), B (GCS reformulation)
+% Plan refs: §9.1.3 (03_problem row), §4.1, §9.1.5 items 4, 5, 12
+% Target length: 1.5 pages
+% The Input/Output/Objective definition below is FROZEN (W1-Rep).
+% =====================================================================
+\section{Problem Definition}
+\label{sec:problem}
+
+\subsection{Euclidean Shortest Path among Polygons}
+\label{sec:problem-esp}
+
+\begin{definition}[Euclidean shortest path among polygons]
+\label{def:esp}
+\emph{Input:} a bounded workspace $W \subset \mathbb{R}^2$, a set $\mathcal{O} = \{P_1, \dots, P_m\}$ of pairwise disjoint open polygonal obstacles with $n$ vertices in total, a start $s$ and a goal $g$, both in the free space $\Xfree = W \setminus \bigcup_{i=1}^{m} P_i$.
+\emph{Output:} a polygonal path $\tau \colon [0,1] \to \Xfree$ with $\tau(0) = s$ and $\tau(1) = g$, or the answer ``infeasible'' if no such path exists.
+\emph{Objective:} minimise the Euclidean length $L(\tau)$ of the path.
+We write $\Lstar$ for the optimal length.
+\end{definition}
+
+Paths may touch obstacle boundaries but may not cross obstacle interiors, because the obstacles are open sets.
+The problem is solvable in polynomial time: the visibility graph gives an $O(n^2 \log n)$ algorithm~\cite{deberg2008computational}, and the continuous Dijkstra method gives $O(n \log n)$~\cite{hershberger1999optimal}.
+
+\subsection{Shortest Paths in Graphs of Convex Sets}
+\label{sec:problem-gcs}
+\todoB{Def.~2: SPP in GCS, $G=(V,E)$, convex $X_v$, edge cost $\norm{x_v - x_u}_2$, perspective MICP~\cite{marcucci2024shortest} (Plan §4.1, §4.4, §9.1.3).}
+
+\subsection{Complexity Landscape}
+\label{sec:problem-complexity}
+\todoA{Thm (2D ESP in P), Thm (GCS NP-hard, Thms 1--2 of marcucci2024shortest), Thm (contrast: 3D ESP NP-hard, mover's problem PSPACE-hard); see Plan §9.1.5 items 4, 5, 12.}
+\todoA{tables/tab\_complexity\_landscape.tex (\textbackslash label\{tab:complexity-landscape\}): 2D in P, 3D NP-hard, GCS NP-hard, mover's PSPACE-hard (Plan §9.1.3).}
+\todoB{Sketch of the Hamiltonian-path reduction (Plan §4.1).}

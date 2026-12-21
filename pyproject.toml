@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gcsplan"
+dynamic = ["version"]
+description = "Geometry-guided shortest-path planning: visibility graph, Graphs of Convex Sets and PRM* (Advanced Algorithms, Topic 3)"
+readme = "README.md"
+requires-python = ">=3.12"
+# Runtime dependencies are pinned in requirements.txt (core) and
+# requirements-extra.txt (Drake/OMPL/...); they are intentionally not listed here.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.dynamic]
+version = { attr = "gcsplan.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
