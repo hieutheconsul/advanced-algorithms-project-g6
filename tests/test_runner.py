@@ -309,3 +309,44 @@ def test_prmstar_rejects_unknown_params():
 
     with pytest.raises(TypeError):
         get_method("prmstar").fn(load_trap("enclosed_goal"), {"n_sample": 10}, np.random.default_rng(0))
+
+
+def test_vg_sweep_and_gcs_methods_fields_in_jsonl():
+    cfg = {
+        "instances": [{"family": "random_convex", "size": 20, "seeds": [0]}, {"trap": "enclosed_goal"}],
+        "methods": [{"name": "vg_sweep"}, {"name": "gcs", "params": {"kind": "cdt"}},
+                    {"name": "gcs", "params": {"kind": "hm"}}],
+    }
+    assert not get_method("vg_sweep").randomized and not get_method("gcs").randomized
+    rows = run_specs(expand_config(cfg), timeout_s=120, env_info={}, tracemalloc=False)
+    assert all(r["status"] == "ok" for r in rows), [r["error"] for r in rows]
+    vg = {r["family"]: r["metrics"] for r in rows if r["method"] == "vg_sweep"}
+    for k in ("length", "found", "offline_time_s", "online_time_s", "n_nodes", "n_edges", "expanded", "pushes"):
+        assert k in vg["random_convex"], k
+    assert vg["random_convex"]["found"] and vg["trap"]["found"] is False and vg["trap"]["length"] is None
+    lstar = vg["random_convex"]["length"]
+    for r in rows:
+        if r["method"] != "gcs":
+            continue
+        m = r["metrics"]
+        for k in ("length", "lb", "gap_relax", "found", "status", "n_regions", "n_edges", "offline_time_s",
+                  "online_time_s", "decomp_time_s", "graph_build_time_s", "model_build_time_s",
+                  "compile_time_s", "solve_time_s", "restriction_time_s"):
+            assert k in m, k
+        assert m["kind"] == r["params"]["kind"]
+        if r["family"] == "trap":
+            assert m["found"] is False and m["length"] is None
+        else:
+            assert m["found"] and m["lb"] <= m["length"] + 1e-6
+            assert m["length"] >= lstar * (1 - 1e-6)  # never below the exact optimum
+            assert m["offline_time_s"] == pytest.approx(m["decomp_time_s"] + m["graph_build_time_s"])
+
+
+def test_vg_sweep_and_gcs_reject_unknown_params():
+    from gcsplan.instances import load_trap
+
+    inst = load_trap("enclosed_goal")
+    with pytest.raises(TypeError):
+        get_method("vg_sweep").fn(inst, {"prun": "supporting"}, None)
+    with pytest.raises(TypeError):
+        get_method("gcs").fn(inst, {"knd": "hm"}, None)

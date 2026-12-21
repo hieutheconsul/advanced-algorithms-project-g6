@@ -135,6 +135,103 @@ def cdt_regions(instance: Any, params: dict, rng: Any) -> dict:
     }
 
 
+@register_method("vg_sweep")
+def vg_sweep(instance: Any, params: dict, rng: Any) -> dict:
+    """Method (a), the optimum oracle: rotational-sweep visibility graph + A*.
+
+    Wraps :func:`gcsplan.visgraph.oracle.optimal_length` (``method="sweep"``),
+    so ``length`` is the exact optimum ``L*`` (``None`` + ``found=False``
+    certifies infeasibility). ``params``: ``prune`` (``None`` or
+    ``"supporting"``), ``eps``. Offline = VG build; online = A* query.
+    """
+    from gcsplan.visgraph.oracle import optimal_length
+
+    unknown = sorted(set(params) - {"prune", "eps"})
+    if unknown:
+        raise TypeError(f"vg_sweep: unknown params {unknown}; allowed: ['prune', 'eps']")
+    t0 = time.perf_counter()
+    length, path, st = optimal_length(instance, method="sweep", eps=params.get("eps"),
+                                      prune=params.get("prune"))
+    wall = time.perf_counter() - t0
+    found = path is not None
+    out: dict[str, Any] = {
+        "found": found,
+        "length": _length_or_none(length) if found else None,
+        "offline_time_s": st.get("build_time_s"),
+        "online_time_s": st.get("query_time_s"),
+        "method_wall_s": wall,
+        "n_nodes": st.get("n_nodes"),
+        "n_edges": st.get("n_edges"),
+        # The sweep has no single "pair test" counter like vg_naive; its
+        # visibility tests are split into the vg_n_* counters below.
+        "collision_checks": None,
+        "expanded": st.get("expanded"),
+        "pushes": st.get("pushes"),
+        "n_waypoints": len(path) if found else 0,
+        "prune": params.get("prune"),
+    }
+    for k in ("n_fast_blocked", "n_restricted", "n_kernel", "n_degenerate_sources"):
+        if k in st:
+            out[f"vg_{k}"] = st[k]
+    return out
+
+
+#: Keyword arguments of ``solve_gcs`` accepted in ``params``.
+_GCS_PARAMS = ("kind", "rounding", "max_paths", "decomp_kw", "relax_kw", "restriction_kw")
+
+
+@register_method("gcs")
+def gcs(instance: Any, params: dict, rng: Any) -> dict:
+    """Method (b): convex decomposition + GCS (relaxation LB, rounding UB).
+
+    Wraps :func:`gcsplan.gcs.solve.solve_gcs`. ``params``: ``kind``
+    (``"cdt"`` default, ``"hm"``), ``rounding`` (``"flow"`` default or
+    ``"greedy"``), ``max_paths``, ``decomp_kw``, ``relax_kw``,
+    ``restriction_kw``. Deterministic (rounding uses no randomness yet).
+
+    ``length`` = UB (rounded, collision-free path), ``lb`` = relaxation
+    value, ``gap_relax`` = (UB − LB)/LB. Offline = ``decomp_time_s`` +
+    ``graph_build_time_s``; online = ``model_build_time_s`` +
+    ``compile_time_s`` + ``solve_time_s`` + ``restriction_time_s`` (each
+    component is also reported).
+    """
+    from gcsplan.gcs.solve import solve_gcs
+
+    unknown = sorted(set(params) - set(_GCS_PARAMS))
+    if unknown:
+        raise TypeError(f"gcs: unknown params {unknown}; allowed: {list(_GCS_PARAMS)}")
+    kw = dict(params)
+    kind = kw.pop("kind", "cdt")
+    t0 = time.perf_counter()
+    r = solve_gcs(instance, kind=kind, **kw)
+    wall = time.perf_counter() - t0
+    feasible = bool(r.get("feasible"))
+    path = r.get("path")
+    t = {k: float(r.get(k) or 0.0) for k in (
+        "decomp_time_s", "graph_build_time_s", "model_build_time_s", "compile_time_s",
+        "solve_time_s", "restriction_time_s")}
+    return {
+        "found": feasible,
+        "feasible": feasible,
+        "length": _length_or_none(r.get("UB")) if feasible else None,
+        "lb": _length_or_none(r.get("LB")),
+        "gap_relax": _length_or_none(r.get("gap")) if feasible else None,
+        "status": r.get("status"),
+        "reason": r.get("reason"),
+        "kind": r.get("kind", kind),
+        "rounding": r.get("rounding"),
+        "n_regions": r.get("n_regions"),
+        "n_edges": r.get("n_edges"),
+        "n_candidates": r.get("n_candidates"),
+        "n_waypoints": 0 if path is None else len(path),
+        "offline_time_s": t["decomp_time_s"] + t["graph_build_time_s"],
+        "online_time_s": (t["model_build_time_s"] + t["compile_time_s"] + t["solve_time_s"]
+                          + t["restriction_time_s"]),
+        **t,
+        "method_wall_s": wall,
+    }
+
+
 # Keys looked up (in order) in ``PRMResult.stats`` for the shared metric names.
 _PRM_STAT_ALIASES: dict[str, tuple[str, ...]] = {
     "offline_time_s": ("offline_time_s", "build_time_s", "roadmap_time_s"),

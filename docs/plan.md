@@ -34,6 +34,73 @@ Every run writes one JSONL row with these fields (plus the env block and git has
 | Expanded nodes | A\* expansions (plus heap pushes, edges tested) | (a), (c) |
 | Peak memory | `ru_maxrss` and `tracemalloc` peak | all |
 
+### 2.1 Metrics & JSONL schema (DRAFT for freeze, W3-T1)
+
+> Status: **DRAFT** (C, W3-T1). To be frozen before the W4 E1 config freeze; needs approval by A, B and C (PR).
+> Source of truth in code: `REQUIRED_ROW_FIELDS` in `src/gcsplan/experiments/runner.py`, method docstrings in `src/gcsplan/methods.py`.
+> Units: lengths in workspace units; all `*_time_s` in **seconds** (wall clock, `time.perf_counter`, one thread); memory in **bytes**. Tables convert times to ms.
+
+**Row envelope** (one JSON object per run; present on every row, also for `error`/`timeout` rows):
+
+| Field | Type / unit | Meaning |
+|---|---|---|
+| `run_id` | str (16 hex) | Hash of (instance spec, method, params, seed); stable across reruns |
+| `family` | str | `random_convex`, `random_nonconvex`, `maze`, or `trap` |
+| `size` | int \| null | Family size parameter (total obstacle vertices for random families; grid cells for maze) |
+| `instance_seed` | int \| null | Instance seed (tuning 0–99, reporting ≥ 1000) |
+| `instance_name` | str \| null | Trap name (traps only) |
+| `instance` | object | The instance spec from the config |
+| `instance_hash` | str | `Instance.canonical_hash()`; the join key between methods (e.g. for L\*) |
+| `n_obstacles`, `n_vertices` | int | Instance size as built (absent if the child crashed before building) |
+| `method` | str | Registered method name (`vg_naive`, `vg_sweep`, `gcs`, `prmstar`, `cdt_regions`) |
+| `params` | object | Method parameters from the config |
+| `seed` | int \| null | Method seed (`null` for deterministic methods) |
+| `status` | str | `ok` \| `error` \| `timeout` (rows are never dropped; non-`ok` rows are censored) |
+| `metrics` | object | Method metrics (below); `{}` unless `status = ok` |
+| `error` | object \| null | `{type, message, traceback \| stderr_tail, returncode}` |
+| `wall_time_s` | s | Parent-side wall time of the child process (includes interpreter start-up and imports) |
+| `method_time_s` | s | Child-side time of the method call only |
+| `timeout_s` | s | Per-run limit |
+| `peak_rss_bytes` | bytes | Child `ru_maxrss` (includes interpreter and imports) |
+| `tracemalloc_peak_bytes` | bytes \| null | Python allocation peak during the method call; `null` when `tracemalloc: false` (use `false` for timing runs) |
+| `env` | object | `gcsplan.envinfo.collect()`: `os`, `cpu`, `python`, `libraries`, `cvxpy_solvers`, `threads`, `git`, `timestamp` |
+| `git` | object | `{commit, dirty}` |
+| `config_hash` | str | Hash of the config without `out` |
+
+**Shared metric names** (inside `metrics`; every method uses these names so tables can compare them):
+
+| Metric | Unit | Definition |
+|---|---|---|
+| `found` | bool | A path was returned (`false` = no path / infeasible verdict) |
+| `length` | units \| null | Euclidean length of the returned path; for `gcs` the rounded upper bound UB |
+| `offline_time_s` | s | Query-independent work (per method below) |
+| `online_time_s` | s | Per-query work (per method below) |
+| `collision_checks` | count \| null | Segment/point validity tests |
+| `expanded`, `pushes` | count | A\* node expansions / heap pushes |
+| `n_edges` | count | Edges of the method's graph (VG, GCS graph incl. s/t edges, PRM\* roadmap) |
+| `method_wall_s` | s | Wall time inside the method wrapper |
+
+**Offline / online definitions per method** (Plan §1.3):
+
+| Method | Offline (`offline_time_s`) | Online (`online_time_s`) | Method-specific metrics |
+|---|---|---|---|
+| `vg_naive` (a) | O(n³) VG build (incl. s, g) | A\* query | `n_nodes`, `collision_checks` (= pair tests), `n_waypoints` |
+| `vg_sweep` (a, oracle L\*) | Rotational-sweep VG build (incl. s, g) | A\* query | `n_nodes`, `prune`, `vg_n_fast_blocked`, `vg_n_restricted`, `vg_n_kernel`, `vg_n_degenerate_sources` (sweep visibility counters; `collision_checks = null`) |
+| `gcs` (b) | `decomp_time_s` + `graph_build_time_s` | `model_build_time_s` + `compile_time_s` + `solve_time_s` + `restriction_time_s` (each also logged) | `kind` (`cdt`/`hm`), `rounding`, `lb` (relaxation LB), `gap_relax` = (UB − LB)/LB, `feasible`, `status`/`reason` (solver), `n_regions`, `n_candidates` (rounding paths tried) |
+| `prmstar` (c) | Roadmap build (sampling + connection; all doubling rounds in budget mode) | Union-find s–g test + A\* | `mode`, `budget_s`, `n_samples`, `n_components`, `prm_*` (all scalar `PRMResult.stats`, e.g. `prm_radius`, `prm_k`, `prm_rounds`, `prm_collision_checks_total`) |
+| `cdt_regions` (b, decomposition only) | Decomposition | `null` | `kind`, `n_regions`, `n_edges` (region adjacencies), `exact` |
+
+Note: for GCS the s/t attachment is inside `graph_build_time_s` (offline), so the current split charges the s/t connection to offline. Decide at the freeze whether this moves to online (Plan §1.3 says "connect s and g" is online).
+
+**Derived in post-processing** (not written by the runner; `analysis/tables.py`, `add_reference`):
+
+| Field | Definition |
+|---|---|
+| `L_star` | `metrics.length` of the `ok` `vg_sweep` row with the same `instance_hash` (`inf` if it reports `found = false`; `null` if no reference row) |
+| `gap_vs_opt` | δ_opt = (`length` − L\*) / L\*; `null` if no length or no finite L\*. Any value < −1e-6 is a bug and is listed in the table's "Checks" section |
+
+Choice: L\* is joined in the analysis script rather than computed by the runner, so every config that wants gaps simply includes a `vg_sweep` method entry; runs stay independent and the oracle is timed like any other method.
+
 ## 3. Instance families (Plan §2.1 M1, W2-C#1–3)
 
 | Family | Generator | Notes |

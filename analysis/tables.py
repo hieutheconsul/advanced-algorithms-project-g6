@@ -1,0 +1,341 @@
+#!/usr/bin/env python
+"""Result tables from runner JSONL (W3-C6, Plan W3-C#6).
+
+Usage::
+
+    .venv/bin/python analysis/tables.py milestone results/milestone_w3/runs.jsonl --out results/milestone_w3.md
+
+``gap_vs_opt`` is computed here, in post-processing, not by the runner: for
+each instance (key ``instance_hash``) the length of the ``ok`` row of the
+reference method (default ``vg_sweep``, the exact oracle) is ``L*``, and
+every row of that instance gets ``L_star`` and
+``gap_vs_opt = (length − L*) / L*`` (:func:`add_reference`). Rows of an
+instance without a reference row get ``None`` (docs/plan.md §2).
+
+Times are reported in milliseconds; lengths in workspace units.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import subprocess
+import sys
+from collections import defaultdict
+from pathlib import Path
+from typing import Any, Iterable
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+
+#: Relative tolerance below which ``length < L*`` is reported as suspicious.
+BELOW_OPT_TOL = 1e-6
+
+
+# --------------------------------------------------------------------------- #
+# Loading and post-processing
+# --------------------------------------------------------------------------- #
+
+
+def load_rows(path: str | Path) -> list[dict]:
+    """Read a JSONL file; duplicate ``run_id`` keep the last row (append-mode reruns)."""
+    by_id: dict[Any, dict] = {}
+    anon: list[dict] = []
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            row = json.loads(line)
+            rid = row.get("run_id")
+            if rid is None:
+                anon.append(row)
+            else:
+                by_id.pop(rid, None)
+                by_id[rid] = row
+    return list(by_id.values()) + anon
+
+
+def method_label(row: dict) -> str:
+    """``gcs`` rows are split by decomposition kind: ``gcs_cdt`` / ``gcs_hm``."""
+    m = row.get("method")
+    if m == "gcs":
+        kind = (row.get("params") or {}).get("kind") or (row.get("metrics") or {}).get("kind") or "cdt"
+        return f"gcs_{kind}"
+    return str(m)
+
+
+def _length(row: dict) -> float | None:
+    if row.get("status") != "ok":
+        return None
+    v = (row.get("metrics") or {}).get("length")
+    return None if v is None else float(v)
+
+
+def add_reference(rows: list[dict], reference: str = "vg_sweep") -> dict[str, float]:
+    """Add ``L_star`` and ``gap_vs_opt`` (top-level keys) to every row, in place.
+
+    ``L*`` per ``instance_hash`` = length of the ``ok`` ``reference`` row
+    (``inf`` if it reports ``found = False``, i.e. a certified infeasible
+    instance). ``gap_vs_opt`` is ``None`` when the row has no length or the
+    instance has no finite ``L*``. Returns the ``instance_hash -> L*`` map.
+    """
+    lstar: dict[str, float] = {}
+    for r in rows:
+        if r.get("method") != reference or r.get("status") != "ok":
+            continue
+        met = r.get("metrics") or {}
+        lstar[r.get("instance_hash")] = float(met["length"]) if met.get("found") else math.inf
+    for r in rows:
+        ls = lstar.get(r.get("instance_hash"))
+        r["L_star"] = ls
+        length = _length(r)
+        if ls is None or length is None or not math.isfinite(ls) or ls <= 0:
+            r["gap_vs_opt"] = None
+        else:
+            r["gap_vs_opt"] = (length - ls) / ls
+    return lstar
+
+
+# --------------------------------------------------------------------------- #
+# Statistics and formatting
+# --------------------------------------------------------------------------- #
+
+
+def _vals(xs: Iterable[Any]) -> list[float]:
+    return [float(x) for x in xs if x is not None and math.isfinite(float(x))]
+
+
+def median(xs: Iterable[Any]) -> float | None:
+    v = _vals(xs)
+    return float(np.median(v)) if v else None
+
+
+def median_iqr(xs: Iterable[Any]) -> tuple[float, float, float] | None:
+    v = _vals(xs)
+    if not v:
+        return None
+    q1, q2, q3 = np.percentile(v, [25, 50, 75])
+    return float(q2), float(q1), float(q3)
+
+
+def fmt(x: float | None, nd: int = 2) -> str:
+    if x is None:
+        return "—"
+    if isinstance(x, float) and math.isinf(x):
+        return "∞"
+    return f"{x:.{nd}f}"
+
+
+def fmt_pct(x: float | None, nd: int = 2) -> str:
+    return "—" if x is None else f"{100.0 * x:.{nd}f}%"
+
+
+def fmt_ms(x: float | None) -> str:
+    """Seconds -> milliseconds; sub-millisecond values keep 3 decimals."""
+    if x is None:
+        return "—"
+    ms = 1000.0 * x
+    return f"{ms:.3f}" if abs(ms) < 1.0 else f"{ms:.1f}"
+
+
+def fmt_med_iqr(t: tuple[float, float, float] | None, f=fmt) -> str:
+    if t is None:
+        return "—"
+    m, q1, q3 = t
+    return f"{f(m)} [{f(q1)}, {f(q3)}]"
+
+
+def git_hash(root: Path = ROOT) -> str:
+    try:
+        h = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True,
+                           text=True, check=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=root,
+                               capture_output=True, text=True).stdout.strip()
+        return h + ("-dirty" if dirty else "")
+    except Exception:
+        return "unknown"
+
+
+# --------------------------------------------------------------------------- #
+# Milestone table (W3)
+# --------------------------------------------------------------------------- #
+
+METHODS = ("vg_sweep", "gcs_cdt", "gcs_hm", "prmstar")
+
+
+def _instance_label(r: dict) -> tuple:
+    if r.get("family") == "trap":
+        return ("trap", r.get("instance_name"), None)
+    return (r.get("family"), r.get("size"), r.get("instance_seed"))
+
+
+def milestone_records(rows: list[dict], reference: str = "vg_sweep") -> list[dict]:
+    """One record per instance (``instance_hash``), sorted by family/size/seed."""
+    add_reference(rows, reference)
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        groups[r.get("instance_hash")].append(r)
+    recs = []
+    for h, rs in groups.items():
+        by_m: dict[str, list[dict]] = defaultdict(list)
+        for r in rs:
+            by_m[method_label(r)].append(r)
+        rec: dict[str, Any] = {"instance_hash": h, "label": _instance_label(rs[0]),
+                               "n_vertices": rs[0].get("n_vertices"), "L_star": rs[0].get("L_star")}
+        for m in METHODS:
+            mr = by_m.get(m, [])
+            ok = [r for r in mr if r.get("status") == "ok"]
+            mets = [r.get("metrics") or {} for r in ok]
+            rec[m] = {
+                "n_runs": len(mr),
+                "n_found": sum(1 for x in mets if x.get("found")),
+                "length": median_iqr(_length(r) for r in ok),
+                "gap": median_iqr(r.get("gap_vs_opt") for r in ok),
+                "lb": median(x.get("lb") for x in mets),
+                "gap_relax": median(x.get("gap_relax") for x in mets),
+                "n_regions": median(x.get("n_regions") for x in mets),
+                "offline": median(x.get("offline_time_s") for x in mets),
+                "online": median(x.get("online_time_s") for x in mets),
+                "statuses": sorted({str(x.get("status")) for x in mets if "status" in x}),
+                "not_ok": len(mr) - len(ok),
+            }
+        recs.append(rec)
+    recs.sort(key=lambda d: tuple("" if x is None else (f"{x:09d}" if isinstance(x, int) else str(x))
+                                  for x in d["label"]))
+    return recs
+
+
+def below_optimum(rows: list[dict], tol: float = BELOW_OPT_TOL) -> list[dict]:
+    """Rows whose length is below ``L*`` by more than ``tol`` (relative): bugs."""
+    return [r for r in rows if r.get("gap_vs_opt") is not None and r["gap_vs_opt"] < -tol]
+
+
+def _med(t: tuple[float, float, float] | None) -> float | None:
+    return None if t is None else t[0]
+
+
+def _label_str(lab: tuple) -> str:
+    fam, size, seed = lab
+    return f"{fam} n={size} s={seed}" if fam != "trap" else f"trap {size}"
+
+
+def render_milestone(rows: list[dict], source: str = "", reference: str = "vg_sweep",
+                     githash: str | None = None) -> str:
+    recs = milestone_records(rows, reference)
+    gh = githash if githash is not None else git_hash()
+    n_ok = sum(1 for r in rows if r.get("status") == "ok")
+    out = [
+        f"<!-- AUTO-GENERATED by analysis/tables.py @ {gh} -- do not edit by hand. -->",
+        f"<!-- Regenerate: .venv/bin/python analysis/tables.py milestone {source} --out <this file> -->",
+        "",
+        "# Week-3 milestone results (tuning seeds)",
+        "",
+        f"Source: `{source}` — {len(rows)} rows, {n_ok} ok, {len(recs)} instances. "
+        f"L\\* = `{reference}` (exact visibility-graph oracle). "
+        "gap = (L − L\\*)/L\\*. PRM\\*: median [IQR] over method seeds. "
+        "GCS: L = rounded upper bound (UB), LB = convex relaxation. Times in ms (median).",
+        "",
+        "## Path length and optimality gap",
+        "",
+        "| Instance | L\\* | L_gcs CDT | gap CDT | LB CDT | L_gcs HM | gap HM | LB HM "
+        "| L_prm median [IQR] | gap PRM\\* median [IQR] | PRM\\* found |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for d in recs:
+        c, hm, p = d["gcs_cdt"], d["gcs_hm"], d["prmstar"]
+        out.append(
+            f"| {_label_str(d['label'])} | {fmt(d['L_star'])} "
+            f"| {fmt(_med(c['length']))} | {fmt_pct(_med(c['gap']))} | {fmt(c['lb'])} "
+            f"| {fmt(_med(hm['length']))} | {fmt_pct(_med(hm['gap']))} | {fmt(hm['lb'])} "
+            f"| {fmt_med_iqr(p['length'])} | {fmt_med_iqr(p['gap'], fmt_pct)} | {p['n_found']}/{p['n_runs']} |"
+        )
+    out += [
+        "",
+        "## Regions and times (ms, median)",
+        "",
+        "| Instance | n | #regions CDT | #regions HM | VG off | VG on | CDT off | CDT on | HM off | HM on "
+        "| PRM\\* off | PRM\\* on |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for d in recs:
+        v, c, hm, p = d["vg_sweep"], d["gcs_cdt"], d["gcs_hm"], d["prmstar"]
+        out.append(
+            f"| {_label_str(d['label'])} | {d['n_vertices'] if d['n_vertices'] is not None else '—'} "
+            f"| {fmt(c['n_regions'], 0)} | {fmt(hm['n_regions'], 0)} "
+            f"| {fmt_ms(v['offline'])} | {fmt_ms(v['online'])} | {fmt_ms(c['offline'])} | {fmt_ms(c['online'])} "
+            f"| {fmt_ms(hm['offline'])} | {fmt_ms(hm['online'])} | {fmt_ms(p['offline'])} | {fmt_ms(p['online'])} |"
+        )
+
+    # Per-family summary over instances (gap of every row, not of medians).
+    out += [
+        "",
+        "## Summary per family",
+        "",
+        "| Family | Method | runs | found | not ok | gap median [IQR] | gap max | exact (gap ≤ 1e-6) "
+        "| gap_relax median | offline ms | online ms |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    fams = sorted({r.get("family") for r in rows if r.get("family") is not None})
+    for fam in fams:
+        for m in METHODS:
+            rs = [r for r in rows if r.get("family") == fam and method_label(r) == m]
+            if not rs:
+                continue
+            ok = [r for r in rs if r.get("status") == "ok"]
+            mets = [r.get("metrics") or {} for r in ok]
+            gaps = _vals(r.get("gap_vs_opt") for r in ok)
+            exact = sum(1 for g in gaps if g <= BELOW_OPT_TOL)
+            out.append(
+                f"| {fam} | {m} | {len(rs)} | {sum(1 for x in mets if x.get('found'))} | {len(rs) - len(ok)} "
+                f"| {fmt_med_iqr(median_iqr(gaps), fmt_pct)} | {fmt_pct(max(gaps) if gaps else None)} "
+                f"| {exact}/{len(gaps)} | {fmt_pct(median(x.get('gap_relax') for x in mets))} "
+                f"| {fmt_ms(median(x.get('offline_time_s') for x in mets))} "
+                f"| {fmt_ms(median(x.get('online_time_s') for x in mets))} |"
+            )
+
+    bad = below_optimum(rows)
+    not_ok = [r for r in rows if r.get("status") != "ok"]
+    out += ["", "## Checks", ""]
+    out.append(f"- Rows with length < L\\* (rel. tol {BELOW_OPT_TOL:g}): **{len(bad)}**"
+               + ("" if not bad else " — " + ", ".join(
+                   f"{method_label(r)} on {_label_str(_instance_label(r))} seed={r.get('seed')} "
+                   f"(gap {r['gap_vs_opt']:.3e})" for r in bad)))
+    out.append(f"- Rows not ok (error/timeout): **{len(not_ok)}**"
+               + ("" if not not_ok else " — " + ", ".join(
+                   f"{method_label(r)} on {_label_str(_instance_label(r))}: {r.get('status')}" for r in not_ok)))
+    no_ref = sum(1 for d in recs if d["L_star"] is None)
+    out.append(f"- Instances without an L\\* reference row: **{no_ref}**")
+    return "\n".join(out) + "\n"
+
+
+# --------------------------------------------------------------------------- #
+# CLI
+# --------------------------------------------------------------------------- #
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Build result tables from runner JSONL.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    m = sub.add_parser("milestone", help="W3 milestone table (markdown)")
+    m.add_argument("jsonl", help="runner output (JSONL)")
+    m.add_argument("--out", help="write markdown here (default: stdout)")
+    m.add_argument("--reference", default="vg_sweep", help="method giving L* (default vg_sweep)")
+    args = ap.parse_args(argv)
+
+    if args.cmd == "milestone":
+        rows = load_rows(args.jsonl)
+        md = render_milestone(rows, source=args.jsonl, reference=args.reference)
+        if args.out:
+            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.out).write_text(md, encoding="utf-8")
+            print(f"wrote {args.out}", file=sys.stderr)
+        else:
+            sys.stdout.write(md)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
