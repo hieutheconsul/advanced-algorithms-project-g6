@@ -1,0 +1,64 @@
+# How to reproduce every step
+
+All commands run from the repo root (`cd ~/source/advanced-algorithm`) unless noted.
+Steps are listed in the order they were done. Generated files are overwritten; raw `results/**/*.jsonl` are git-ignored and regenerable.
+
+## 0. Environment (once)
+```bash
+uv venv --python 3.12 .venv            # uv downloads Python 3.12 if needed
+uv pip install --python .venv/bin/python -r requirements.txt
+uv pip install --python .venv/bin/python -e .
+# optional cross-check extras (macOS arm64 / Linux / WSL2)
+uv pip install --python .venv/bin/python -r requirements-extra.txt   # drake, ompl, pyvisgraph, tqdm, ...
+.venv/bin/python scripts/env_info.py                                 # prints OS/CPU/library/solver versions
+```
+
+## 1. Tests
+```bash
+.venv/bin/python -m pytest -q                                        # ~3 min, ~2850 tests
+.venv/bin/python -m pytest -q --cov=gcsplan.geometry --cov-report=term-missing
+```
+
+## 2. Instances, traps, gallery, demo (Week 2)
+```bash
+.venv/bin/python scripts/make_traps.py        # regenerates src/gcsplan/instances/traps/*.json
+.venv/bin/python scripts/gallery.py           # -> report/figures/instances_gallery.png
+.venv/bin/python scripts/w2_demo.py           # -> media/w2_demo.png (VG + CDT + PRM* on one maze)
+```
+
+## 3. Runner smoke test
+```bash
+.venv/bin/python experiments/run.py experiments/configs/smoke.yaml --dry-run
+.venv/bin/python experiments/run.py experiments/configs/smoke.yaml
+```
+
+## 4. Week 3 milestone table (20 tuning maps, ~2 min)
+```bash
+rm -f results/milestone_w3/runs.jsonl
+.venv/bin/python experiments/run.py experiments/configs/milestone_w3.yaml > /dev/null
+.venv/bin/python analysis/tables.py milestone results/milestone_w3/runs.jsonl --out results/milestone_w3.md
+```
+
+## 5. Cross-checks (Week 4; need requirements-extra)
+```bash
+.venv/bin/python -m gcsplan.crosscheck.vg_pyvisgraph --out crosscheck/vg_table.csv          # ~3 s
+.venv/bin/python -m gcsplan.crosscheck.gcs_drake --out crosscheck/gcs_table.csv             # ~40 s, also writes gcs_summary.md
+.venv/bin/python -m gcsplan.crosscheck.prm_ompl --seeds 50 --budget 1.0 --workers 5         # ~10 min, writes prm_table.csv, prm_runs.csv, prm_summary.md
+```
+
+## 6. E1 (main experiment, frozen at tag `e1-frozen`)
+Run on the official timing machine (this Mac), plugged in, nothing else running.
+```bash
+.venv/bin/python experiments/run.py experiments/configs/e1.yaml --dry-run   # 47,775 runs, estimate
+./scripts/run_e1.sh                                                          # resumable: re-run to continue
+.venv/bin/python scripts/progress.py                                         # % done, errors, ETA
+.venv/bin/python analysis/tables.py e1 results/e1/runs.jsonl --out report/tables/e1_partial.tex
+```
+
+## 7. Week 5: E2 scaling, E3 profiling, paper reproduction
+(Filled in when the Week 5 tracks are committed; see `scripts/run_week5_timing.sh`.)
+
+## Report
+```bash
+cd report && latexmk -pdf main.tex     # needs TeX (e.g. `brew install --cask basictex`); CI also builds it
+```
