@@ -439,7 +439,9 @@ def test_resume_after_truncation_leaves_no_duplicates(plugin_dir, tmp_path):
     # Simulate a kill mid-write: keep the first half of the bytes (torn last line).
     data = out.read_bytes()
     out.write_bytes(data[: len(data) // 2])
-    kept = [json.loads(ln)["run_id"] for ln in out.read_text().splitlines()[:-1]]
+    # Only newline-terminated lines are complete; the text after the last "\n" is the torn part
+    # (empty when the cut lands exactly on a line boundary).
+    kept = [json.loads(ln)["run_id"] for ln in out.read_text().split("\n")[:-1] if ln.strip()]
     assert 0 < len(kept) < 6
 
     dry = subprocess.run(cmd + ["--dry-run"], capture_output=True, text=True, env=env, check=True)
