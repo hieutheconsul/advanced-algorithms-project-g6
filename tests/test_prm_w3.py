@@ -211,14 +211,20 @@ def test_budget_respects_time_and_is_deterministic_given_n(mode):
     assert elapsed <= budget + max(0.5, 0.5 * budget)
     assert st["total_time_s"] <= elapsed
     n = st["n_samples"]
-    assert st["rounds"] >= 2 and n == 100 * 2 ** (st["rounds"] - 1)
-    assert st["collision_checks_total"] >= st["collision_checks"]
-    # Same seed + the n reached -> identical roadmap and answer.
-    ref = prm_star(inst, n, np.random.default_rng(5), mode=mode)
-    assert ref.length == res.length
-    assert np.array_equal(ref.edges, res.edges) and np.array_equal(ref.coords, res.coords)
-    assert ref.stats["collision_checks"] == st["collision_checks"]
-    assert ref.stats["n_components"] == st["n_components"]
+    assert st["rounds"] >= 2 and n > 100
+    # Incremental growth: nothing is discarded.
+    assert st["collision_checks_total"] == st["collision_checks"] == st["n_candidates"]
+    # Same seed + the n reached -> identical roadmap and answer (any n0, no deadline).
+    for n0 in (100, 37):
+        ref = prm_star(inst, n0, np.random.default_rng(5), mode=mode, budget_s=1e9, n_max=n)
+        assert ref.stats["n_samples"] == n and not ref.stats["budget_exhausted"]
+        assert ref.length == res.length and ref.node_path == res.node_path
+        assert np.array_equal(ref.edges, res.edges) and np.array_equal(ref.coords, res.coords)
+        assert ref.stats["collision_checks"] == st["collision_checks"]
+        assert ref.stats["n_components"] == st["n_components"]
+    # Same samples as the fixed-size run with the same seed and n (prefix property).
+    fixed = prm_star(inst, n, np.random.default_rng(5), mode=mode)
+    assert np.array_equal(fixed.coords, res.coords)
 
 
 def test_budget_more_time_more_samples():
@@ -233,7 +239,8 @@ def test_budget_first_round_always_completes_and_n_max_cap():
     res = prm_star(inst, 200, np.random.default_rng(0), budget_s=1e-6)
     assert res.stats["rounds"] == 1 and res.stats["n_samples"] == 200 and res.found
     capped = prm_star(inst, 50, np.random.default_rng(0), budget_s=30.0, n_max=400)
-    assert capped.stats["n_samples"] == 400 and capped.stats["rounds"] == 4
+    # batches: 50, then max(64, ceil(0.25 n)) samples each, the last one cut to n_max
+    assert capped.stats["n_samples"] == 400 and capped.stats["rounds"] == 7
     assert capped.stats["budget_exhausted"] is False
     with pytest.raises(ValueError):
         prm_star(inst, 50, np.random.default_rng(0), budget_s=1.0, n_max=10)

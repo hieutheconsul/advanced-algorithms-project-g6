@@ -186,7 +186,7 @@ _GCS_PARAMS = ("kind", "rounding", "max_trials", "max_paths", "decomp_kw", "rela
 
 def _gcs_times(r: dict) -> dict[str, float]:
     return {k: float(r.get(k) or 0.0) for k in (
-        "decomp_time_s", "graph_build_time_s", "model_build_time_s", "compile_time_s",
+        "decomp_time_s", "graph_build_time_s", "attach_time_s", "model_build_time_s", "compile_time_s",
         "solve_time_s", "restriction_time_s")}
 
 
@@ -210,7 +210,9 @@ def gcs(instance: Any, params: dict, rng: Any) -> dict:
     value, ``gap_relax`` = (UB − LB)/LB, ``certified_optimal`` = gap below the
     early-stop tolerance (UB proven optimal *for this cover*), ``n_trials`` =
     randomised DFS walks. Offline = ``decomp_time_s`` +
-    ``graph_build_time_s``; online = ``model_build_time_s`` +
+    ``graph_build_time_s`` (region graph, query-independent); online =
+    ``attach_time_s`` (locate s/g, add source/target edges; E1 freeze
+    decision 8) + ``model_build_time_s`` +
     ``compile_time_s`` + ``solve_time_s`` + ``restriction_time_s`` (each
     component is also reported; ``compile_time_s`` is cvxpy
     canonicalisation, ``solve_time_s`` the solver alone).
@@ -245,8 +247,8 @@ def gcs(instance: Any, params: dict, rng: Any) -> dict:
         "n_candidates": r.get("n_candidates"),
         "n_waypoints": 0 if path is None else len(path),
         "offline_time_s": t["decomp_time_s"] + t["graph_build_time_s"],
-        "online_time_s": (t["model_build_time_s"] + t["compile_time_s"] + t["solve_time_s"]
-                          + t["restriction_time_s"]),
+        "online_time_s": (t["attach_time_s"] + t["model_build_time_s"] + t["compile_time_s"]
+                          + t["solve_time_s"] + t["restriction_time_s"]),
         **t,
         "method_wall_s": wall,
     }
@@ -270,12 +272,13 @@ def gcs_micp(instance: Any, params: dict, rng: Any) -> dict:
     ``disconnected``, ``infeasible``, ...), ``optimal``, ``solver``,
     ``solver_version``. ``length`` = ``value`` when an incumbent path exists
     (``found``). On an exact partition an ``optimal`` value equals ``L*``.
-    Offline = decomposition + GCS graph; online = ``model_build_time_s`` +
-    ``compile_time_s`` + ``solve_time_s`` (cvxpy compile and solver time kept
-    separate).
+    Offline = decomposition + region graph (``decomp_time_s`` +
+    ``graph_build_time_s``); online = ``attach_time_s`` (s/g attachment, E1
+    freeze decision 8) + ``model_build_time_s`` + ``compile_time_s`` +
+    ``solve_time_s`` (cvxpy compile and solver time kept separate).
     """
     from gcsplan.decomp import decompose
-    from gcsplan.gcs.graph import build_gcs_graph
+    from gcsplan.gcs.graph import attach, build_region_graph
     from gcsplan.gcs.micp import solve_micp
 
     unknown = sorted(set(params) - set(_GCS_MICP_PARAMS))
@@ -286,8 +289,10 @@ def gcs_micp(instance: Any, params: dict, rng: Any) -> dict:
     t0 = time.perf_counter()
     dec = decompose(instance, kind=kind, **(params.get("decomp_kw") or {}))
     t1 = time.perf_counter()
-    g = build_gcs_graph(dec, instance.start, instance.goal)
+    rg = build_region_graph(dec)
     t2 = time.perf_counter()
+    g = attach(rg, instance.start, instance.goal)
+    t3 = time.perf_counter()
     res = solve_micp(g, **solver_kw)
     wall = time.perf_counter() - t0
     found = bool(res.feasible)
@@ -313,11 +318,12 @@ def gcs_micp(instance: Any, params: dict, rng: Any) -> dict:
         "n_waypoints": 0 if res.waypoints is None else len(res.waypoints),
         "decomp_time_s": t1 - t0,
         "graph_build_time_s": t2 - t1,
+        "attach_time_s": t3 - t2,
         "model_build_time_s": res.build_time_s,
         "compile_time_s": res.compile_time_s,
         "solve_time_s": res.solve_time_s,
         "offline_time_s": t2 - t0,
-        "online_time_s": res.build_time_s + res.compile_time_s + res.solve_time_s,
+        "online_time_s": (t3 - t2) + res.build_time_s + res.compile_time_s + res.solve_time_s,
         "micp_wall_time_s": res.wall_time_s,
         "method_wall_s": wall,
     }

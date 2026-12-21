@@ -23,7 +23,17 @@ Constraints:
   CDT/HM). The relaxation stays a valid lower bound either way;
 * singletons: ``z_e = y_e * start`` on source edges and ``z'_e = y_e * goal``
   on target edges;
-* ``two_cycle_cut`` (off by default, for W4-B1): ``y_uv + y_vu <= 1``.
+* ``cycle_cuts`` (**on** by default; decision 5 of
+  ``docs/meetings/g4_e1_freeze.md``): the two-cycle elimination rows of
+  Marcucci et al. (as in Drake's ``GraphOfConvexSets``). For every
+  region-region edge ``e = (u, v)`` with reverse ``r = (v, u)`` the
+  perspective of ``x_v in X_v`` holds for the flow entering ``v`` other than
+  through ``e`` and not leaving back through ``r``:
+  ``A_v (sum_in(v) z' - z'_e - z_r) <= b_v (sum_in(v) y - y_e - y_r)``.
+  Valid for the MICP (on a simple path the bracket is ``0`` or ``x_v``
+  lifted by ``1``), tighter for the relaxation; ``cycle_cuts=False`` is the
+  E4/E5 ablation;
+* ``two_cycle_cut`` (off by default, for W4-B1): the weaker ``y_uv + y_vu <= 1``.
 
 Cost: ``sum_e ||z'_e - z_e||_2`` (an SOCP).
 
@@ -132,12 +142,56 @@ def _stacked_cone(g: GCSGraph, edges: np.ndarray, region_of: np.ndarray) -> tupl
     return Px, Py, Pb
 
 
+def _region_facets(g: GCSGraph) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Stacked ``(A_all (F, 2), b_all (F,), offset (n+1,))`` of all regions' facets."""
+    regs = g.decomposition.regions
+    if not regs:
+        return np.zeros((0, 2)), np.zeros(0), np.zeros(1, dtype=np.int64)
+    A_all = np.vstack([r.A for r in regs])
+    b_all = np.concatenate([r.b for r in regs])
+    off = np.concatenate([[0], np.cumsum([r.n_facets for r in regs])]).astype(np.int64)
+    return A_all, b_all, off
+
+
+def _cycle_cut_matrices(g: GCSGraph) -> tuple[sp.csr_matrix, ...] | None:
+    """Sparse ``(Px, Py, Qx, Qy, Pb)`` with ``Px @ zpx + Py @ zpy + Qx @ zx + Qy @ zy <= Pb @ y``
+    equal to the two-cycle rows (module docstring), one block of ``n_facets(v)`` rows per
+    region-region edge ``e = (u, v)``; the reverse of edge ``e`` is ``e ^ 1``."""
+    K = g.n_region_edges
+    if K == 0:
+        return None
+    E, nv = g.n_edges, g.n_vertices
+    A_all, b_all, off = _region_facets(g)
+    edges = np.arange(K, dtype=np.int64)
+    v = np.asarray(g.head[:K], dtype=np.int64)
+    nf = off[v + 1] - off[v]
+    n_rows = int(nf.sum())
+    row_edge = np.repeat(edges, nf)  # edge e of each row
+    row_start = np.repeat(np.cumsum(nf) - nf, nf)
+    facet = np.repeat(off[v], nf) + (np.arange(n_rows) - row_start)  # global facet index of each row
+    ax, ay, bb = A_all[facet, 0], A_all[facet, 1], b_all[facet]
+    rows = np.arange(n_rows)
+    ones = np.ones(n_rows)
+    # S[row, i] = 1 for every edge i entering v(row), minus edge e itself
+    Rsel = sp.csr_matrix((ones, (rows, v[row_edge])), shape=(n_rows, nv))
+    Iin = _incidence(g.head, nv, E)
+    Esel = sp.csr_matrix((ones, (rows, row_edge)), shape=(n_rows, E))
+    Rrev = sp.csr_matrix((ones, (rows, row_edge ^ 1)), shape=(n_rows, E))
+    S = (Rsel @ Iin - Esel).tocsr()
+    Dx, Dy, Db = sp.diags(ax), sp.diags(ay), sp.diags(bb)
+    Px, Py = (Dx @ S).tocsr(), (Dy @ S).tocsr()
+    Qx, Qy = (-(Dx @ Rrev)).tocsr(), (-(Dy @ Rrev)).tocsr()
+    Pb = (Db @ (S - Rrev)).tocsr()
+    return Px, Py, Qx, Qy, Pb
+
+
 def build_gcs_program(
     g: GCSGraph,
     relax: bool = True,
     *,
     edge_intersection: bool = True,
     degree_cap: bool = True,
+    cycle_cuts: bool = True,
     two_cycle_cut: bool = False,
 ) -> GCSProgram:
     """Build the cvxpy GCS program on graph ``g`` (requires ``g.start_regions`` and
@@ -187,6 +241,12 @@ def build_gcs_program(
     cons += [zx[se] == g.start[0] * y[se], zy[se] == g.start[1] * y[se]]
     cons += [zpx[te] == g.goal[0] * y[te], zpy[te] == g.goal[1] * y[te]]
 
+    if cycle_cuts:
+        mats = _cycle_cut_matrices(g)
+        if mats is not None:
+            Px, Py, Qx, Qy, Pb = mats
+            cons.append(Px @ zpx + Py @ zpy + Qx @ zx + Qy @ zy <= Pb @ y)
+
     if two_cycle_cut and g.n_region_edges:
         # edges 2k and 2k+1 are the two directions of adjacency k
         cons.append(y[0 : g.n_region_edges : 2] + y[1 : g.n_region_edges : 2] <= 1)
@@ -201,6 +261,7 @@ def build_gcs_program(
         "perspective_head": True,
         "edge_intersection": edge_intersection,
         "degree_cap": degree_cap,
+        "cycle_cuts": cycle_cuts,
         "two_cycle_cut": two_cycle_cut,
     }
     return GCSProgram(prob, y, zx, zy, zpx, zpy, relax, on, time.perf_counter() - t0)
@@ -214,6 +275,7 @@ def solve_gcs_program(
     solver_opts: dict[str, Any] | None = None,
     edge_intersection: bool = True,
     degree_cap: bool = True,
+    cycle_cuts: bool = True,
     two_cycle_cut: bool = False,
     precheck: bool = True,
 ) -> GCSResult:
@@ -233,7 +295,7 @@ def solve_gcs_program(
                          wall_time_s=time.perf_counter() - t0,
                          reason="goal region not reachable from start region in the region graph")
     prog = build_gcs_program(g, relax, edge_intersection=edge_intersection, degree_cap=degree_cap,
-                             two_cycle_cut=two_cycle_cut)
+                             cycle_cuts=cycle_cuts, two_cycle_cut=two_cycle_cut)
     if solver_opts is None and solver.upper() == "CLARABEL":
         from .solvers import clarabel_opts
 

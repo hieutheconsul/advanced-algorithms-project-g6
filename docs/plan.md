@@ -36,7 +36,7 @@ Every run writes one JSONL row with these fields (plus the env block and git has
 
 ### 2.1 Metrics & JSONL schema (DRAFT for freeze, W3-T1)
 
-> Status: **DRAFT** (C, W3-T1). To be frozen before the W4 E1 config freeze; needs approval by A, B and C (PR).
+> Status: **updated at G4** (2026-12-21, `docs/meetings/g4_e1_freeze.md`); frozen with the `e1-frozen` tag once B and C approve the PR.
 > Source of truth in code: `REQUIRED_ROW_FIELDS` in `src/gcsplan/experiments/runner.py`, method docstrings in `src/gcsplan/methods.py`.
 > Units: lengths in workspace units; all `*_time_s` in **seconds** (wall clock, `time.perf_counter`, one thread); memory in **bytes**. Tables convert times to ms.
 
@@ -44,7 +44,7 @@ Every run writes one JSONL row with these fields (plus the env block and git has
 
 | Field | Type / unit | Meaning |
 |---|---|---|
-| `run_id` | str (16 hex) | Hash of (instance spec, method, params, seed); stable across reruns |
+| `run_id` | str (16 hex) | Hash of (instance spec, method, params, seed[, repeat]); stable across reruns (resume relies on it) |
 | `family` | str | `random_convex`, `random_nonconvex`, `maze`, or `trap` |
 | `size` | int \| null | Family size parameter (total obstacle vertices for random families; grid cells for maze) |
 | `instance_seed` | int \| null | Instance seed (tuning 0–99, reporting ≥ 1000) |
@@ -52,9 +52,10 @@ Every run writes one JSONL row with these fields (plus the env block and git has
 | `instance` | object | The instance spec from the config |
 | `instance_hash` | str | `Instance.canonical_hash()`; the join key between methods (e.g. for L\*) |
 | `n_obstacles`, `n_vertices` | int | Instance size as built (absent if the child crashed before building) |
-| `method` | str | Registered method name (`vg_naive`, `vg_sweep`, `gcs`, `prmstar`, `cdt_regions`) |
+| `method` | str | Registered method name (`vg_naive`, `vg_sweep`, `gcs`, `gcs_micp`, `prmstar`, `cdt_regions`) |
 | `params` | object | Method parameters from the config |
-| `seed` | int \| null | Method seed (`null` for deterministic methods) |
+| `seed` | int \| null | Method seed (`null` for deterministic methods); for `gcs` the rounding seed |
+| `repeat` | int \| null | Timing repetition index `0..k-1` for deterministic methods with `repeats: k` (E1: `vg_sweep`, k = 5); `null` otherwise. Tables take the median over repeats |
 | `status` | str | `ok` \| `error` \| `timeout` (rows are never dropped; non-`ok` rows are censored) |
 | `metrics` | object | Method metrics (below); `{}` unless `status = ok` |
 | `error` | object \| null | `{type, message, traceback \| stderr_tail, returncode}` |
@@ -65,7 +66,7 @@ Every run writes one JSONL row with these fields (plus the env block and git has
 | `tracemalloc_peak_bytes` | bytes \| null | Python allocation peak during the method call; `null` when `tracemalloc: false` (use `false` for timing runs) |
 | `env` | object | `gcsplan.envinfo.collect()`: `os`, `cpu`, `python`, `libraries`, `cvxpy_solvers`, `threads`, `git`, `timestamp` |
 | `git` | object | `{commit, dirty}` |
-| `config_hash` | str | Hash of the config without `out` |
+| `config_hash` | str | Hash of the config without `out` and `resume` |
 
 **Shared metric names** (inside `metrics`; every method uses these names so tables can compare them):
 
@@ -86,11 +87,14 @@ Every run writes one JSONL row with these fields (plus the env block and git has
 |---|---|---|---|
 | `vg_naive` (a) | O(n³) VG build (incl. s, g) | A\* query | `n_nodes`, `collision_checks` (= pair tests), `n_waypoints` |
 | `vg_sweep` (a, oracle L\*) | Rotational-sweep VG build (incl. s, g) | A\* query | `n_nodes`, `prune`, `vg_n_fast_blocked`, `vg_n_restricted`, `vg_n_kernel`, `vg_n_degenerate_sources` (sweep visibility counters; `collision_checks = null`) |
-| `gcs` (b) | `decomp_time_s` + `graph_build_time_s` | `model_build_time_s` + `compile_time_s` + `solve_time_s` + `restriction_time_s` (each also logged) | `kind` (`cdt`/`hm`), `rounding`, `lb` (relaxation LB), `gap_relax` = (UB − LB)/LB, `feasible`, `status`/`reason` (solver), `n_regions`, `n_candidates` (rounding paths tried) |
+| `gcs` (b) | `decomp_time_s` + `graph_build_time_s` (region graph **without** s/t) | `attach_time_s` (s/t attachment) + `model_build_time_s` + `compile_time_s` + `solve_time_s` + `restriction_time_s` (each also logged) | `kind` (`cdt`/`hm`/`trapezoid`/`boxes`), `rounding`, `lb` (relaxation LB), `gap_relax` = (UB − LB)/LB, `certified_optimal` (gap below the early-stop tolerance: UB optimal *for this cover*), `n_trials` (randomised rounding walks), `feasible`, `status`/`reason` (solver), `n_regions`, `n_candidates` (rounding paths tried) |
+| `gcs_micp` (b, exact; E5 only) | `decomp_time_s` + `graph_build_time_s` (without s/t) | `attach_time_s` + `model_build_time_s` + `compile_time_s` + `solve_time_s` | `kind`, `value` (incumbent), `bound` (dual bound), `mip_rel_gap`, `status` (`optimal`/`time_limit`/`infeasible`/…), `optimal`, `solver`, `solver_version`, `time_limit_s`, `mip_gap`, `n_regions`; `length` = `value` when an incumbent exists |
 | `prmstar` (c) | Roadmap build (sampling + connection; all doubling rounds in budget mode) | Union-find s–g test + A\* | `mode`, `budget_s`, `n_samples`, `n_components`, `prm_*` (all scalar `PRMResult.stats`, e.g. `prm_radius`, `prm_k`, `prm_rounds`, `prm_collision_checks_total`) |
 | `cdt_regions` (b, decomposition only) | Decomposition | `null` | `kind`, `n_regions`, `n_edges` (region adjacencies), `exact` |
 
-Note: for GCS the s/t attachment is inside `graph_build_time_s` (offline), so the current split charges the s/t connection to offline. Decide at the freeze whether this moves to online (Plan §1.3 says "connect s and g" is online).
+Decided at G4 (decision 8): attaching s and g to the GCS graph is **online** (`attach_time_s`, part of `online_time_s`), consistent with VG (A\* query after the s/g visibility edges) and PRM\* (s/g connection in the query). Rows written before this change charged it to `graph_build_time_s` and are not comparable.
+
+**Resume behaviour** (W4-C4, `runner.py`). With `resume: true` (default; CLI `--no-resume` turns it off) the runner reads `out` first and skips every `run_id` that already has a row with a final status (`ok`/`error`/`timeout`); rows without a final status or unparseable lines are re-run. A torn last line (runner killed mid-write) is cut off before appending. Rows are flushed and fsync'ed one at a time; SIGTERM kills the running child and exits cleanly. Warnings are printed when reused rows have another `config_hash` or another git commit (E1 contract: a code change forces a re-run, §6). With `--no-resume` rows are appended again; analysis keeps the **last** row per `run_id`. Progress: `scripts/progress.py` (% done per method label, ok/error/timeout, NaN-metric rows, rate, ETA).
 
 **Derived in post-processing** (not written by the runner; `analysis/tables.py`, `add_reference`):
 
@@ -110,7 +114,7 @@ Choice: L\* is joined in the analysis script rather than computed by the runner,
 | Maze | Recursive-backtracker grid maze with thin-rectangle walls, GCS/FPP paper scheme (`instances/maze.py`) | Perfect maze |
 | Traps (hand-made) | Spiral, narrow gap, enclosed goal (`instances/traps/*.json`) | Enclosed goal is infeasible (E6) |
 
-Sizes per family for E1: **TBD (A + C, at the E1 freeze meeting, Week 4)**. Plan W4-C#3 suggests 3 sizes per family.
+Sizes per family for E1 (**decided at G4**, decision 7): random convex and random non-convex 50 / 100 / 200 obstacle vertices; maze 6 / 10 / 14 cells per side; the 3 traps once each.
 
 ## 4. Seeds and run counts (Plan §2.4)
 
@@ -125,11 +129,11 @@ Sizes per family for E1: **TBD (A + C, at the E1 freeze meeting, Week 4)**. Plan
 | Item | Value |
 |---|---|
 | Threads | `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`; solver threads = 1; Drake `parallelism=1` |
-| Solver time limit (MICP, relaxation, restriction) | **TBD (B, end of Week 3)**; same for every instance |
+| Solver time limit (MICP, relaxation, restriction) | Exact MICP (E5 only): **60 s** per map and decomposition, same for every instance; relaxation and restriction run without a limit inside the per-run timeout |
 | MIP gap | 1e-6 (Plan W4-B#2) |
-| PRM\* time budget (`budget_s`) | **TBD (C, end of Week 3)**; equal budget across methods |
-| Per-run timeout in the runner | **TBD (C, Week 4)** |
-| Official timing machine | See Decision Q2 below. Only timings from this machine are reported |
+| PRM\* time budget (`budget_s`) | **1.0 s** per run (G4 decision 3); roadmap grows incrementally and keeps partial work (decision 4) |
+| Per-run timeout in the runner | E1: **180 s** (`timeout_s` in `experiments/configs/e1.yaml`); timeouts are kept as censored rows |
+| Official timing machine | Apple M5 Max MacBook (macOS), plugged in, idle, `tracemalloc: false` (G4 decision 1, Q2). Only timings from this machine are reported; launch with `scripts/run_e1.sh` |
 | Recorded per results file | Hardware, OS, Python, library and solver versions, runtime, peak memory, git commit hash |
 
 ## 6. E1 freeze rule (Plan W4-Pit)
@@ -139,7 +143,7 @@ Sizes per family for E1: **TBD (A + C, at the E1 freeze meeting, Week 4)**. Plan
 3. The change, the new tag and the re-run are recorded in `docs/meetings/` and `docs/rerun_log.md`.
 4. When E1 is complete, results are tagged `e1-final` (Week 5). Reported E1 numbers come only from runs at the current frozen tag.
 
-The final E1 families, sizes, budgets and seed ranges are recorded in a "§E1" section of this file at the freeze meeting (Plan W4-A#5).
+The final E1 families, sizes, budgets and seed ranges are recorded in §10 "G4 — E1 freeze" below and in `experiments/configs/e1.yaml` (Plan W4-A#5).
 
 ## 7. Experiments (Plan §7.2, Weeks 4–6)
 
@@ -179,9 +183,28 @@ Review pairs: A↔B, B↔C, C↔A.
 | # | Question | Decision | Owner | Deadline |
 |---|---|---|---|---|
 | Q1 | Who is A / B / C? (B = most comfortable with convex optimisation) | TBD (A, Week 1 kick-off) | A | Week 1 kick-off |
-| Q2 | Official timing machine (prefer a Linux/WSL2 box with stable clocks; record CPU model) | TBD (A, Week 1 kick-off) | A (+all) | Week 1 kick-off |
+| Q2 | Official timing machine (prefer a Linux/WSL2 box with stable clocks; record CPU model) | **Decided at G4 (2026-12-21)**: this Mac (Apple M5 Max, macOS), plugged in and idle during runs, tracemalloc off; CPU model and versions recorded in every row's `env` | A (+all) | Done |
 | Q3 | MOSEK academic vs SCIP-only for the exact MICP | TBD (B, end of Week 1) | B | End of Week 1 |
 | Q4 | Extension: Bézier+velocity GCS (recommended) vs clique cover vs EIT\*/FCIT\* | TBD (all, tentative at kick-off; final at the E1-done gate, Week 5) | B (+A) | Week 5 gate |
 | Q5 | Report tool | **Decided (2026-11-20): LaTeX in the repo under `report/`** (IEEE template; Overleaf Git sync optional). Plan §9.1 | A | Done |
 
 Other open items: contribution-% policy (agreed at kick-off, revisited Week 7; A); weekly sync slot (A, Week 1).
+
+### G4 — E1 freeze (2026-12-21, decided by A; source `docs/meetings/g4_e1_freeze.md`)
+
+B and C approve by PR review before the `e1-frozen` tag. Config: `experiments/configs/e1.yaml`.
+
+| # | Item | Decision |
+|---|---|---|
+| G4-1 | Timing machine | This Mac (Apple M5 Max, macOS); plugged in, idle during runs; `tracemalloc: false` for timing runs (peak RSS still logged). Single thread (`OMP/MKL/OPENBLAS_NUM_THREADS=1`, solver threads = 1) |
+| G4-2 | Exact MICP placement | Not in E1. `gcs_micp` runs in **E5** on small maps (≤ ~40 regions) |
+| G4-3 | PRM\* budget | `budget_s = 1.0` s per run, radius mode, equal for every map |
+| G4-4 | PRM\* budget mode | Grow the roadmap incrementally and keep partial work (no discard of the last doubling round); OMPL cross-check re-run after the fix |
+| G4-5 | Cycle cuts | Marcucci/Drake two-cycle elimination (perspective) rows are part of the core relaxation; the model without them is an ablation (E4/E5) |
+| G4-6 | Rounding | Default `"mixed"`: greedy + flow + up to N = 10 random walks, M = 100 trials; 30 rounding seeds per map. Pure `"random"` kept for E4(ii) |
+| G4-7 | Instances and seeds | random_convex / random_nonconvex sizes 50/100/200; maze 6/10/14; 3 traps; 30 maps per cell (instance seeds 1000–1029); PRM\* 50 seeds (1000–1049); GCS 30 rounding seeds (1000–1029); boxes `n_cells = 64`; `vg_sweep` 5 timing repeats |
+| G4-8 | Offline / online | Offline = query-independent work (VG build; decomposition + region graph; PRM\* roadmap). Online = per-query work, **including attaching s and g** (GCS: `attach_time_s`, like VG and PRM\*), then search/solve/rounding (Plan §1.3) |
+| — | Solver time limit | E5 MICP: 60 s per map and decomposition, MIP gap 1e-6 |
+| — | Per-run timeout (E1) | 180 s |
+
+E1 dry run at G4: 47,775 runs, ≈ 6.5 h sequential estimate on one core (lower bound: GCS history is from the small W3 milestone maps).

@@ -37,19 +37,18 @@ Options: ``parallelism = 1``; Clarabel (bundled with Drake) with
   own :func:`~gcsplan.gcs.micp.solve_micp` (SCIP), and Drake is compared on
   ``LB <= MICP <= UB``.
 
-Model difference found (and how the table shows it)
-    Drake's relaxation also contains the **two-cycle elimination
-    constraints** of Marcucci et al.: for every region ``v`` and every
-    neighbour ``u`` with both edges ``uv`` and ``vu``, the perspective of
-    ``x_v in X_v`` holds for ``(sum_in(v) z'_e - z'_uv - z_vu,
-    sum_in(v) y_e - y_uv - y_vu)``. Our default relaxation does not have them
-    (its optional ``two_cycle_cut`` is the weaker ``y_uv + y_vu <= 1``), so
-    ``LB_drake >= LB_ours`` and the default models are **not** equivalent.
-    :func:`ours_with_drake_cycles` adds exactly these rows to our own
-    :func:`~gcsplan.gcs.relaxation.build_gcs_program` (here, in the
-    cross-check module; the core model is unchanged) and gives
-    ``LB_ours_2cyc``; the acceptance ``|LB_ours_2cyc - LB_drake| / LB_drake <
-    1e-4`` is checked on that equivalent pair (``pass_equiv``).
+Two-cycle elimination rows
+    Drake's relaxation contains the **two-cycle elimination constraints** of
+    Marcucci et al.: for every region ``v`` and every neighbour ``u`` with
+    both edges ``uv`` and ``vu``, the perspective of ``x_v in X_v`` holds for
+    ``(sum_in(v) z'_e - z'_uv - z_vu, sum_in(v) y_e - y_uv - y_vu)``. Since the
+    E1 freeze (decision 5) our core model has exactly these rows
+    (:func:`~gcsplan.gcs.relaxation.build_gcs_program`, ``cycle_cuts=True``,
+    the default), so the default models are equivalent: the acceptance
+    ``|LB_ours - LB_drake| / LB_drake < 1e-4`` is checked on them
+    (``pass_default``). The ablation without the rows (``cycle_cuts=False``)
+    is reported as ``LB_ours_nocyc`` / ``reldiff_nocyc``
+    (``LB_drake >= LB_ours_nocyc``).
 """
 
 from __future__ import annotations
@@ -62,21 +61,17 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any
 
-import cvxpy as cp
 import numpy as np
-import scipy.sparse as sp
 
 from ..decomp import decompose
-from ..gcs import build_gcs_graph, build_gcs_program, solve_gcs, solve_micp, solve_relaxation
+from ..gcs import build_gcs_graph, solve_gcs, solve_micp, solve_relaxation
 from ..gcs.graph import GCSGraph
-from ..gcs.solvers import clarabel_opts
 
 __all__ = [
     "ACCEPT_TOL",
     "CSV_COLUMNS",
     "drake_gcs",
     "drake_solve",
-    "ours_with_drake_cycles",
     "compare",
     "tuning_maps",
     "run",
@@ -93,8 +88,8 @@ BOUNDS_TOL = 1e-5  # relative slack for LB <= MICP <= UB (solver feasibility tol
 
 CSV_COLUMNS = [
     "map", "family", "n", "seed", "kind", "n_regions", "n_edges",
-    "status_ours", "LB_ours", "LB_ours_2cyc", "status_drake", "LB_drake", "LB_drake_pre",
-    "reldiff_default", "reldiff_equiv", "reldiff_pre", "pass_equiv",
+    "status_ours", "LB_ours", "LB_ours_nocyc", "status_drake", "LB_drake", "LB_drake_pre",
+    "reldiff_default", "reldiff_nocyc", "reldiff_pre", "pass_default",
     "UB_ours", "UB_drake", "gap_ours", "gap_drake",
     "MICP_ours", "MICP_bound", "micp_status", "drake_mip_status", "bounds_ok",
     "t_ours_s", "t_drake_s", "t_drake_pre_s",
@@ -178,61 +173,6 @@ def drake_solve(gcs, source, target, *, relax: bool = True, preprocessing: bool 
 
 
 # --------------------------------------------------------------------------- #
-# Our side, made equivalent to Drake
-# --------------------------------------------------------------------------- #
-def _two_cycle_rows(g: GCSGraph, prog) -> list:
-    """Drake's two-cycle rows on our program variables (see module docstring).
-
-    For region-region edge ``e = (u, v)`` with reverse ``r = (v, u)``:
-    ``A_v (sum_in(v) z' - z'_e - z_r) <= b_v (sum_in(v) y - y_e - y_r)``.
-    """
-    E = g.n_edges
-    R: list[int] = []  # rows/cols/values of the z' and y blocks
-    C: list[int] = []
-    Vx: list[float] = []
-    Vy: list[float] = []
-    Vb: list[float] = []
-    Zr: list[int] = []  # rows/cols/values of the z block (the -z_r term)
-    Zc: list[int] = []
-    Zx: list[float] = []
-    Zy: list[float] = []
-    r0 = 0
-    for e in range(g.n_region_edges):
-        u, v = int(g.tail[e]), int(g.head[e])
-        r = g.edge_id(v, u)
-        reg = g.region(v)
-        cols = [int(i) for i in g.in_edges(v) if int(i) != e]  # sum_in(v) minus edge e itself
-        for row in range(reg.n_facets):
-            ax, ay, b = reg.A[row, 0], reg.A[row, 1], reg.b[row]
-            for col in cols:
-                R.append(r0 + row); C.append(col); Vx.append(ax); Vy.append(ay); Vb.append(b)
-            R.append(r0 + row); C.append(r); Vx.append(0.0); Vy.append(0.0); Vb.append(-b)  # - y_r
-            Zr.append(r0 + row); Zc.append(r); Zx.append(-ax); Zy.append(-ay)  # - z_r
-        r0 += reg.n_facets
-    if r0 == 0:
-        return []
-    shape = (r0, E)
-    Px = sp.csr_matrix((Vx, (R, C)), shape=shape)
-    Py = sp.csr_matrix((Vy, (R, C)), shape=shape)
-    Pb = sp.csr_matrix((Vb, (R, C)), shape=shape)
-    Qx = sp.csr_matrix((Zx, (Zr, Zc)), shape=shape)
-    Qy = sp.csr_matrix((Zy, (Zr, Zc)), shape=shape)
-    return [Px @ prog.zpx + Py @ prog.zpy + Qx @ prog.zx + Qy @ prog.zy <= Pb @ prog.y]
-
-
-def ours_with_drake_cycles(g: GCSGraph) -> dict[str, Any]:
-    """Our relaxation (:func:`build_gcs_program`, defaults) plus Drake's two-cycle rows,
-    solved with Clarabel (:func:`clarabel_opts`). Returns ``{"status", "value", "time_s"}``."""
-    t0 = time.perf_counter()
-    prog = build_gcs_program(g, relax=True)
-    prob = cp.Problem(prog.problem.objective, prog.problem.constraints + _two_cycle_rows(g, prog))
-    prob.solve(solver="CLARABEL", **clarabel_opts())
-    ok = prob.status in ("optimal", "optimal_inaccurate")
-    return {"status": prob.status, "value": float(prob.value) if ok else math.inf,
-            "time_s": time.perf_counter() - t0}
-
-
-# --------------------------------------------------------------------------- #
 # comparison
 # --------------------------------------------------------------------------- #
 def _rel(a: float, b: float) -> float:
@@ -253,9 +193,9 @@ def compare(instance: Any, kind: str, name: str = "", *, micp: bool = True,
     dec = decompose(instance, kind=kind)
     g = build_gcs_graph(dec, instance.start, instance.goal)
     t0 = time.perf_counter()
-    rel = solve_relaxation(g)
+    rel = solve_relaxation(g)  # core model: cycle_cuts=True (Drake-equivalent)
     t_ours = time.perf_counter() - t0
-    eq = ours_with_drake_cycles(g)
+    nocyc = solve_relaxation(g, cycle_cuts=False)  # E4/E5 ablation
     ours = solve_gcs(instance, kind=kind, seed=ROUNDING_SEED)  # same graph; UB from our rounding
 
     gcs, s, t = drake_gcs(g)
@@ -271,7 +211,7 @@ def compare(instance: Any, kind: str, name: str = "", *, micp: bool = True,
     lb_ours, lb_d = rel.LB, d["value"]
     ub_ours, ub_d = float(ours["UB"]), dr["value"]
     tol = BOUNDS_TOL
-    lbs = [x for x in (lb_ours, eq["value"], lb_d) if math.isfinite(x)]
+    lbs = [x for x in (lb_ours, nocyc.LB, lb_d) if math.isfinite(x)]
     ubs = [x for x in (ub_ours, ub_d) if math.isfinite(x)]
     if m_status == "optimal" and math.isfinite(m_val):
         # the incumbent may sit above OPT and the dual bound below it by up to the MIP gap
@@ -279,15 +219,15 @@ def compare(instance: Any, kind: str, name: str = "", *, micp: bool = True,
         bounds_ok = all(x <= m_val * (1 + tol) for x in lbs) and all(x >= lo * (1 - tol) for x in ubs)
     else:
         bounds_ok = bool(lbs and ubs and max(lbs) <= min(ubs) * (1 + tol))
-    re_eq = _rel(eq["value"], lb_d)
+    re_def = _rel(lb_ours, lb_d)
     return {
         "map": name, "family": getattr(instance, "family", None) or name.rsplit("_n", 1)[0],
         "n": None, "seed": None, "kind": kind,
         "n_regions": g.n_regions, "n_edges": g.n_edges,
-        "status_ours": rel.status, "LB_ours": lb_ours, "LB_ours_2cyc": eq["value"],
+        "status_ours": rel.status, "LB_ours": lb_ours, "LB_ours_nocyc": nocyc.LB,
         "status_drake": d["status"], "LB_drake": lb_d, "LB_drake_pre": dp["value"],
-        "reldiff_default": _rel(lb_ours, lb_d), "reldiff_equiv": re_eq, "reldiff_pre": _rel(dp["value"], lb_d),
-        "pass_equiv": bool(re_eq < ACCEPT_TOL),
+        "reldiff_default": re_def, "reldiff_nocyc": _rel(nocyc.LB, lb_d), "reldiff_pre": _rel(dp["value"], lb_d),
+        "pass_default": bool(re_def < ACCEPT_TOL),
         "UB_ours": ub_ours, "UB_drake": ub_d, "gap_ours": _gap(ub_ours, lb_ours), "gap_drake": _gap(ub_d, lb_d),
         "MICP_ours": m_val, "MICP_bound": m_bound, "micp_status": m_status, "drake_mip_status": dm["status"], "bounds_ok": bounds_ok,
         "t_ours_s": t_ours, "t_drake_s": d["time_s"], "t_drake_pre_s": dp["time_s"],
@@ -324,8 +264,8 @@ def run(out: str | Path, summary: str | Path | None = None, n_seeds: int = 10, k
             r.update(family=family, n=size, seed=seed)
             rows.append(r)
             if verbose:
-                print(f"{name:28s} {kind:3s} LB {r['LB_ours']:.6f} 2cyc {r['LB_ours_2cyc']:.6f} "
-                      f"drake {r['LB_drake']:.6f} eq {r['reldiff_equiv']:.1e} def {r['reldiff_default']:.1e} "
+                print(f"{name:28s} {kind:3s} LB {r['LB_ours']:.6f} nocyc {r['LB_ours_nocyc']:.6f} "
+                      f"drake {r['LB_drake']:.6f} def {r['reldiff_default']:.1e} nocyc {r['reldiff_nocyc']:.1e} "
                       f"UB {r['UB_ours']:.4f}/{r['UB_drake']:.4f} MICP {r['MICP_ours']:.4f}", flush=True)
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -369,9 +309,9 @@ def write_summary(rows: list[dict], path: str | Path, csv_path: str | Path = "cr
         vals = [r[key] for r in rows if math.isfinite(r[key])]
         return float(np.median(vals)) if vals else math.nan
 
-    n_pass = sum(r["pass_equiv"] for r in rows)
-    n_def = sum(r["reldiff_default"] < ACCEPT_TOL for r in rows)
-    n_higher = sum(r["LB_drake"] >= r["LB_ours"] * (1 - 1e-7) for r in rows)
+    n_pass = sum(r["pass_default"] for r in rows)
+    n_nocyc = sum(r["reldiff_nocyc"] < ACCEPT_TOL for r in rows)
+    n_higher = sum(r["LB_drake"] >= r["LB_ours_nocyc"] * (1 - 1e-7) for r in rows)
     n_bounds = sum(r["bounds_ok"] for r in rows)
     n_status = sum(r["status_ours"] == "optimal" and r["status_drake"] == "kSolutionFound" for r in rows)
     mip_st = sorted({r["drake_mip_status"] for r in rows})
@@ -405,21 +345,24 @@ def write_summary(rows: list[dict], path: str | Path, csv_path: str | Path = "cr
         "- Edge cost `L2NormCost` on `x_v - x_u` (Drake applies the perspective `||z'_e - z_e||`).",
         "- Our `edge_intersection` constraint: `edge.AddConstraint(A_u x_v <= b_u)` on every region -> region "
         "edge; Drake's perspective of it is `A_u z'_e <= b_u y_e`, the same row as ours.",
+        "- Our core model has Drake's two-cycle elimination rows (`cycle_cuts=True`, the default since the E1 "
+        "freeze, decision 5); `cycle_cuts=False` is the ablation.",
         "",
         "## Results",
         f"- Status: ours `optimal` and Drake `kSolutionFound` on {n_status}/{n} rows.",
-        f"- **Default models** (our relaxation as used in E1 vs Drake): |dLB|/LB < 1e-4 on {n_def}/{n} rows; "
-        f"max {mx('reldiff_default'):.3e}, median {med('reldiff_default'):.3e}; "
-        f"LB_drake >= LB_ours on {n_higher}/{n} rows.",
-        f"- **Equivalent models** (ours + Drake's two-cycle rows vs Drake): |dLB|/LB < 1e-4 on {n_pass}/{n} "
-        f"rows; max {mx('reldiff_equiv'):.3e}. **Acceptance: {'PASS' if n_pass == n else 'FAIL'}.**",
+        f"- **Default models** (our relaxation as used in E1, `cycle_cuts=True`, vs Drake): |dLB|/LB < 1e-4 on "
+        f"{n_pass}/{n} rows; max {mx('reldiff_default'):.3e}, median {med('reldiff_default'):.3e}. "
+        f"**Acceptance: {'PASS' if n_pass == n else 'FAIL'}.**",
+        f"- **Ablation** (`cycle_cuts=False` vs Drake): |dLB|/LB < 1e-4 on {n_nocyc}/{n} rows; "
+        f"max {mx('reldiff_nocyc'):.3e}, median {med('reldiff_nocyc'):.3e}; "
+        f"LB_drake >= LB_ours_nocyc on {n_higher}/{n} rows.",
         f"- Preprocessing on vs off (Drake): max |dLB|/LB = {mx('reldiff_pre'):.3e}; "
         f"median time {med('t_drake_s'):.4f} s (off) vs {med('t_drake_pre_s'):.4f} s (on); "
         f"our relaxation (cvxpy + Clarabel, incl. compile) median {med('t_ours_s'):.4f} s.",
         f"- MICP: Drake `convex_relaxation=False` status {mip_st} (Drake 1.60 needs MOSEK or Gurobi for a "
         "mixed-integer SOCP; neither is licensed here). Our MICP (SCIP through cvxpy) status "
         f"{micp_st}.",
-        f"- LB <= MICP <= UB for all four bounds (LB_ours, LB_ours_2cyc, LB_drake; UB_ours, UB_drake) on "
+        f"- LB <= MICP <= UB for all five bounds (LB_ours, LB_ours_nocyc, LB_drake; UB_ours, UB_drake) on "
         f"{n_bounds}/{n} rows (relative slack {BOUNDS_TOL:g}; the SCIP incumbent may exceed OPT by its "
         "MIP gap, so UBs are checked against SCIP's dual bound).",
         f"- Rounding: UB_ours = UB_drake (rel. 1e-4) on {n_ub_eq}/{n} rows; ours lower on "
@@ -430,11 +373,11 @@ def write_summary(rows: list[dict], path: str | Path, csv_path: str | Path = "cr
         "## Explanation of the differences",
         "- Drake's `SolveShortestPath` relaxation adds the **two-cycle elimination constraints** (for every "
         "region v and neighbour u: perspective of `x_v in X_v` on `(sum_in(v) z' - z'_uv - z_vu, "
-        "sum_in(v) y - y_uv - y_vu)`). Our default relaxation has only flow, degree `in(v) <= 1`, spatial "
-        "conservation, perspective cones and edge intersection, so Drake's relaxation is tighter and "
-        "`LB_drake >= LB_ours`. Adding exactly these rows to our program (in the cross-check module only) "
-        "reproduces Drake's LB to solver precision, which shows the rest of the two models is identical.",
-        "- Both relaxations are valid lower bounds: both stay below the MICP optimum.",
+        "sum_in(v) y - y_uv - y_vu)`). Our core model has the same rows (`cycle_cuts=True`), so the default "
+        "LBs agree to solver precision, which shows the two models are identical. Without them "
+        "(`cycle_cuts=False`: flow, degree `in(v) <= 1`, spatial conservation, perspective cones and edge "
+        "intersection only) our relaxation is looser and `LB_drake >= LB_ours_nocyc`.",
+        "- Both relaxations (with and without the rows) are valid lower bounds: both stay below the MICP optimum.",
         "- Preprocessing only removes edges that cannot lie on an s-t path; on these maps it leaves the "
         "relaxation value unchanged (to solver tolerance) and costs extra time (one small program per edge).",
         "- Rounding differs by design: Drake samples up to 10 distinct paths by randomised DFS on the "
@@ -443,8 +386,8 @@ def write_summary(rows: list[dict], path: str | Path, csv_path: str | Path = "cr
         "difference comes from the candidate paths, not from the restriction model.",
         "",
         "## Decision",
-        "- The core model is unchanged. Drake's two-cycle rows are a candidate tightening of our relaxation "
-        "(smaller relaxation gap at a small cost); evaluate it as an ablation in E5 rather than switch now.",
+        "- E1 freeze, decision 5: Drake's two-cycle rows are in the core model (relaxation and MICP, "
+        "`cycle_cuts=True`); the model without them is the E4/E5 ablation (`cycle_cuts=False`).",
         "",
     ]
     path = Path(path)

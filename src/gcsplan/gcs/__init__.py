@@ -1,6 +1,6 @@
 """Graphs of Convex Sets: MICP, relaxation, rounding, restriction (owner B)."""
 
-from .graph import GCSGraph, build_gcs_graph
+from .graph import GCSGraph, RegionGraph, attach, build_gcs_graph, build_region_graph
 from .relaxation import GCSProgram, GCSResult, build_gcs_program, solve_gcs_program, solve_relaxation
 from .restriction import (
     RestrictionResult,
@@ -19,6 +19,9 @@ __all__ = [
     "GCSGraph",
     "GCSProgram",
     "GCSResult",
+    "RegionGraph",
+    "attach",
+    "build_region_graph",
     "MICPResult",
     "RoundingResult",
     "SolveInfo",

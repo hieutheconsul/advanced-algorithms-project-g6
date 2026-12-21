@@ -48,7 +48,7 @@ GCS model (B) — **important**
 - [ ] HM region ratio vs CDT is 0.518 on average (plan target "≤ 4× fewer" is vague; fine).
 
 PRM* / runner (C)
-- [ ] `tracemalloc` is on by default in the runner and inflates timings of pure-Python code: use `tracemalloc: false` for timing experiments (E1/E2) and a separate memory pass.
+- [x] `tracemalloc` is on by default in the runner and inflates timings of pure-Python code: use `tracemalloc: false` for timing experiments (E1/E2) and a separate memory pass. *Decided G4-1: off in e1.yaml.*
 - [ ] Budget mode: offline time includes all doubling rounds; `collision_checks` counts the final roadmap only.
 - [ ] Pinch points break PRM* guarantees (probability-zero passage): exclude from generators or report separately.
 - [ ] PRM* query complexity: roadmap O(N log N) expected, A* adds a log factor; plan §2.3 says O(n log n).
@@ -64,7 +64,7 @@ Report (W3-R1..R3) — owners verify every `\todoA/B/C`
 
 ## Week 3 milestone (results/milestone_w3.md)
 - [ ] GCS rounding not always exact: HM misses 3/10 random_convex (gap 4.9–5.8%), CDT misses 1/10 random_nonconvex (0.87%); median δ_relax 4–6%. Target for W4-B3 randomised rounding.
-- [ ] s/t attachment is counted in GCS offline time (`graph_build_time_s`) but Plan §1.3 says connecting s and g is online. Decide at the metrics freeze.
+- [x] s/t attachment is counted in GCS offline time (`graph_build_time_s`) but Plan §1.3 says connecting s and g is online. Decide at the metrics freeze. *Decided G4-8: online (`attach_time_s`), docs/plan.md §2.1.*
 - [ ] Track or ignore `results/*/env.json` (machine info)?
 - [ ] PRM* outlier: random_convex s=1 method seed 8, gap 23% (other homotopy class).
 
@@ -74,19 +74,19 @@ Report (W3-R1..R3) — owners verify every `\todoA/B/C`
 - [ ] Finding for E6: boxes report false infeasibility on narrow_gap up to n_cells=128 (coverage 0.99); spiral at n_cells=16 has the start uncovered.
 
 ## Week 4 GCS (W4-B1..B3)
-- [ ] **Default rounding changed to "mixed"** (greedy + flow + up to 10 random paths, seed 0 by default). Changes GCS UB vs results/milestone_w3. Approve before E1 freeze; re-run the milestone after.
+- [x] **Default rounding changed to "mixed"** (greedy + flow + up to 10 random paths, seed 0 by default). Changes GCS UB vs results/milestone_w3. Approve before E1 freeze; re-run the milestone after. *Approved G4-6 (N=10, M=100, 30 seeds; pinned in e1.yaml). Milestone re-run still to do.*
 - [x] Runner: make `gcs` a randomised method (pass runner rng/seed, `max_trials`) so E1 gets >= 30 rounding seeds (Plan §2.4).
 - [ ] Hard map (CDT rc33 s19): "mixed" finds L* for 24/30 seeds on CDT, 30/30 on HM.
 - [ ] SCIP via cvxpy confirmed; MICP 0.03–4.6 s for <= 58 regions. MOSEK untested (no licence).
 - [ ] Clarabel `optimal_inaccurate` is accepted and flagged (`inaccurate=True`), not treated as failure.
 
 ## Week 4 stats + OMPL (W4-C1/C2)
-- [ ] PRM* budget mode discards the unfinished doubling round (stops at n=3200 vs OMPL ~4470 in 1 s): keep the partial round or grow by x1.5 before E1 equal-budget comparisons.
+- [x] PRM* budget mode discards the unfinished doubling round (stops at n=3200 vs OMPL ~4470 in 1 s): keep the partial round or grow by x1.5 before E1 equal-budget comparisons. *Decided G4-4: grow incrementally, keep partial work; re-run the OMPL cross-check after the fix.*
 - [ ] k_PRM: OMPL uses 1.5e (critical constant), ours 2e; radius uses 1.1·gamma*. Decide (E4(iii) sweeps it anyway).
-- [ ] `crosscheck/prm_runs.csv` (3000 raw runs) left untracked; `prm_summary.md` numbers are hand-typed (fine for a note, not for the report).
+- [x] `crosscheck/prm_runs.csv` (3000 raw runs) left untracked; `prm_summary.md` numbers are hand-typed (fine for a note, not for the report).
 
 ## Week 4 Drake cross-check (W4-B6)
-- [ ] Drake's relaxation includes Marcucci's two-cycle elimination (perspective) rows; ours does not, so LB_ours is up to 5.8% looser (median 0.28%). Decide: adopt these rows in the core model before E1, or keep as an E5 ablation.
+- [x] Drake's relaxation includes Marcucci's two-cycle elimination (perspective) rows; ours does not, so LB_ours is up to 5.8% looser (median 0.28%). Decide: adopt these rows in the core model before E1, or keep as an E5 ablation. *Decided G4-5: core model; without them = E4/E5 ablation.*
 - [ ] Drake install pulled `mosek` (unlicensed); cvxpy now lists MOSEK but solver pick still requires a licence (OK). Drake MIP unavailable without MOSEK/Gurobi.
 - [ ] requirements-extra: pin drake==1.60.0 (tested).
 
@@ -99,12 +99,22 @@ Report (W3-R1..R3) — owners verify every `\todoA/B/C`
 - [ ] No maze pyvisgraph cross-check in the CSV yet (text says differences are expected).
 - [ ] Replace hand-typed numbers in tab_crosscheck_vg.tex with generated output.
 
-## Gate G4 — E1 freeze decisions (draft in experiments/configs/e1.yaml, dry-run 48,867 runs, >= 8 h lower bound, MICP worst case +18 h)
-- [ ] Official timing machine
-- [ ] PRM* `budget_s` (placeholder 1.0) and the budget-mode doubling fix
-- [ ] Keep `gcs_micp` in E1 or move to E5; MICP time limit (60 s)
-- [ ] Instance sizes (random 50/100/200, maze 6/10/14) and seeds 1000–1029; PRM* 50 seeds; GCS 30 rounding seeds
-- [ ] Rounding default "mixed"; Drake two-cycle rows in core model or not
-- [ ] Boxes `n_cells` = 64; vg_sweep timing repeats = 5
-- [ ] s/t attachment offline vs online; tracemalloc off
-- [ ] docs/plan.md §2.1: add gcs_micp, certified_optimal, n_trials, repeat, resume behaviour
+## Gate G4 — E1 freeze decisions (decided 2026-12-21, docs/meetings/g4_e1_freeze.md; recorded in docs/plan.md §10)
+Final config experiments/configs/e1.yaml: dry-run 47,775 runs, ≈ 6.5 h sequential estimate (lower bound; GCS history from small W3 maps). Was 48,867 with gcs_micp.
+- [x] Official timing machine — this Mac (M5 Max), plugged in, idle (G4-1)
+- [x] PRM* `budget_s` = 1.0 and the budget-mode doubling fix (keep partial work) (G4-3, G4-4)
+- [x] `gcs_micp` moved to E5 (small maps, <= ~40 regions); MICP time limit 60 s (G4-2)
+- [x] Instance sizes (random 50/100/200, maze 6/10/14) and seeds 1000–1029; PRM* 50 seeds; GCS 30 rounding seeds (G4-7)
+- [x] Rounding default "mixed" (N=10, M=100); Drake two-cycle rows in the core model (G4-5, G4-6)
+- [x] Boxes `n_cells` = 64; vg_sweep timing repeats = 5 (G4-7)
+- [x] s/t attachment online; tracemalloc off (G4-8, G4-1)
+- [x] docs/plan.md §2.1: add gcs_micp, certified_optimal, n_trials, repeat, attach_time_s, resume behaviour
+- [ ] (B, C) Approve g4_e1_freeze.md + e1.yaml by PR review, then tag `e1-frozen` (only after the PRM* budget fix, two-cycle rows and online s/t attachment are merged)
+- [ ] (C) Launch `scripts/run_e1.sh` on the timing machine (W4-C5); check `scripts/progress.py` daily; >= 25% by end of W4
+
+## After G4 changes (cycle cuts, incremental PRM*, s/t online)
+- [ ] HM map random_convex n13 s3: with cycle cuts the relaxation gives zero flow to the optimal sequence, rounding UB 103.96 vs L* 87.20 (Drake same); MICP = L*. Non-strict xfail. Mention in E5 discussion.
+- [ ] Milestone re-run: CDT 19/20 and HM 19/20 exact (random_nonconvex has one 1.86% miss); median δ_relax now 1.3–3.3% (was 4–6%).
+- [ ] PRM* now reaches ~1.13x OMPL's samples in 1 s and beats OMPL by ~0.15 pp of L*; k_PRM (2e vs 1.5e) still open (E4(iii)).
+- [ ] One flaky failure seen once in the full suite under load (passed on rerun) — likely a timing-sensitive PRM budget test; watch it.
+- [ ] B and C approve docs/meetings/g4_e1_freeze.md (tag `e1-frozen` created by A on 2026-12-21).

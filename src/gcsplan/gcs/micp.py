@@ -3,8 +3,9 @@
 The model is :func:`~gcsplan.gcs.relaxation.build_gcs_program` with
 ``relax=False`` (boolean ``y_e``): flow + spatial conservation, perspective
 cones on both ends, edge intersection (entry point in ``X_u ∩ X_v``), degree
-``in(v) <= 1`` and the 2-cycle cut ``y_uv + y_vu <= 1``; cost
-``sum_e ||z'_e - z_e||_2``. Degree cap and 2-cycle cut are redundant for the
+``in(v) <= 1``, the two-cycle elimination perspective rows (``cycle_cuts``,
+decision 5 of the E1 freeze) and the 2-cycle cut ``y_uv + y_vu <= 1``; cost
+``sum_e ||z'_e - z_e||_2``. Degree cap and both cycle cuts are redundant for the
 MICP (a boolean simple path satisfies both) but tighten its continuous
 relaxation, which is what branch-and-bound works on; they are **on** by
 default here and recorded in ``MICPResult.constraints_on`` (Plan W4 pitfall:
@@ -103,6 +104,7 @@ def solve_micp(
     threads: int = 1,
     edge_intersection: bool = True,
     degree_cap: bool = True,
+    cycle_cuts: bool = True,
     two_cycle_cut: bool = True,
     precheck: bool = True,
     verbose: bool = False,
@@ -111,7 +113,7 @@ def solve_micp(
     t0 = time.perf_counter()
     on = {"relax": False, "flow": True, "spatial_conservation": True, "perspective_tail": True,
           "perspective_head": True, "edge_intersection": edge_intersection, "degree_cap": degree_cap,
-          "two_cycle_cut": two_cycle_cut}
+          "cycle_cuts": cycle_cuts, "two_cycle_cut": two_cycle_cut}
     name = pick_micp_solver(solver)
 
     def _early(reason: str) -> MICPResult:
@@ -124,7 +126,7 @@ def solve_micp(
         return _early("goal region not reachable from start region in the region graph")
 
     prog = build_gcs_program(g, relax=False, edge_intersection=edge_intersection, degree_cap=degree_cap,
-                             two_cycle_cut=two_cycle_cut)
+                             cycle_cuts=cycle_cuts, two_cycle_cut=two_cycle_cut)
     info = solve_problem(prog.problem, name, micp_solver_opts(name, time_limit_s, mip_gap, threads),
                          time_limit_s=time_limit_s, mip_gap=mip_gap, verbose=verbose)
     res = MICPResult(info.status, info.value, info.bound, None, None, None, name, info.solver_version,

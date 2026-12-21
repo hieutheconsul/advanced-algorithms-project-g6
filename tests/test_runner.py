@@ -332,8 +332,8 @@ def test_vg_sweep_and_gcs_methods_fields_in_jsonl():
             continue
         m = r["metrics"]
         for k in ("length", "lb", "gap_relax", "found", "status", "n_regions", "n_edges", "offline_time_s",
-                  "online_time_s", "decomp_time_s", "graph_build_time_s", "model_build_time_s",
-                  "compile_time_s", "solve_time_s", "restriction_time_s"):
+                  "online_time_s", "decomp_time_s", "graph_build_time_s", "attach_time_s",
+                  "model_build_time_s", "compile_time_s", "solve_time_s", "restriction_time_s"):
             assert k in m, k
         assert m["kind"] == r["params"]["kind"]
         if r["family"] == "trap":
@@ -342,6 +342,9 @@ def test_vg_sweep_and_gcs_methods_fields_in_jsonl():
             assert m["found"] and m["lb"] <= m["length"] + 1e-6
             assert m["length"] >= lstar * (1 - 1e-6)  # never below the exact optimum
             assert m["offline_time_s"] == pytest.approx(m["decomp_time_s"] + m["graph_build_time_s"])
+            assert m["online_time_s"] == pytest.approx(m["attach_time_s"] + m["model_build_time_s"]
+                                                       + m["compile_time_s"] + m["solve_time_s"]
+                                                       + m["restriction_time_s"])
 
 
 def test_vg_sweep_and_gcs_reject_unknown_params():
@@ -636,7 +639,8 @@ def test_gcs_micp_method_fields():
     lstar = optimal_length(inst, method="sweep", use_cache=False)[0]
     assert m["value"] == pytest.approx(lstar, rel=1e-5)  # exact partition: MICP = L*
     assert m["bound"] <= m["value"] + 1e-6
-    assert m["online_time_s"] == pytest.approx(m["model_build_time_s"] + m["compile_time_s"] + m["solve_time_s"])
+    assert m["online_time_s"] == pytest.approx(m["attach_time_s"] + m["model_build_time_s"] + m["compile_time_s"]
+                                               + m["solve_time_s"])
     t = info.fn(load_trap("enclosed_goal"), {"kind": "hm"}, None)
     assert t["found"] is False and t["length"] is None
     with pytest.raises(TypeError):

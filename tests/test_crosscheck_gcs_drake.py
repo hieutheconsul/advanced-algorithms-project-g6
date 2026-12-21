@@ -15,7 +15,6 @@ from gcsplan.crosscheck.gcs_drake import (  # noqa: E402
     compare,
     drake_gcs,
     drake_solve,
-    ours_with_drake_cycles,
     run,
     tuning_maps,
 )
@@ -26,7 +25,7 @@ from gcsplan.instances import generate  # noqa: E402
 
 @pytest.fixture(scope="module")
 def graph():
-    # HM on this map: our default LB is ~0.5% below Drake's (two-cycle rows matter)
+    # HM on this map: without the two-cycle rows our LB is ~0.5% below Drake's
     inst = generate("random_convex", 30, 1)
     return build_gcs_graph(decompose(inst, kind="hm"), inst.start, inst.goal)
 
@@ -38,14 +37,16 @@ def test_drake_graph_mirrors_ours(graph):
     assert s.name() == "s" and t.name() == "t"
 
 
-def test_equivalent_lb_matches_drake(graph):
+def test_default_lb_matches_drake(graph):
     gcs, s, t = drake_gcs(graph)
     d = drake_solve(gcs, s, t)
     assert d["status"] == "kSolutionFound"
-    ours = solve_relaxation(graph).LB
-    eq = ours_with_drake_cycles(graph)["value"]
-    assert abs(eq - d["value"]) / d["value"] < ACCEPT_TOL
-    assert d["value"] >= ours * (1 - 1e-7)  # Drake's relaxation is at least as tight as ours
+    ours = solve_relaxation(graph)  # core model: cycle_cuts=True
+    assert ours.constraints_on["cycle_cuts"] is True
+    assert abs(ours.LB - d["value"]) / d["value"] < ACCEPT_TOL
+    nocyc = solve_relaxation(graph, cycle_cuts=False).LB  # ablation: strictly looser on this map
+    assert d["value"] >= nocyc * (1 - 1e-7)
+    assert (d["value"] - nocyc) / d["value"] > 1e-3
     pre = drake_solve(gcs, s, t, preprocessing=True)
     assert abs(pre["value"] - d["value"]) / d["value"] < ACCEPT_TOL
 
@@ -65,7 +66,8 @@ def test_drake_rounding_and_mip_status(graph):
 def test_compare_row():
     inst = generate("random_nonconvex", 30, 1)
     r = compare(inst, "cdt", "random_nonconvex_n30_s1")
-    assert r["pass_equiv"] and r["bounds_ok"]
+    assert r["pass_default"] and r["bounds_ok"]
+    assert r["LB_ours_nocyc"] <= r["LB_ours"] * (1 + 1e-7)
     assert r["status_ours"] == "optimal" and r["status_drake"] == "kSolutionFound"
     assert r["LB_drake"] <= r["UB_drake"] and math.isfinite(r["UB_ours"])
 

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from gcsplan.decomp import decompose
-from gcsplan.gcs import build_gcs_graph
+from gcsplan.gcs import attach, build_gcs_graph, build_region_graph
 from gcsplan.instances import generate, load_trap
 
 MAPS = [("random_convex", 10 + s, s) for s in range(10)] + [("random_nonconvex", 20 + s, s) for s in range(10)]
@@ -74,3 +74,23 @@ def test_point_outside_free_space():
     g = build_gcs_graph(dec, inside_obstacle, inst.goal)
     assert g.start_regions == []
     assert not g.reachable()
+
+
+def test_region_graph_reused_across_queries():
+    # offline region graph built once; attach() per query gives the same graph as build_gcs_graph
+    inst = generate("random_nonconvex", 20, 2)
+    dec = decompose(inst, kind="cdt")
+    rg = build_region_graph(dec)
+    assert rg.n_region_edges == 2 * len(dec.adjacency) and rg.stats["graph_build_time_s"] > 0
+    tail0 = rg.tail.copy()
+    for s_pt, g_pt in ((inst.start, inst.goal), (inst.goal, inst.start)):
+        g = attach(rg, s_pt, g_pt)
+        ref = build_gcs_graph(dec, s_pt, g_pt)
+        np.testing.assert_array_equal(g.tail, ref.tail)
+        np.testing.assert_array_equal(g.head, ref.head)
+        np.testing.assert_array_equal(g.adj_index, ref.adj_index)
+        assert g.start_regions == ref.start_regions and g.goal_regions == ref.goal_regions
+        assert g.stats["attach_time_s"] > 0
+        assert g.stats["graph_build_time_s"] == rg.stats["graph_build_time_s"]
+    np.testing.assert_array_equal(rg.tail, tail0)  # attach never modifies the region graph
+    assert {"graph_build_time_s", "attach_time_s"} <= set(ref.stats)

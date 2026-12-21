@@ -89,6 +89,21 @@ def test_relax_switch_builds_boolean_model():
     prog = build_gcs_program(_graph(inst), relax=False, two_cycle_cut=True)
     assert prog.y.attributes["boolean"] and prog.problem.is_mixed_integer()
     assert prog.constraints_on["relax"] is False and prog.constraints_on["two_cycle_cut"] is True
+    assert prog.constraints_on["cycle_cuts"] is True  # on by default for the MICP too
+
+
+@pytest.mark.parametrize("fam,size,seed", [("random_convex", 30, 1), ("random_nonconvex", 30, 1)])
+def test_cycle_cuts_tighten_and_ablation_flag(fam, size, seed):
+    inst = generate(fam, size, seed)
+    L, _, _ = shortest_path_naive(inst)
+    g = _graph(inst)
+    on = solve_relaxation(g)
+    off = solve_relaxation(g, cycle_cuts=False)
+    assert on.constraints_on["cycle_cuts"] is True and off.constraints_on["cycle_cuts"] is False
+    assert off.LB <= on.LB * (1 + 1e-7) and on.LB <= L + 1e-6
+    assert on.LB > off.LB * (1 + 1e-4)  # strictly tighter on these maps
+    n_on = len(build_gcs_program(g).problem.constraints)
+    assert len(build_gcs_program(g, cycle_cuts=False).problem.constraints) == n_on - 1  # one vectorised block
 
 
 @pytest.mark.skipif("SCIP" not in cp.installed_solvers(), reason="SCIP not installed")

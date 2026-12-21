@@ -31,6 +31,14 @@ class UnionFind:
     def __len__(self) -> int:
         return len(self._parent)
 
+    def grow(self, n: int) -> None:
+        """Extend the universe to ``0 .. n-1``; the new elements are singletons (no-op if ``n <= len``)."""
+        old = len(self._parent)
+        if n > old:
+            self._parent.extend(range(old, n))
+            self._rank.extend([0] * (n - old))
+            self._n_sets += n - old
+
     @property
     def n_components(self) -> int:
         """Current number of disjoint sets."""

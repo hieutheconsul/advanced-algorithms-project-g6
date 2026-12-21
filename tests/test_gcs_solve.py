@@ -9,8 +9,8 @@ from gcsplan.instances import generate, load_trap
 
 FIELDS = {
     "LB", "UB", "path", "regions", "gap", "feasible", "status", "reason", "n_regions", "n_edges",
-    "decomp_time_s", "graph_build_time_s", "model_build_time_s", "compile_time_s", "solve_time_s", "restriction_time_s",
-    "kind", "constraints_on", "rounding", "n_candidates",
+    "decomp_time_s", "graph_build_time_s", "attach_time_s", "model_build_time_s", "compile_time_s", "solve_time_s",
+    "restriction_time_s", "kind", "constraints_on", "rounding", "n_candidates",
 }
 
 
@@ -21,7 +21,8 @@ def test_fields_and_gap():
     assert out["status"] == "optimal" and out["feasible"]
     assert out["gap"] == (out["UB"] - out["LB"]) / out["LB"]
     assert out["gap"] >= -1e-8
-    for k in ("decomp_time_s", "graph_build_time_s", "model_build_time_s", "compile_time_s", "solve_time_s", "restriction_time_s"):
+    for k in ("decomp_time_s", "graph_build_time_s", "attach_time_s", "model_build_time_s", "compile_time_s",
+              "solve_time_s", "restriction_time_s"):
         assert out[k] > 0
     assert out["n_regions"] > 0 and out["n_edges"] >= 2 * 1 + 2
     path = out["path"]

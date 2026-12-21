@@ -25,13 +25,19 @@ except ImportError:
     pass
 
 MAPS50 = [(fam, 10 + (seed * 30) // 24, seed) for fam in ("random_convex", "random_nonconvex") for seed in range(25)]
-# relaxation is not tight here and neither the greedy nor the flow-decomposition
-# paths contain the optimal region sequence (the MICP does: see test below).
-# W4-B3 (rng seeds 0-29, N=10, M=100): rounding="random" finds L* for 17/30 (CDT)
-# and 28/30 (HM) seeds; the default rounding="mixed" for 24/30 (CDT) and 30/30 (HM),
-# including the default seed 0, so this map now XPASSes. Kept as a non-strict
-# xfail because closing the gap is seed-dependent on CDT.
+# Map where, without the two-cycle rows, the relaxation was weak and neither the
+# greedy nor the flow-decomposition paths contained the optimal region sequence
+# (the MICP does: see test below). W4-B3 (rng seeds 0-29, N=10, M=100), no
+# cycle cuts: rounding="random" found L* for 17/30 (CDT) and 28/30 (HM) seeds,
+# "mixed" for 24/30 (CDT) and 30/30 (HM). With the core cycle_cuts (E1 freeze,
+# decision 5) both roundings find L* for 30/30 seeds on CDT and HM, so the
+# former xfail is dropped.
 ROUNDING_GAP = {("random_convex", 33, 19)}
+# (kind, map) where the cycle-cut relaxation splits its flow between two
+# suboptimal region sequences and gives the optimal one zero flow, so no
+# flow-guided rounding (ours or Drake's: same UB 103.958 vs L* 87.200) can find it;
+# 0/30 seeds for "mixed" and "random". Without cycle cuts "mixed" finds L*.
+CYCLE_CUT_ROUNDING_GAP = {("hm", "random_convex", 13, 3)}
 KINDS = ["cdt", "hm"]
 
 
@@ -42,8 +48,9 @@ def _params():
             marks = []
             if kind not in available_kinds():
                 marks.append(pytest.mark.skip(reason=f"decomposition {kind!r} not available"))
-            elif m in ROUNDING_GAP:
-                marks.append(pytest.mark.xfail(reason="relaxation weak; randomised rounding closes the gap only for some seeds", strict=False))
+            elif (kind, *m) in CYCLE_CUT_ROUNDING_GAP:
+                marks.append(pytest.mark.xfail(reason="optimal region sequence has zero relaxed flow with cycle "
+                                                      "cuts; flow-guided rounding cannot reach it", strict=False))
             out.append(pytest.param(kind, *m, marks=marks, id=f"{kind}-{m[0]}-{m[1]}-{m[2]}"))
     return out
 
