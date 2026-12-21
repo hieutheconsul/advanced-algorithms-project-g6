@@ -3,7 +3,9 @@
 # Table: .venv/bin/python analysis/tables.py milestone results/milestone_w3/runs.jsonl --out results/milestone_w3.md
 # Tuning seeds only (instance seeds 0-9, PRM* method seeds 0-9; docs/plan.md §4).
 # 20 maps x (vg_sweep + gcs/cdt + gcs/hm + 10 x prmstar) = 260 runs; must finish in < 15 min.
-# NOTE: 'out' is opened in append mode -- delete the old runs.jsonl before re-running.
+# NOTE: 'out' is resumed (W4-C4): finished run_ids are skipped. Delete runs.jsonl for a fresh run.
+# W4: gcs is randomised (rounding seed); seeds: [0] keeps one GCS run per map as in W3. The gcs
+# run_ids differ from the W3 rows (seed null -> 0), so a resume re-runs exactly the GCS entries.
 # gap_vs_opt is NOT computed here: analysis/tables.py joins each row with the
 # vg_sweep row (L*) of the same instance_hash (docs/plan.md §2.1).
 timeout_s: 120
@@ -18,6 +20,6 @@ method_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 
 methods:
   - {name: vg_sweep}                                   # (a) exact L* (oracle)
-  - {name: gcs, params: {kind: cdt}}                   # (b) GCS on the CDT decomposition
-  - {name: gcs, params: {kind: hm}}                    # (b) GCS on Hertel-Mehlhorn regions
+  - {name: gcs, params: {kind: cdt}, seeds: [0]}       # (b) GCS on the CDT decomposition (1 rounding seed)
+  - {name: gcs, params: {kind: hm}, seeds: [0]}        # (b) GCS on Hertel-Mehlhorn regions
   - {name: prmstar, params: {mode: radius, n_samples: 2000}}   # (c) PRM*, 10 method seeds

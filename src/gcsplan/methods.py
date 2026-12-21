@@ -113,8 +113,10 @@ def vg_naive(instance: Any, params: dict, rng: Any) -> dict:
 def cdt_regions(instance: Any, params: dict, rng: Any) -> dict:
     """Method (b), offline part only: convex decomposition of the free space.
 
-    ``params``: ``kind`` (default ``"cdt"``) plus builder keyword arguments
-    (e.g. ``max_area``, ``quality``). No path yet; GCS is added in W3.
+    ``params``: ``kind`` (default ``"cdt"``; also ``"hm"``, ``"trapezoid"``,
+    ``"boxes"``) plus that builder's keyword arguments, passed through
+    unchanged (e.g. ``max_area``/``quality`` for CDT, ``n_cuts`` for
+    trapezoids, ``n_cells``/``h``/``mode`` for boxes). No path: see ``gcs``.
     """
     from gcsplan.decomp import decompose
 
@@ -177,24 +179,41 @@ def vg_sweep(instance: Any, params: dict, rng: Any) -> dict:
     return out
 
 
-#: Keyword arguments of ``solve_gcs`` accepted in ``params``.
-_GCS_PARAMS = ("kind", "rounding", "max_paths", "decomp_kw", "relax_kw", "restriction_kw")
+#: Keyword arguments of ``solve_gcs`` accepted in ``params`` (no ``seed``: the
+#: runner's method seed drives the rounding through ``rng``).
+_GCS_PARAMS = ("kind", "rounding", "max_trials", "max_paths", "decomp_kw", "relax_kw", "restriction_kw")
 
 
-@register_method("gcs")
+def _gcs_times(r: dict) -> dict[str, float]:
+    return {k: float(r.get(k) or 0.0) for k in (
+        "decomp_time_s", "graph_build_time_s", "model_build_time_s", "compile_time_s",
+        "solve_time_s", "restriction_time_s")}
+
+
+@register_method("gcs", randomized=True)
 def gcs(instance: Any, params: dict, rng: Any) -> dict:
     """Method (b): convex decomposition + GCS (relaxation LB, rounding UB).
 
-    Wraps :func:`gcsplan.gcs.solve.solve_gcs`. ``params``: ``kind``
-    (``"cdt"`` default, ``"hm"``), ``rounding`` (``"flow"`` default or
-    ``"greedy"``), ``max_paths``, ``decomp_kw``, ``relax_kw``,
-    ``restriction_kw``. Deterministic (rounding uses no randomness yet).
+    Wraps :func:`gcsplan.gcs.solve.solve_gcs`. Randomised (W4): the runner's
+    ``rng`` (built from the run's method seed) drives the randomised rounding,
+    so ``seeds:`` in the config are the rounding seeds (Plan §2.4: >= 30).
+    ``params``: ``kind`` (``"cdt"`` default, ``"hm"``, ``"trapezoid"``,
+    ``"boxes"``; any :func:`gcsplan.decomp.available_kinds` entry),
+    ``decomp_kw`` (builder kwargs, e.g. ``{n_cells: 64}`` for boxes,
+    ``{n_cuts: 10}`` for trapezoids), ``rounding`` (``"mixed"`` default,
+    ``"random"``, ``"flow"``, ``"greedy"``; the last two ignore ``rng``),
+    ``max_paths``, ``max_trials``, ``relax_kw``, ``restriction_kw``. A
+    ``seed`` key is rejected: seeds come from the runner. Called without an
+    ``rng`` (direct use), ``solve_gcs`` falls back to ``default_rng(0)``.
 
     ``length`` = UB (rounded, collision-free path), ``lb`` = relaxation
-    value, ``gap_relax`` = (UB − LB)/LB. Offline = ``decomp_time_s`` +
+    value, ``gap_relax`` = (UB − LB)/LB, ``certified_optimal`` = gap below the
+    early-stop tolerance (UB proven optimal *for this cover*), ``n_trials`` =
+    randomised DFS walks. Offline = ``decomp_time_s`` +
     ``graph_build_time_s``; online = ``model_build_time_s`` +
     ``compile_time_s`` + ``solve_time_s`` + ``restriction_time_s`` (each
-    component is also reported).
+    component is also reported; ``compile_time_s`` is cvxpy
+    canonicalisation, ``solve_time_s`` the solver alone).
     """
     from gcsplan.gcs.solve import solve_gcs
 
@@ -204,19 +223,19 @@ def gcs(instance: Any, params: dict, rng: Any) -> dict:
     kw = dict(params)
     kind = kw.pop("kind", "cdt")
     t0 = time.perf_counter()
-    r = solve_gcs(instance, kind=kind, **kw)
+    r = solve_gcs(instance, kind=kind, rng=rng, **kw)
     wall = time.perf_counter() - t0
     feasible = bool(r.get("feasible"))
     path = r.get("path")
-    t = {k: float(r.get(k) or 0.0) for k in (
-        "decomp_time_s", "graph_build_time_s", "model_build_time_s", "compile_time_s",
-        "solve_time_s", "restriction_time_s")}
+    t = _gcs_times(r)
     return {
         "found": feasible,
         "feasible": feasible,
         "length": _length_or_none(r.get("UB")) if feasible else None,
         "lb": _length_or_none(r.get("LB")),
         "gap_relax": _length_or_none(r.get("gap")) if feasible else None,
+        "certified_optimal": bool(r.get("certified_optimal")),
+        "n_trials": r.get("n_trials"),
         "status": r.get("status"),
         "reason": r.get("reason"),
         "kind": r.get("kind", kind),
@@ -229,6 +248,77 @@ def gcs(instance: Any, params: dict, rng: Any) -> dict:
         "online_time_s": (t["model_build_time_s"] + t["compile_time_s"] + t["solve_time_s"]
                           + t["restriction_time_s"]),
         **t,
+        "method_wall_s": wall,
+    }
+
+
+#: Keyword arguments of ``gcs_micp`` accepted in ``params``.
+_GCS_MICP_PARAMS = ("kind", "time_limit_s", "decomp_kw", "solver", "mip_gap")
+
+
+@register_method("gcs_micp")
+def gcs_micp(instance: Any, params: dict, rng: Any) -> dict:
+    """Method (b), exact: the GCS MICP (:func:`gcsplan.gcs.micp.solve_micp`).
+
+    Deterministic. ``params``: ``kind`` (decomposition, as for ``gcs``),
+    ``decomp_kw``, ``time_limit_s`` (solver time limit, default the solver
+    adapter's), ``solver`` (``"auto"``: MOSEK if licensed, else SCIP),
+    ``mip_gap``. One thread (adapter default).
+
+    Metrics: ``value`` (incumbent cost, ``None`` if none), ``bound`` (best
+    dual bound), ``mip_rel_gap``, ``status`` (``optimal``, ``time_limit``,
+    ``disconnected``, ``infeasible``, ...), ``optimal``, ``solver``,
+    ``solver_version``. ``length`` = ``value`` when an incumbent path exists
+    (``found``). On an exact partition an ``optimal`` value equals ``L*``.
+    Offline = decomposition + GCS graph; online = ``model_build_time_s`` +
+    ``compile_time_s`` + ``solve_time_s`` (cvxpy compile and solver time kept
+    separate).
+    """
+    from gcsplan.decomp import decompose
+    from gcsplan.gcs.graph import build_gcs_graph
+    from gcsplan.gcs.micp import solve_micp
+
+    unknown = sorted(set(params) - set(_GCS_MICP_PARAMS))
+    if unknown:
+        raise TypeError(f"gcs_micp: unknown params {unknown}; allowed: {list(_GCS_MICP_PARAMS)}")
+    kind = params.get("kind", "cdt")
+    solver_kw = {k: params[k] for k in ("time_limit_s", "solver", "mip_gap") if k in params}
+    t0 = time.perf_counter()
+    dec = decompose(instance, kind=kind, **(params.get("decomp_kw") or {}))
+    t1 = time.perf_counter()
+    g = build_gcs_graph(dec, instance.start, instance.goal)
+    t2 = time.perf_counter()
+    res = solve_micp(g, **solver_kw)
+    wall = time.perf_counter() - t0
+    found = bool(res.feasible)
+    value = _length_or_none(res.value)
+    return {
+        "found": found,
+        "length": value if found else None,
+        "value": value,
+        "bound": _length_or_none(res.bound),
+        "mip_rel_gap": _length_or_none(res.rel_gap),
+        "status": res.status,
+        "raw_status": res.raw_status,
+        "reason": res.reason,
+        "optimal": bool(res.optimal),
+        "solver": res.solver,
+        "solver_version": res.solver_version,
+        "time_limit_s": res.time_limit_s,
+        "mip_gap": res.mip_gap,
+        "constraints_on": dict(res.constraints_on or {}),
+        "kind": dec.kind,
+        "n_regions": g.n_regions,
+        "n_edges": g.n_edges,
+        "n_waypoints": 0 if res.waypoints is None else len(res.waypoints),
+        "decomp_time_s": t1 - t0,
+        "graph_build_time_s": t2 - t1,
+        "model_build_time_s": res.build_time_s,
+        "compile_time_s": res.compile_time_s,
+        "solve_time_s": res.solve_time_s,
+        "offline_time_s": t2 - t0,
+        "online_time_s": res.build_time_s + res.compile_time_s + res.solve_time_s,
+        "micp_wall_time_s": res.wall_time_s,
         "method_wall_s": wall,
     }
 

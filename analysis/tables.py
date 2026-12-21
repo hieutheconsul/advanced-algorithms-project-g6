@@ -4,6 +4,7 @@
 Usage::
 
     .venv/bin/python analysis/tables.py milestone results/milestone_w3/runs.jsonl --out results/milestone_w3.md
+    .venv/bin/python analysis/tables.py e1 results/e1/runs.jsonl            # -> report/tables/e1_partial.tex
 
 ``gap_vs_opt`` is computed here, in post-processing, not by the runner: for
 each instance (key ``instance_hash``) the length of the ``ok`` row of the
@@ -40,30 +41,41 @@ BELOW_OPT_TOL = 1e-6
 
 
 def load_rows(path: str | Path) -> list[dict]:
-    """Read a JSONL file; duplicate ``run_id`` keep the last row (append-mode reruns)."""
+    """Read a JSONL file; duplicate ``run_id`` keep the last row (append-mode reruns).
+
+    Unparseable lines (e.g. the torn last line of a file a runner is still
+    writing) are skipped with a warning on stderr, so partial files load.
+    """
     by_id: dict[Any, dict] = {}
     anon: list[dict] = []
+    n_bad = 0
     with open(path, encoding="utf-8") as fh:
         for line in fh:
             line = line.strip()
             if not line:
                 continue
-            row = json.loads(line)
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                n_bad += 1
+                continue
             rid = row.get("run_id")
             if rid is None:
                 anon.append(row)
             else:
                 by_id.pop(rid, None)
                 by_id[rid] = row
+    if n_bad:
+        print(f"warning: {path}: skipped {n_bad} unparseable line(s)", file=sys.stderr)
     return list(by_id.values()) + anon
 
 
 def method_label(row: dict) -> str:
-    """``gcs`` rows are split by decomposition kind: ``gcs_cdt`` / ``gcs_hm``."""
+    """``gcs``/``gcs_micp`` rows are split by decomposition kind: ``gcs_cdt``, ``gcs_micp_hm``, ..."""
     m = row.get("method")
-    if m == "gcs":
+    if m in ("gcs", "gcs_micp"):
         kind = (row.get("params") or {}).get("kind") or (row.get("metrics") or {}).get("kind") or "cdt"
-        return f"gcs_{kind}"
+        return f"{m}_{kind}"
     return str(m)
 
 
@@ -312,6 +324,174 @@ def render_milestone(rows: list[dict], source: str = "", reference: str = "vg_sw
 
 
 # --------------------------------------------------------------------------- #
+# E1 partial table (W4-C6, LaTeX)
+# --------------------------------------------------------------------------- #
+
+E1_FAMILY_ORDER = ("random_convex", "random_nonconvex", "maze", "trap")
+E1_METHOD_ORDER = ("vg_sweep", "vg_naive", "gcs_cdt", "gcs_hm", "gcs_trapezoid", "gcs_boxes",
+                   "gcs_micp_cdt", "gcs_micp_hm", "gcs_micp_trapezoid", "gcs_micp_boxes", "prmstar")
+E1_DEFAULT_OUT = ROOT / "report" / "tables" / "e1_partial.tex"
+_UNSET = object()
+_FAMILY_TEX = {"random_convex": "Random convex", "random_nonconvex": "Random non-convex",
+               "maze": "Maze", "trap": "Trap maps"}
+
+
+def run_success(row: dict) -> bool:
+    """Correct answer of one run (needs :func:`add_reference` first).
+
+    ``ok`` and ``found`` on a feasible (or unreferenced) instance; ``ok`` and
+    not ``found`` on a certified infeasible one (``L* = inf``). Errors and
+    timeouts are failures (censored rows count, never dropped).
+    """
+    if row.get("status") != "ok":
+        return False
+    found = bool((row.get("metrics") or {}).get("found"))
+    ls = row.get("L_star")
+    if ls is not None and math.isinf(ls):
+        return not found
+    return found
+
+
+def _order_key(x: Any, order: tuple) -> tuple:
+    return (order.index(x), "") if x in order else (len(order), str(x))
+
+
+def _size_key(r: dict) -> Any:
+    """Family-size cell: the size, or the trap name for trap maps."""
+    return r.get("instance_name") if r.get("family") == "trap" else r.get("size")
+
+
+def e1_records(rows: list[dict], reference: str = "vg_sweep") -> list[dict]:
+    """One record per (family, size, method label) with median [IQR] statistics.
+
+    Keys: ``family``, ``size``, ``method``, ``n_runs``, ``n_ok``, ``n_maps``,
+    ``success`` (fraction of runs, :func:`run_success`), and ``(median, q1, q3)``
+    tuples (or ``None``) for ``gap`` (gap vs ``L*``, ok rows with a finite
+    reference), ``offline``/``online`` (s), ``n_regions`` and ``peak_mb``
+    (child peak RSS in MB, every row that reported it).
+    """
+    add_reference(rows, reference)
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for r in rows:
+        groups[(r.get("family"), _size_key(r), method_label(r))].append(r)
+    recs = []
+    for (fam, size, m), rs in groups.items():
+        ok = [r for r in rs if r.get("status") == "ok"]
+        mets = [r.get("metrics") or {} for r in ok]
+        recs.append({
+            "family": fam, "size": size, "method": m,
+            "n_runs": len(rs), "n_ok": len(ok),
+            "n_maps": len({r.get("instance_hash") for r in rs}),
+            "success": sum(map(run_success, rs)) / len(rs),
+            "gap": median_iqr(r.get("gap_vs_opt") for r in ok),
+            "length": median_iqr(_length(r) for r in ok),
+            "offline": median_iqr(x.get("offline_time_s") for x in mets),
+            "online": median_iqr(x.get("online_time_s") for x in mets),
+            "n_regions": median_iqr(x.get("n_regions") for x in mets),
+            "peak_mb": median_iqr(None if r.get("peak_rss_bytes") is None else r["peak_rss_bytes"] / 2**20
+                                  for r in rs),
+        })
+    recs.sort(key=lambda d: (_order_key(d["family"], E1_FAMILY_ORDER),
+                             (0, d["size"], "") if isinstance(d["size"], (int, float)) else (1, 0, str(d["size"])),
+                             _order_key(d["method"], E1_METHOD_ORDER)))
+    return recs
+
+
+_TEX_ESC = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_",
+            "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\^{}"}
+
+
+def tex_escape(s: Any) -> str:
+    return "".join(_TEX_ESC.get(c, c) for c in str(s))
+
+
+def _tex_num(x: float | None, nd: int) -> str:
+    if x is None:
+        return "--"
+    if math.isinf(x):
+        return r"$\infty$"
+    return f"{x:.{nd}f}"
+
+
+def _tex_ms(x: float | None) -> str:
+    if x is None:
+        return "--"
+    ms = 1000.0 * x
+    return f"{ms:.3f}" if abs(ms) < 1.0 else (f"{ms:.1f}" if abs(ms) < 1000 else f"{ms:.0f}")
+
+
+def _tex_med_iqr(t: tuple[float, float, float] | None, f) -> str:
+    if t is None:
+        return "--"
+    m, q1, q3 = t
+    return f"{f(m)} {{\\scriptsize[{f(q1)}, {f(q3)}]}}"
+
+
+def render_e1_partial(rows: list[dict], source: str = "", reference: str = "vg_sweep",
+                      githash: str | None = None) -> str:
+    """LaTeX (booktabs) E1 table: one ``table`` per family, rows = size x method.
+
+    Cells are median [IQR] over all runs of the cell (maps x seeds or
+    repeats). Works on any subset of the E1 rows (partial runs).
+    """
+    recs = e1_records(rows, reference)
+    gh = githash if githash is not None else git_hash()
+    n_ok = sum(1 for r in rows if r.get("status") == "ok")
+    bad = below_optimum(rows)
+    n_maps = len({r.get("instance_hash") for r in rows})
+    out = [
+        f"% AUTO-GENERATED by analysis/tables.py @ {gh}: do not edit",
+        f"% Regenerate: .venv/bin/python analysis/tables.py e1 {source} --out <this file>",
+        f"% Source: {source} -- {len(rows)} rows, {n_ok} ok, {len(rows) - n_ok} not ok (censored), "
+        f"{n_maps} instances. Reference L* = {reference}.",
+        f"% Checks: rows with length < L* (rel. tol {BELOW_OPT_TOL:g}): {len(bad)}; "
+        f"instances without a reference row: "
+        f"{len({r.get('instance_hash') for r in rows if r.get('L_star') is None})}.",
+        "% Needs \\usepackage{booktabs}.",
+    ]
+    fams = sorted({d["family"] for d in recs}, key=lambda f: _order_key(f, E1_FAMILY_ORDER))
+    for fam in fams:
+        fr = [d for d in recs if d["family"] == fam]
+        size_head = "Map" if fam == "trap" else ("Cells" if fam == "maze" else "$n$")
+        out += [
+            "",
+            "\\begin{table}[tbp]",
+            "\\centering",
+            f"\\caption{{E1 (partial): {tex_escape(_FAMILY_TEX.get(fam, fam))}. Median [IQR] over all runs "
+            "of a cell (maps $\\times$ seeds). Gap $=(L-L^*)/L^*$; success = correct answer "
+            "(path found, or no path on an infeasible map), errors and time-outs count as failures; "
+            "peak memory = child peak RSS.}",
+            f"\\label{{tab:e1-partial-{tex_escape(fam).replace(chr(92) + '_', '-')}}}",
+            "\\scriptsize",
+            "\\setlength{\\tabcolsep}{3pt}",
+            "\\begin{tabular}{@{}llrrlllll@{}}",
+            "\\toprule",
+            f"{size_head} & Method & Runs & Succ.\\ (\\%) & Gap (\\%) & Offline (ms) & Online (ms) "
+            "& \\#Regions & Peak (MB) \\\\",
+            "\\midrule",
+        ]
+        prev: Any = _UNSET
+        for d in fr:
+            new_cell = d["size"] != prev
+            if new_cell and prev is not _UNSET:
+                out.append("\\midrule")
+            size_txt = tex_escape(d["size"]) if new_cell else ""
+            prev = d["size"]
+            gap = None if d["gap"] is None else tuple(100.0 * g for g in d["gap"])
+            out.append(
+                f"{size_txt} & {tex_escape(d['method'])} & {d['n_runs']} & {100.0 * d['success']:.1f} "
+                f"& {_tex_med_iqr(gap, lambda x: _tex_num(x, 2))} "
+                f"& {_tex_med_iqr(d['offline'], _tex_ms)} & {_tex_med_iqr(d['online'], _tex_ms)} "
+                f"& {_tex_med_iqr(d['n_regions'], lambda x: _tex_num(x, 0))} "
+                f"& {_tex_med_iqr(d['peak_mb'], lambda x: _tex_num(x, 0))} \\\\"
+            )
+        out += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
+    if not recs:
+        out += ["", "% (no rows yet)"]
+    return "\n".join(out) + "\n"
+
+
+# --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
 
@@ -323,7 +503,22 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("jsonl", help="runner output (JSONL)")
     m.add_argument("--out", help="write markdown here (default: stdout)")
     m.add_argument("--reference", default="vg_sweep", help="method giving L* (default vg_sweep)")
+    e = sub.add_parser("e1", help="E1 partial table (LaTeX, booktabs)")
+    e.add_argument("jsonl", help="runner output (JSONL); partial files are fine")
+    e.add_argument("--out", default=str(E1_DEFAULT_OUT),
+                   help="write LaTeX here (default report/tables/e1_partial.tex; '-' = stdout)")
+    e.add_argument("--reference", default="vg_sweep", help="method giving L* (default vg_sweep)")
     args = ap.parse_args(argv)
+
+    if args.cmd == "e1":
+        tex = render_e1_partial(load_rows(args.jsonl), source=args.jsonl, reference=args.reference)
+        if args.out == "-":
+            sys.stdout.write(tex)
+        else:
+            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.out).write_text(tex, encoding="utf-8")
+            print(f"wrote {args.out}", file=sys.stderr)
+        return 0
 
     if args.cmd == "milestone":
         rows = load_rows(args.jsonl)

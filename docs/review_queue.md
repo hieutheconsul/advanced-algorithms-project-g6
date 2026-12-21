@@ -61,3 +61,50 @@ Report (W3-R1..R3) — owners verify every `\todoA/B/C`
 - [ ] Still missing: T3, T4(b) propositions, fig_sweep
 - [ ] (A) Sweep complexity: O(n^2 log n) on generic input; degenerate pairs (mazes, touching obstacles) fall back to the O(h) kernel; each polygon edge pays one O(h) slit check (O(n·h)). State this in T1. Crossover vs naive at n≈64; 2.4x faster at n=512 (profile: SortedList 37%, Python loop 30%).
 - [ ] (A) Open proof gap in the sweep's "restricted check" (nearly-parallel edge within ~4eps); no mismatch on >300 maps.
+
+## Week 3 milestone (results/milestone_w3.md)
+- [ ] GCS rounding not always exact: HM misses 3/10 random_convex (gap 4.9–5.8%), CDT misses 1/10 random_nonconvex (0.87%); median δ_relax 4–6%. Target for W4-B3 randomised rounding.
+- [ ] s/t attachment is counted in GCS offline time (`graph_build_time_s`) but Plan §1.3 says connecting s and g is online. Decide at the metrics freeze.
+- [ ] Track or ignore `results/*/env.json` (machine info)?
+- [ ] PRM* outlier: random_convex s=1 method seed 8, gap 23% (other homotopy class).
+
+## Week 4 decompositions (W4-B4/B5)
+- [ ] (A) Review trapezoid.py for vertical-ray degeneracies (card W4-B4 review step).
+- [ ] GCS on trapezoids: 3/23 maps UB > L* (grid_s0/s2/s3), MICP gives L*: rounding issue, pass to W4-B3.
+- [ ] Finding for E6: boxes report false infeasibility on narrow_gap up to n_cells=128 (coverage 0.99); spiral at n_cells=16 has the start uncovered.
+
+## Week 4 GCS (W4-B1..B3)
+- [ ] **Default rounding changed to "mixed"** (greedy + flow + up to 10 random paths, seed 0 by default). Changes GCS UB vs results/milestone_w3. Approve before E1 freeze; re-run the milestone after.
+- [x] Runner: make `gcs` a randomised method (pass runner rng/seed, `max_trials`) so E1 gets >= 30 rounding seeds (Plan §2.4).
+- [ ] Hard map (CDT rc33 s19): "mixed" finds L* for 24/30 seeds on CDT, 30/30 on HM.
+- [ ] SCIP via cvxpy confirmed; MICP 0.03–4.6 s for <= 58 regions. MOSEK untested (no licence).
+- [ ] Clarabel `optimal_inaccurate` is accepted and flagged (`inaccurate=True`), not treated as failure.
+
+## Week 4 stats + OMPL (W4-C1/C2)
+- [ ] PRM* budget mode discards the unfinished doubling round (stops at n=3200 vs OMPL ~4470 in 1 s): keep the partial round or grow by x1.5 before E1 equal-budget comparisons.
+- [ ] k_PRM: OMPL uses 1.5e (critical constant), ours 2e; radius uses 1.1·gamma*. Decide (E4(iii) sweeps it anyway).
+- [ ] `crosscheck/prm_runs.csv` (3000 raw runs) left untracked; `prm_summary.md` numbers are hand-typed (fine for a note, not for the report).
+
+## Week 4 Drake cross-check (W4-B6)
+- [ ] Drake's relaxation includes Marcucci's two-cycle elimination (perspective) rows; ours does not, so LB_ours is up to 5.8% looser (median 0.28%). Decide: adopt these rows in the core model before E1, or keep as an E5 ablation.
+- [ ] Drake install pulled `mosek` (unlicensed); cvxpy now lists MOSEK but solver pick still requires a licence (OK). Drake MIP unavailable without MOSEK/Gurobi.
+- [ ] requirements-extra: pin drake==1.60.0 (tested).
+
+## Week 4 report (W4-R1/R2)
+- [ ] (B) Verify proofs of prop:exact-cover, prop:under-cover, prop:gcs-infeasible, lem:restriction; "locally connected except at pinch points" for CDT/HM/trapezoid.
+- [ ] (Team) **Pinch points**: VG treats them as passable, GCS region graph ignores point contacts (blocks them). Decide one semantics or report the difference.
+- [ ] (B) Update Plan §4.4 to the path-safe model; check Marcucci 2024 allows edge constraints.
+- [ ] (A) Notation clash: K = #regions vs K = path length in def:spp-gcs.
+- [ ] (A) rem:sweep-impl: confirm definition of h; fill crossover/profile numbers from numbers.tex.
+- [ ] No maze pyvisgraph cross-check in the CSV yet (text says differences are expected).
+- [ ] Replace hand-typed numbers in tab_crosscheck_vg.tex with generated output.
+
+## Gate G4 — E1 freeze decisions (draft in experiments/configs/e1.yaml, dry-run 48,867 runs, >= 8 h lower bound, MICP worst case +18 h)
+- [ ] Official timing machine
+- [ ] PRM* `budget_s` (placeholder 1.0) and the budget-mode doubling fix
+- [ ] Keep `gcs_micp` in E1 or move to E5; MICP time limit (60 s)
+- [ ] Instance sizes (random 50/100/200, maze 6/10/14) and seeds 1000–1029; PRM* 50 seeds; GCS 30 rounding seeds
+- [ ] Rounding default "mixed"; Drake two-cycle rows in core model or not
+- [ ] Boxes `n_cells` = 64; vg_sweep timing repeats = 5
+- [ ] s/t attachment offline vs online; tracemalloc off
+- [ ] docs/plan.md §2.1: add gcs_micp, certified_optimal, n_trials, repeat, resume behaviour
