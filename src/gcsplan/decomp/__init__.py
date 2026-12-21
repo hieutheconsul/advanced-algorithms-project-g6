@@ -15,10 +15,12 @@ from typing import Any, Callable
 
 from .adjacency import adjacency_by_geometry, adjacency_by_vertex_ids
 from .cdt import CDTResult, cdt, cdt_decomposition
+from .boxes import box_decomposition
 from .hertel_mehlhorn import hertel_mehlhorn
 from .locate import Locator, locate
 from .pslg import instance_to_pslg
 from .region import AdjEdge, ConvexRegion, Decomposition, RegionIntersection
+from .trapezoid import trapezoid_decomposition
 
 _REGISTRY: dict[str, Callable[..., Decomposition]] = {}
 
@@ -55,6 +57,8 @@ def decompose(inst: Any, kind: str = "cdt", **kw: Any) -> Decomposition:
 
 register("cdt", cdt_decomposition)
 register("hm", hertel_mehlhorn)
+register("trapezoid", trapezoid_decomposition)
+register("boxes", box_decomposition)
 
 __all__ = [
     "AdjEdge",
@@ -66,6 +70,7 @@ __all__ = [
     "adjacency_by_geometry",
     "adjacency_by_vertex_ids",
     "available_kinds",
+    "box_decomposition",
     "cdt",
     "cdt_decomposition",
     "decompose",
@@ -73,4 +78,5 @@ __all__ = [
     "instance_to_pslg",
     "locate",
     "register",
+    "trapezoid_decomposition",
 ]
