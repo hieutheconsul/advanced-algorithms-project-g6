@@ -141,17 +141,38 @@ _PRM_STAT_ALIASES: dict[str, tuple[str, ...]] = {
     "online_time_s": ("online_time_s", "query_time_s", "search_time_s"),
     "collision_checks": ("collision_checks", "n_collision_checks"),
     "expanded": ("expanded",),
+    "n_components": ("n_components",),
+    "n_samples": ("n_samples",),
+    "n_edges": ("n_edges",),
 }
+
+#: Keyword arguments of ``prm_star`` accepted in ``params``.
+_PRM_PARAMS = ("n_samples", "mode", "k_prm", "gamma_factor", "budget_s", "n_max", "eps")
 
 
 @register_method("prmstar", randomized=True)
 def prmstar(instance: Any, params: dict, rng: Any) -> dict:
     """Method (c): PRM* (``gcsplan.prm.prm_star``), imported lazily.
 
-    ``params`` are forwarded as keyword arguments (``n_samples`` etc.).
+    ``params``: ``n_samples`` (fixed size; initial size in budget mode),
+    ``mode`` (``"radius"`` default, or ``"knn"``), ``k_prm`` (knn, default
+    2e), ``gamma_factor`` (radius, default 1.1), ``budget_s`` (equal time
+    budget: grow the roadmap by doubling ``n`` until the budget is spent),
+    ``n_max`` (cap in budget mode), ``eps``. Unknown keys raise ``TypeError``.
+
+    Metrics: the shared names (``offline_time_s`` = roadmap build, all budget
+    rounds included; ``online_time_s`` = union-find test + A*;
+    ``collision_checks`` and ``expanded`` of the returned roadmap), plus
+    ``n_samples`` (the ``n`` reached in budget mode), ``n_components``,
+    ``n_edges``, and every scalar stat of ``PRMResult.stats`` prefixed with
+    ``prm_`` (e.g. ``prm_k``, ``prm_radius``, ``prm_rounds``,
+    ``prm_collision_checks_total``, ``prm_budget_exhausted``).
     """
     from gcsplan.prm import prm_star  # lazy: the runner works while prm is unfinished
 
+    unknown = sorted(set(params) - set(_PRM_PARAMS))
+    if unknown:
+        raise TypeError(f"prmstar: unknown params {unknown}; allowed: {list(_PRM_PARAMS)}")
     t0 = time.perf_counter()
     res = prm_star(instance, rng=rng, **params)
     wall = time.perf_counter() - t0
@@ -162,6 +183,8 @@ def prmstar(instance: Any, params: dict, rng: Any) -> dict:
         "found": path is not None and length is not None,
         "length": length,
         "method_wall_s": wall,
+        "mode": stats.get("mode"),
+        "budget_s": stats.get("budget_s"),
     }
     for key, aliases in _PRM_STAT_ALIASES.items():
         out[key] = next((stats[a] for a in aliases if a in stats), None)

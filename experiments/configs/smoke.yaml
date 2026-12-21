@@ -3,6 +3,7 @@
 # Tuning seeds only (0-99, docs/plan.md §4).
 timeout_s: 60
 # out: results/smoke.jsonl   # optional; rows always go to stdout
+# env.json (machine, versions, git) is written next to 'out', else to results/env.json.
 
 instances:
   - {family: random_convex, size: 30, seeds: [0, 1]}
@@ -15,3 +16,4 @@ methods:
   - {name: vg_naive}
   - {name: cdt_regions, params: {kind: cdt}}
   - {name: prmstar, params: {n_samples: 500}, seeds: [0, 1]}
+  - {name: prmstar, params: {n_samples: 500, mode: knn}, seeds: [0]}

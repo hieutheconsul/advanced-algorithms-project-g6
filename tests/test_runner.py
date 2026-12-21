@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from gcsplan.experiments import expand_config, load_config, run_id, run_specs
+from gcsplan.experiments import REQUIRED_ROW_FIELDS, config_hash, expand_config, load_config, run_id, run_specs
 from gcsplan.experiments.runner import child_env
 from gcsplan.methods import available_methods, get_method
 
@@ -73,10 +73,10 @@ def test_registry_has_builtin_methods():
 
 def test_smoke_expansion_count():
     specs = expand_config(load_config(SMOKE))
-    # 4 instances (2 convex + 1 maze + 1 trap) x (vg_naive + cdt_regions + 2 prmstar seeds)
-    assert len(specs) == 16
-    assert len({s["run_id"] for s in specs}) == 16
-    assert sum(s["method"] == "prmstar" for s in specs) == 8
+    # 4 instances (2 convex + 1 maze + 1 trap) x (vg_naive + cdt_regions + 2 prmstar seeds + 1 knn seed)
+    assert len(specs) == 20
+    assert len({s["run_id"] for s in specs}) == 20
+    assert sum(s["method"] == "prmstar" for s in specs) == 12
     assert all(s["seed"] is None for s in specs if s["method"] != "prmstar")
 
 
@@ -150,7 +150,7 @@ def test_seeded_method_is_reproducible(plugin_dir):
 def test_dry_run_cli():
     out = subprocess.run([sys.executable, str(ROOT / "experiments" / "run.py"), str(SMOKE), "--dry-run"],
                          capture_output=True, text=True, check=True)
-    assert out.stdout.strip() == "16 runs"
+    assert out.stdout.strip() == "20 runs"
 
 
 def _prm_importable() -> bool:
@@ -169,12 +169,17 @@ def test_smoke_end_to_end(tmp_path):
     )
     assert proc.returncode == 0, proc.stderr
     rows = [json.loads(ln) for ln in proc.stdout.splitlines() if ln.strip()]
-    assert len(rows) == 16
+    assert len(rows) == 20
     assert [json.loads(ln) for ln in out_file.read_text().splitlines()] == rows
-    required = {"run_id", "family", "size", "instance_seed", "instance_hash", "method", "params",
-                "seed", "status", "metrics", "wall_time_s"}
     for r in rows:
-        assert required <= r.keys()
+        assert set(REQUIRED_ROW_FIELDS) <= r.keys(), set(REQUIRED_ROW_FIELDS) - r.keys()
+    # One env snapshot per invocation: identical on every row and in env.json next to --out.
+    env_file = tmp_path / "env.json"
+    assert env_file.exists()
+    env = json.loads(env_file.read_text())
+    assert all(r["env"] == env for r in rows)
+    assert len({r["config_hash"] for r in rows}) == 1
+    assert rows[0]["config_hash"] == config_hash(load_config(SMOKE))
     non_prm = [r for r in rows if r["method"] != "prmstar"]
     assert all(r["status"] == "ok" for r in non_prm), [r["error"] for r in non_prm if r["status"] != "ok"]
 
@@ -188,7 +193,119 @@ def test_smoke_end_to_end(tmp_path):
         assert all(r["status"] == "ok" for r in prm), [r["error"] for r in prm if r["status"] != "ok"]
         lstar = {(r["family"], r["instance_seed"]): r["metrics"]["length"]
                  for r in rows if r["method"] == "vg_naive"}
+        assert {r["metrics"]["mode"] for r in prm} == {"radius", "knn"}
         for r in prm:
+            m = r["metrics"]
+            for k in ("collision_checks", "expanded", "n_components", "n_samples", "prm_k", "prm_radius",
+                      "prm_rounds", "prm_collision_checks_total"):
+                assert k in m
             L = lstar[(r["family"], r["instance_seed"])]
             if r["metrics"]["found"] and L is not None:
                 assert r["metrics"]["length"] >= L - 1e-6
+
+
+# --------------------------------------------------------------------------- #
+# W3-C4: full JSONL records
+# --------------------------------------------------------------------------- #
+
+
+def _check_schema(r: dict) -> None:
+    assert set(REQUIRED_ROW_FIELDS) <= r.keys(), set(REQUIRED_ROW_FIELDS) - r.keys()
+    env = r["env"]
+    for k in ("timestamp", "os", "cpu", "python", "libraries", "cvxpy_solvers", "git", "threads"):
+        assert k in env
+    assert env["libraries"]["numpy"] and env["python"]["version"]
+    assert set(r["git"]) == {"commit", "dirty"}
+    assert r["git"] == {"commit": env["git"]["commit"], "dirty": env["git"]["dirty"]}
+    assert isinstance(r["config_hash"], str) and len(r["config_hash"]) == 16
+    json.dumps(r, allow_nan=False)
+
+
+def test_full_record_schema_including_crashed_children(plugin_dir):
+    cfg = _cfg([{"name": "_test_ok", "seeds": [0]}, {"name": "_test_raise"}, {"name": "_test_hard_exit"},
+                {"name": "_test_sleep"}])
+    specs = expand_config(cfg)
+    env_info = {"git": {"commit": "abc", "dirty": True}, "timestamp": "t", "os": {}, "cpu": {},
+                "python": {"version": "3"}, "libraries": {"numpy": "x"}, "cvxpy_solvers": [], "threads": {}}
+    rows = run_specs(specs, timeout_s=3.0, plugins=cfg["plugins"], env=child_env([str(plugin_dir)]),
+                     env_info=env_info, cfg_hash=config_hash(cfg))
+    by = {r["method"]: r for r in rows}
+    for r in rows:
+        _check_schema(r)
+        assert r["env"] is env_info or r["env"] == env_info
+        assert r["git"] == {"commit": "abc", "dirty": True}
+        assert r["config_hash"] == config_hash(cfg)
+    ok = by["_test_ok"]
+    assert ok["peak_rss_bytes"] > 1_000_000  # an interpreter with numpy uses > 1 MB
+    assert isinstance(ok["tracemalloc_peak_bytes"], int) and ok["tracemalloc_peak_bytes"] >= 0
+    assert isinstance(by["_test_raise"]["peak_rss_bytes"], int)  # the child survived the exception
+    for name in ("_test_hard_exit", "_test_sleep"):  # child died: memory unknown, identity kept
+        assert by[name]["peak_rss_bytes"] is None and by[name]["tracemalloc_peak_bytes"] is None
+
+
+def test_default_env_is_collected_once(plugin_dir, monkeypatch):
+    from gcsplan.experiments import runner
+
+    calls = []
+
+    def fake_collect():
+        calls.append(1)
+        return {"git": {"commit": None, "dirty": None}}
+
+    monkeypatch.setattr(runner, "collect", fake_collect)
+    cfg = _cfg([{"name": "_test_ok", "seeds": [0, 1, 2]}])
+    rows = run_specs(expand_config(cfg), plugins=cfg["plugins"], env=child_env([str(plugin_dir)]))
+    assert len(calls) == 1 and len(rows) == 3
+    assert len({r["config_hash"] for r in rows}) == 1
+    assert all(r["git"] == {"commit": None, "dirty": None} for r in rows)
+
+
+def test_real_env_has_git_hash(plugin_dir):
+    cfg = _cfg([{"name": "_test_ok", "seeds": [0]}])
+    (row,) = run_specs(expand_config(cfg), plugins=cfg["plugins"], env=child_env([str(plugin_dir)]))
+    _check_schema(row)
+    if (ROOT / ".git").exists():
+        assert isinstance(row["git"]["commit"], str) and len(row["git"]["commit"]) == 40
+        assert isinstance(row["git"]["dirty"], bool)
+
+
+def test_tracemalloc_can_be_disabled(plugin_dir):
+    cfg = _cfg([{"name": "_test_ok", "seeds": [0]}])
+    (row,) = run_specs(expand_config(cfg), plugins=cfg["plugins"], env=child_env([str(plugin_dir)]),
+                       env_info={}, tracemalloc=False)
+    assert row["status"] == "ok" and row["tracemalloc_peak_bytes"] is None
+
+
+def test_config_hash_ignores_out():
+    cfg = load_config(SMOKE)
+    assert config_hash(cfg) == config_hash({**cfg, "out": "elsewhere.jsonl"})
+    assert config_hash(cfg) != config_hash({**cfg, "timeout_s": 1})
+
+
+def test_prmstar_budget_and_knn_fields_in_jsonl():
+    cfg = {
+        "instances": [{"family": "random_convex", "size": 20, "seeds": [0]}, {"trap": "enclosed_goal"}],
+        "methods": [{"name": "prmstar", "params": {"budget_s": 0.3, "mode": "knn"}, "seeds": [0]},
+                    {"name": "prmstar", "params": {"n_samples": 300}, "seeds": [0]}],
+    }
+    rows = run_specs(expand_config(cfg), timeout_s=60, env_info={})
+    assert all(r["status"] == "ok" for r in rows), [r["error"] for r in rows]
+    for r in rows:
+        m = r["metrics"]
+        for k in ("collision_checks", "expanded", "n_components", "n_samples", "offline_time_s",
+                  "online_time_s", "prm_collision_checks_total", "prm_rounds"):
+            assert m[k] is not None, k
+    budget = [r for r in rows if r["params"].get("budget_s")]
+    assert all(r["metrics"]["budget_s"] == 0.3 and r["metrics"]["mode"] == "knn" for r in budget)
+    assert all(r["metrics"]["prm_k"] > 0 for r in budget)
+    trap = [r for r in rows if r["family"] == "trap"]
+    assert all(r["metrics"]["found"] is False and r["metrics"]["expanded"] == 0 for r in trap)
+
+
+def test_prmstar_rejects_unknown_params():
+    import numpy as np
+
+    from gcsplan.instances import load_trap
+
+    with pytest.raises(TypeError):
+        get_method("prmstar").fn(load_trap("enclosed_goal"), {"n_sample": 10}, np.random.default_rng(0))

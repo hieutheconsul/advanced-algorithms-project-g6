@@ -1,5 +1,27 @@
 """PRM* with kd-tree and union-find (owner C)."""
 
-from .prmstar import PRMResult, free_area, gamma_star, prm_star, radius, sample_free
+from .prmstar import (
+    K_PRM_DEFAULT,
+    PRMResult,
+    free_area,
+    gamma_star,
+    k_prm_star,
+    knn_k,
+    prm_star,
+    radius,
+    sample_free,
+)
+from .unionfind import UnionFind
 
-__all__ = ["PRMResult", "free_area", "gamma_star", "prm_star", "radius", "sample_free"]
+__all__ = [
+    "K_PRM_DEFAULT",
+    "PRMResult",
+    "UnionFind",
+    "free_area",
+    "gamma_star",
+    "k_prm_star",
+    "knn_k",
+    "prm_star",
+    "radius",
+    "sample_free",
+]

@@ -3,16 +3,114 @@
 % Owner: A (a), B (b), C (c); B creates the file, A and C add their own subsection stubs
 % Plan refs: §9.1.3 (04_algorithms row), §2.3, §4.2--§4.5
 % Target length: 2.5 pages
+% Status: HYBRID draft (W3-R1): pseudocode and data-structure paragraphs
+% drafted by an agent; each owner must check them against their code.
 % =====================================================================
 \section{Algorithms}
 \label{sec:algorithms}
 
 \todoA{Statement of which code is our own and which libraries serve only as infrastructure (Plan §9.1.3, Global rule 8).}
+\todoA{The six-point paragraphs (Point 1--6) appear both here and in \cref{sec:analysis}; decide where each point lives and delete the duplicates (Plan §9.1.3 puts all six points in 05\_analysis).}
+
+All three methods share one geometry kernel: an orientation predicate with a relative tolerance and a segment test that decides whether a segment lies in $\Xfree$ (\cref{rem:slit-rule}).
+Every algorithm below calls this kernel and never re-implements a geometric test.
 
 % --- (a) owner A ---
 \subsection{(a) Visibility Graph and A*}
 \label{sec:algorithms-visgraph}
-\todoA{Alg.~1 VisibleVertices (rotational sweep, \textbackslash label\{alg:visible-vertices\}) and Alg.~2 A* (\textbackslash label\{alg:astar\}); data-structure paragraph (Plan §4.3, §9.1.3).}
+
+\begin{definition}[Visibility graph]
+\label{def:visgraph}
+Let $V$ be the set of obstacle vertices together with $s$ and $g$.
+The visibility graph $G_{\mathrm{vis}} = (V, E_{\mathrm{vis}})$ has an edge $\{u, v\}$ whenever the closed segment $\overline{uv}$ lies in $\Xfree$ (under the slit rule of \cref{rem:slit-rule}), with weight $w(u, v) = \norm{u - v}_2$.
+\end{definition}
+
+The method builds $G_{\mathrm{vis}}$ with the rotational sweep of \cref{alg:visible-vertices}, which is the \textsc{VisibleVertices} procedure of \cite[Sec.~15.2]{deberg2008computational} written for a counterclockwise sweep, and then runs A* (\cref{alg:astar}) from $s$ to $g$.
+\Cref{lem:bend} shows that this returns $\Lstar$.
+
+\begin{algorithm}[t]
+\caption{Rotational sweep (after \cite[Sec.~15.2]{deberg2008computational}).}
+\label{alg:visible-vertices}
+\begin{algorithmic}[1]
+\Function{VisibilityGraph}{$\mathcal{O}, s, g$}
+  \State $V \gets$ vertices of $\mathcal{O}$ $\cup \{s, g\}$; \quad $E_{\mathrm{vis}} \gets \emptyset$
+  \For{each $p \in V$}
+    \For{each $w \in$ \Call{VisibleVertices}{$p, V, \mathcal{O}$}}
+      \State $E_{\mathrm{vis}} \gets E_{\mathrm{vis}} \cup \{\{p, w\}\}$ with weight $\norm{p - w}_2$
+    \EndFor
+  \EndFor
+  \State \Return $(V, E_{\mathrm{vis}})$
+\EndFunction
+\Statex
+\Function{VisibleVertices}{$p, V, \mathcal{O}$}
+  \State Sort $V \setminus \{p\}$ by the counterclockwise angle of $\overrightarrow{pw}$ from the positive $x$-axis, ties by distance to $p$; call the result $w_1, \dots, w_k$
+  \State $\rho \gets$ the half-line from $p$ in the direction of the positive $x$-axis
+  \State $T \gets$ balanced search tree of the obstacle edges not incident to $p$ that $\rho$ properly intersects, ordered by distance from $p$ along $\rho$
+  \State $\mathcal{W} \gets \emptyset$
+  \For{$i \gets 1$ \textbf{to} $k$}
+    \If{\Call{Visible}{$p, w_i, i, T$}}
+      \State $\mathcal{W} \gets \mathcal{W} \cup \{w_i\}$
+    \EndIf
+    \State Delete from $T$ the edges incident to $w_i$ that lie on the clockwise side of $\overrightarrow{p w_i}$
+    \State Insert into $T$ the edges incident to $w_i$ that lie on the counterclockwise side of $\overrightarrow{p w_i}$
+  \EndFor
+  \State \Return $\mathcal{W}$
+\EndFunction
+\Statex
+\Function{Visible}{$p, w_i, i, T$}
+  \If{$\overline{p w_i}$ enters the interior of an obstacle locally at $w_i$, or slides along a slit}
+    \State \Return \textbf{false} \Comment{diagonals, \cref{rem:slit-rule}}
+  \ElsIf{$i = 1$ \textbf{or} $w_{i-1} \notin \overline{p w_i}$}
+    \State $e \gets$ the edge of $T$ closest to $p$ (leftmost leaf)
+    \State \Return \textbf{not} ($e$ exists \textbf{and} $\overline{p w_i}$ intersects $e$ properly)
+  \ElsIf{$w_{i-1}$ is not visible}
+    \State \Return \textbf{false}
+  \Else
+    \State \Return \textbf{not} (some edge of $T$ intersects $\overline{w_{i-1} w_i}$)
+  \EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\todoA{Check \cref{alg:visible-vertices} against \texttt{sweep.py}: de Berg sweeps clockwise and inserts the edges on the clockwise side; this draft mirrors it for a counterclockwise (\texttt{atan2}) sweep. Check also the order of delete and insert at $w_i$ and the collinear rule ($w_{i-1}$) against W3-A2.}
+
+\begin{algorithm}[t]
+\caption{A* with a binary heap and lazy deletion~\cite{hart1968formal}.}
+\label{alg:astar}
+\begin{algorithmic}[1]
+\Function{AStar}{$G = (V, E, w), s, g, h$}
+  \State $d(v) \gets \infty$ for all $v \in V$; \quad $d(s) \gets 0$; \quad $\pi \gets$ empty parent map
+  \State $Q \gets$ binary min-heap holding $(h(s), 0, s)$
+  \While{$Q \neq \emptyset$}
+    \State $(f, d_u, u) \gets$ \Call{PopMin}{$Q$}
+    \If{$d_u > d(u)$}
+      \State \textbf{continue} \Comment{stale entry}
+    \EndIf
+    \If{$u = g$}
+      \State \Return the path $s \leadsto g$ read from $\pi$, and its length $d(g)$
+    \EndIf
+    \For{each edge $(u, v) \in E$}
+      \If{$d(u) + w(u, v) < d(v)$}
+        \State $d(v) \gets d(u) + w(u, v)$; \quad $\pi(v) \gets u$
+        \State \Call{Push}{$Q, (d(v) + h(v), d(v), v)$}
+      \EndIf
+    \EndFor
+  \EndWhile
+  \State \Return \textsc{infeasible} \Comment{open set empty: certificate, \cref{cor:vg-infeasible}}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Data structures}
+The sweep keeps the status $T$ in a balanced search tree (\texttt{sortedcontainers.SortedList}), so every insertion, deletion and minimum query costs $O(\log n)$.
+The order of $T$ is the order in which the \emph{current} ray $\overrightarrow{p w_i}$ meets the edges.
+Edges of disjoint polygons do not cross, so this order never changes while two edges are both in $T$ (\cref{lem:sweep-invariant}).
+The comparator must therefore evaluate both edges on the current ray, and not compare distances that were stored at different angles.
+\todoA{Check that \texttt{sweep.py} keys the status by the distance on the current ray (or an equivalent comparator); keys stored at insertion time are not comparable across angles.}
+The angular order is one sort of $O(n)$ vertices per centre $p$.
+The graph is stored as adjacency lists, which take $O(|V| + |E_{\mathrm{vis}}|) = O(n^2)$ space.
+A* keeps the open set in a binary heap (\texttt{heapq}) with lazy deletion: a vertex is pushed again whenever its tentative distance improves, and stale entries are skipped when they are popped.
+The heuristic is $h(v) = \norm{v - g}_2$.
+
 \paragraph{Point 1: Formal definition and complexity class}
 \todoA{§3.2 point 1 (formal definition and complexity class): ESP among polygons is in P (Lee 1978; Hershberger--Suri 1999) (Plan §2.3 row 1).}
 \paragraph{Point 2: Correctness}
@@ -29,7 +127,98 @@
 % --- (b) owner B ---
 \subsection{(b) Decomposition and GCS}
 \label{sec:algorithms-gcs}
-\todoB{Alg.~3 CDT / Hertel--Mehlhorn / box decomposition, Alg.~4 GCS relaxation, Alg.~5 randomised rounding plus convex restriction; data-structure paragraph (Plan §4.4, §9.1.3).}
+\todoB{Box decomposition algorithm (Plan §9.1.3, Alg.~3) still to add; the CDT is computed by a library and only cited.}
+
+The method has three stages.
+First, it decomposes $\Xfree$ into convex polygons: a constrained Delaunay triangulation (CDT) whose triangles are then merged by Hertel--Mehlhorn (\cref{alg:hertel-mehlhorn})~\cite{hertel1985fast}.
+Second, it solves the convex relaxation (\cref{def:gcs-relaxation}) of the perspective MICP on the region graph (\cref{alg:gcs-relaxation}), which gives the lower bound $\LB$.
+Third, it rounds the fractional flow to region sequences and solves a convex restriction for each sequence (\cref{alg:round-restrict}), which gives a collision-free path and the upper bound $\UB$.
+
+\begin{algorithm}[t]
+\caption{Hertel--Mehlhorn merge of a triangulation~\cite{hertel1985fast}.}
+\label{alg:hertel-mehlhorn}
+\begin{algorithmic}[1]
+\Require triangulation $\mathcal{T}$ of $\Xfree$ (CDT); its diagonals $D$, the edges of $\mathcal{T}$ that are not on $\partial \Xfree$
+\Ensure convex regions $\mathcal{R}$ that tile $\Xfree$, and their adjacency graph
+\Function{HertelMehlhorn}{$\mathcal{T}, D$}
+  \State $\mathcal{R} \gets$ the triangles of $\mathcal{T}$, each a counterclockwise vertex list
+  \For{each diagonal $d = \overline{ab} \in D$, in a fixed order}
+    \State $R_1, R_2 \gets$ the current regions on the two sides of $d$
+    \State $Q \gets R_1 \cup R_2$ \Comment{remove $d$, splice the vertex lists}
+    \If{\Call{ConvexAt}{$Q, a$} \textbf{and} \Call{ConvexAt}{$Q, b$}}
+      \State $\mathcal{R} \gets (\mathcal{R} \setminus \{R_1, R_2\}) \cup \{Q\}$
+    \EndIf
+  \EndFor
+  \State Build the adjacency graph: $R \sim R'$ iff they share a boundary segment of positive length
+  \State \Return $\mathcal{R}$ and the adjacency graph
+\EndFunction
+\Statex
+\Function{ConvexAt}{$Q, a$}
+  \State \Return $\textsc{orient}(\mathrm{prev}_Q(a), a, \mathrm{next}_Q(a)) \geq 0$ \Comment{left turn or collinear}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\todoB{Check \cref{alg:hertel-mehlhorn} against \texttt{hertel\_mehlhorn.py} (diagonal order, tolerance in \textsc{orient}, adjacency through a single point at pinch points).}
+
+\begin{algorithm}[t]
+\caption{GCS convex relaxation (one SOCP).}
+\label{alg:gcs-relaxation}
+\begin{algorithmic}[1]
+\Require regions $X_v = \{x : A_v x \leq b_v\}$, $v \in V$; directed edges $E$ ($u \to v$ and $v \to u$ for every adjacency); start $s$, goal $g$
+\Function{GCSRelaxation}{$\{(A_v, b_v)\}, E, s, g$}
+  \State Add a source vertex $s$ with $X_s = \{s\}$ and a target vertex $t$ with $X_t = \{g\}$
+  \State Add the edges $s \to v$ for every region $v$ with $s \in X_v$, and $v \to t$ for every region $v$ with $g \in X_v$
+  \State Variables: $y_e \in [0, 1]$, $z_e, z'_e \in \mathbb{R}^2$ for every $e \in E$
+  \State Constraints: flow \cref{eq:micp-flow}, spatial conservation \cref{eq:micp-spatial}, perspective cones \cref{eq:micp-cone}, vectorised per edge
+  \State Minimise $\sum_{e \in E} \norm{z'_e - z_e}_2$ with an interior-point SOCP solver
+  \State \Return $\LB \gets$ optimal value, and $(y, z, z')$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[t]
+\caption{Randomised rounding and convex restriction.}
+\label{alg:round-restrict}
+\begin{algorithmic}[1]
+\Require relaxed flow $y$; number of paths $N$; number of trials $M$; generator $\mathrm{rng}$; tolerance $\varepsilon$
+\Function{RoundAndRestrict}{$G, y, \LB, N, M, \mathrm{rng}$}
+  \State $\mathcal{P} \gets \emptyset$
+  \For{$j \gets 1$ \textbf{to} $M$ \textbf{while} $|\mathcal{P}| < N$}
+    \State $p \gets (s)$; \quad $v \gets s$
+    \While{$v \neq t$}
+      \State $C \gets \{e = (v, u) \in E : u \notin p,\ y_e > 0\}$
+      \If{$C = \emptyset$}
+        \State \textbf{break} \Comment{dead end, discard this trial}
+      \EndIf
+      \State Draw $e = (v, u) \in C$ with probability $y_e / \sum_{e' \in C} y_{e'}$ using $\mathrm{rng}$
+      \State Append $u$ to $p$; \quad $v \gets u$
+    \EndWhile
+    \If{$v = t$}
+      \State $\mathcal{P} \gets \mathcal{P} \cup \{p\}$
+    \EndIf
+  \EndFor
+  \State $\UB \gets \infty$
+  \For{each $p = (v_0, \dots, v_K) \in \mathcal{P}$}
+    \State Solve the restriction: minimise $\sum_{k=1}^{K} \norm{x_k - x_{k-1}}_2$ s.t.\ $x_0 = s$, $x_K = g$, $x_k \in X_{v_k} \cap X_{v_{k+1}}$
+    \If{its value $c < \UB$}
+      \State $\UB \gets c$; \quad remember the path
+    \EndIf
+    \If{$\UB - \LB \leq \varepsilon \LB$}
+      \State \textbf{break} \Comment{certified optimal}
+    \EndIf
+  \EndFor
+  \State \Return $\UB$ and the best path
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\todoB{The restriction above puts the waypoints on the shared boundaries $X_{v_k} \cap X_{v_{k+1}}$, so every segment lies in one convex region and the path is collision-free (\cref{rem:gcs-collision-free}). Check the indexing at the ends ($k = 1$ and $k = K-1$) and that \texttt{restriction.py} does the same. In W3 the rounding is the greedy max-$y_e$ path ($N = 1$); the randomised version lands in W4.}
+
+\paragraph{Data structures}
+Each region is stored in H-form $(A_v, b_v)$, computed once from its counterclockwise vertex list, and the region graph is a directed edge list.
+The relaxation is built in \texttt{cvxpy} with one vectorised constraint block per edge and is solved by an interior-point SOCP solver (Clarabel); model build time and solver time are logged separately.
+The rounding keeps $y$ as an array indexed by edge and an out-edge list per vertex, so one random walk costs $O(|E|)$.
+\todoB{Data structure of the Hertel--Mehlhorn merge (vertex lists, or a DCEL) and its cost.}
+
 \paragraph{Point 1: Formal definition and complexity class}
 \todoB{§3.2 point 1 (formal definition and complexity class): SPP in GCS is NP-hard (marcucci2024shortest Thm 1); contrast 3D ESP NP-hard, motion planning PSPACE-hard (Plan §2.3 row 1).}
 \paragraph{Point 2: Correctness}
@@ -46,7 +235,51 @@
 % --- (c) owner C ---
 \subsection{(c) PRM*}
 \label{sec:algorithms-prm}
-\todoC{Alg.~6 PRM* with kd-tree and union-find; data-structure paragraph (Plan §4.5, §9.1.3).}
+
+PRM* (\cref{alg:prmstar}) samples $n$ points uniformly from $\Xfree$ and connects every pair of roadmap vertices whose distance is at most the radius $r(N) = \gamma (\log N / N)^{1/d}$, $N = n + 2$, $d = 2$, provided that the segment is free~\cite{karaman2011sampling}.
+The $k$-nearest variant instead connects every vertex to its $k(N) = \lceil k_{\mathrm{PRM}} \log N \rceil$ nearest neighbours.
+A union-find structure tracks the connected components while edges are added, so a disconnected query is answered without running a search.
+
+\begin{algorithm}[t]
+\caption{PRM* with a kd-tree and union-find~\cite{karaman2011sampling}.}
+\label{alg:prmstar}
+\begin{algorithmic}[1]
+\Require instance $(\mathcal{O}, s, g)$; number of samples $n$; mode \textsc{radius} or \textsc{knn}; $\gamma$ or $k_{\mathrm{PRM}}$; generator $\mathrm{rng}$
+\Function{PRMStar}{$\mathcal{O}, s, g, n$}
+  \State $S \gets$ \Call{SampleFree}{$n, \mathrm{rng}$} \Comment{rejection sampling in the bounding box}
+  \State $V \gets S \cup \{s, g\}$; \quad $N \gets |V|$; \quad $E \gets \emptyset$
+  \State $\mathcal{K} \gets$ kd-tree on $V$
+  \State $r \gets \gamma (\log N / N)^{1/2}$; \quad $k \gets \lceil k_{\mathrm{PRM}} \log N \rceil$
+  \State \Call{MakeSet}{$v$} for every $v \in V$
+  \For{each $v \in V$}
+    \If{mode $=$ \textsc{radius}}
+      \State $U \gets \{u \in V : \norm{u - v}_2 \leq r\}$ \Comment{\Call{Near}{$\mathcal{K}, v, r$}}
+    \Else
+      \State $U \gets$ the $k$ nearest neighbours of $v$ \Comment{\Call{Nearest}{$\mathcal{K}, v, k$}}
+    \EndIf
+    \For{each $u \in U \setminus \{v\}$ whose pair $\{u, v\}$ is not yet checked}
+      \If{\Call{SegmentFree}{$u, v$}}
+        \State $E \gets E \cup \{\{u, v\}\}$ with weight $\norm{u - v}_2$; \quad \Call{Union}{$u, v$}
+      \EndIf
+    \EndFor
+  \EndFor
+  \If{\Call{Find}{$s$} $\neq$ \Call{Find}{$g$}}
+    \State \Return \textsc{no path in roadmap} \Comment{early exit; not a certificate}
+  \EndIf
+  \State \Return \Call{AStar}{$(V, E, w), s, g, \norm{\cdot - g}_2$}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\todoC{Check \cref{alg:prmstar} against \texttt{prmstar.py} after W3-C1/C2 (radius via \texttt{query\_pairs}, $k$-nearest via \texttt{query}; whether the $k$-nearest relation is made symmetric).}
+
+\paragraph{Data structures}
+A \texttt{scipy.spatial.cKDTree} on the roadmap vertices answers the radius and $k$-nearest queries.
+Edge collision checks first query a \texttt{shapely.STRtree} of the obstacle bounding boxes and then call the shared segment test only on the obstacles found.
+Connectivity is kept in a union-find structure with path compression and union by rank, so a sequence of $m$ operations costs $O(m \, \alpha(N))$, where $\alpha$ is the inverse Ackermann function.
+The union-find only answers ``are $s$ and $g$ connected?''; it never skips a collision check inside one component, because PRM* needs all edges of the radius graph for asymptotic optimality.
+The roadmap is searched with the same A* (\cref{alg:astar}) as in (a).
+\todoC{Add a citation for the union-find bound (e.g.\ Tarjan 1975 or a textbook) to refs.bib, or drop the bound.}
+
 \paragraph{Point 1: Formal definition and complexity class}
 \todoC{§3.2 point 1 (formal definition and complexity class): same problem as (a); PRM* is an anytime approximation (Plan §2.3 row 1).}
 \paragraph{Point 2: Correctness}
@@ -59,4 +292,3 @@
 \todoC{§3.2 point 5 (at least one design choice with parameter sensitivity): gamma multiplier; radius vs k-nearest (E4) (Plan §2.3 row 5).}
 \paragraph{Point 6: Optimality gap}
 \todoC{§3.2 point 6 (gap vs optimum or lower bound on small instances): cost / L* vs n (Plan §2.3 row 6).}
-

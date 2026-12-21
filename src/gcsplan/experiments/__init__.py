@@ -3,6 +3,6 @@
 See :mod:`gcsplan.experiments.runner` and ``experiments/run.py``.
 """
 
-from .runner import expand_config, load_config, run_id, run_one, run_specs
+from .runner import REQUIRED_ROW_FIELDS, config_hash, expand_config, load_config, run_id, run_one, run_specs
 
-__all__ = ["expand_config", "load_config", "run_id", "run_one", "run_specs"]
+__all__ = ["REQUIRED_ROW_FIELDS", "config_hash", "expand_config", "load_config", "run_id", "run_one", "run_specs"]

@@ -60,8 +60,8 @@ def test_stats_and_gamma_factor():
 def test_rng_required_and_modes():
     with pytest.raises(TypeError):
         prm_star(_one_square(), 10, 0)
-    with pytest.raises(NotImplementedError):
-        prm_star(_one_square(), 10, np.random.default_rng(0), mode="knn")
+    with pytest.raises(TypeError):
+        prm_star(_one_square(), None, np.random.default_rng(0))  # n_samples or budget_s needed
     with pytest.raises(ValueError):
         prm_star(_one_square(), 10, np.random.default_rng(0), mode="bogus")
 

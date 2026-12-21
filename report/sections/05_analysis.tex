@@ -3,23 +3,152 @@
 % Owner: owner per algorithm: A (a), B (b), C (c)
 % Plan refs: §9.1.3 (05_analysis row), §2.2 (T1--T4), §2.3, §4, §9.1.5
 % Target length: 4 pages
+% Status: HYBRID draft (W3-R2 for (a), W3-R3 for (b) and (c)).
+% Every proof was drafted by an agent; the owner checks every step
+% against the cited source and owns the final wording.
 % =====================================================================
 \section{Algorithm Analysis}
 \label{sec:analysis}
 
 \todoA{Hand-written tables/tab\_six\_points.tex (\textbackslash label\{tab:six-points\}) summarising the six §3.2 points for (a), (b), (c) (Plan §9.1.3).}
-\todoA{Topic-specific analysis T1--T4 (Plan §2.2).}
+\todoA{Topic-specific analysis (Plan §2.2): T1 and T4(a) are drafted in \cref{sec:analysis-visgraph}, T2 in \cref{sec:analysis-gcs}, T4(c) in \cref{sec:analysis-prm}; T3 and T4(b) are still missing.}
 
 % --- (a) owner A ---
 \subsection{(a) Visibility Graph and A*}
 \label{sec:analysis-visgraph}
-\todoA{Bend lemma (de Berg Lemma 15.1) with figures/fig\_bend\_lemma.pdf, sweep theorem with figures/fig\_sweep.pdf, A* optimality theorem (Plan §4.2, §4.3, §9.1.5 items 1--3).}
+\todoA{Sweep figure figures/fig\_sweep.pdf (Plan §9.1.3) still to draw.}
+
+This subsection covers T1: why the visibility graph contains a shortest path, and why the sweep builds it in $O(n^2 \log n)$ time.
+Throughout, $W$ is a convex polygon (a box in all our instances), and $\Xfree$ follows the slit rule of \cref{rem:slit-rule}.
+
+\input{figures/src/fig_bend_lemma.tex}
+
+\begin{lemma}[{Bend lemma, \cite[Lemma~15.1]{deberg2008computational}}]
+\label{lem:bend}
+Every shortest path $\tau$ from $s$ to $g$ in $\Xfree$ is a polygonal chain whose inner vertices are convex vertices of obstacles.
+Hence $\tau$ is a path in $G_{\mathrm{vis}}$ (\cref{def:visgraph}), and $\Lstar$ equals the shortest-path distance from $s$ to $g$ in $G_{\mathrm{vis}}$.
+\end{lemma}
+
+\begin{proof}
+All arguments replace a piece of $\tau$ by a chord that is strictly shorter and still lies in $\Xfree$, which contradicts the optimality of $\tau$ (\cref{fig:bend-lemma}).
+
+\emph{$\tau$ is polygonal.}
+The boundary of $\Xfree$ consists of segments, so if $\tau$ were not polygonal it would contain a point $p$ in the interior of $\Xfree$ such that no segment through $p$ is contained in $\tau$.
+Take a closed disk $D \subset \Xfree$ centred at $p$, and let $a$ and $b$ be the first and the last point of $\tau$ in $D$.
+The piece of $\tau$ from $a$ to $b$ is not the segment $\overline{ab}$, so $\overline{ab}$, which lies in the convex set $D$, is strictly shorter.
+
+\emph{Every bend is at a convex obstacle vertex.}
+Let $v$ be an inner vertex of $\tau$ at which the incoming and the outgoing segments are not collinear.
+Take a closed disk $D$ centred at $v$ that meets only the edges of obstacles and of $\partial W$ that contain $v$, and take points $a$ and $b$ on the incoming and outgoing segments inside $D$.
+Since $a$, $v$ and $b$ are not collinear, $\norm{b - a}_2 < \norm{v - a}_2 + \norm{b - v}_2$.
+It remains to show that $\overline{ab} \subset \Xfree$ in each of the following cases.
+\begin{enumerate}
+\item $v$ lies in the interior of $\Xfree$. Then $D \subset \Xfree$, and $D$ is convex.
+\item $v$ lies in the relative interior of an edge of an obstacle or of $\partial W$. Then $D \cap \Xfree$ is a closed half-disk, which is convex. (By the slit rule, $v$ cannot lie inside a slit, because such points are not in $\Xfree$.)
+\item $v$ is a vertex at which $\Xfree$ locally is a single circular sector with angle less than $\pi$, that is, a reflex vertex of an obstacle or a corner of the convex polygon $W$. Then $D \cap \Xfree$ is a convex sector.
+\end{enumerate}
+In all three cases $\overline{ab}$ lies in a convex subset of $\Xfree$, a contradiction.
+The only remaining possibility is that $v$ is an obstacle vertex with interior angle less than $\pi$, either alone or at a pinch point where several obstacles touch (two open obstacles cannot overlap, so each of their vertices at $v$ has an interior angle less than $\pi$).
+In both situations $v$ is a convex obstacle vertex.
+
+\emph{$\tau$ is a path in $G_{\mathrm{vis}}$.}
+Consecutive vertices of $\tau$ belong to $V$ and are joined by a segment of $\tau$, which lies in $\Xfree$, so they are adjacent in $G_{\mathrm{vis}}$ with weight equal to the segment length.
+Conversely, every path in $G_{\mathrm{vis}}$ is a free polyline, so the two distances coincide.
+\end{proof}
+\todoA{Check the proof against \cite[Sec.~15.1]{deberg2008computational} (lemma number, and whether de Berg proves existence of a shortest path). Our version adds case (3) for convexity, the box corners and the pinch points; confirm that pinch points under \cref{rem:slit-rule} are covered correctly.}
+
+\begin{remark}[Existence]
+\label{rem:sp-exists}
+If $s$ and $g$ lie in the same connected component of $\Xfree$, a shortest path exists: $\Xfree$ is compact, so by the Arzel\`a--Ascoli theorem a minimising sequence of paths of bounded length has a uniformly convergent subsequence, and length is lower semicontinuous under uniform convergence.
+\end{remark}
+\todoA{Verify \cref{rem:sp-exists} or replace it by a citation.}
+
+\begin{lemma}[{Sweep invariant (this work, after \cite[Sec.~15.2]{deberg2008computational})}]
+\label{lem:sweep-invariant}
+Assume that no two vertices of $V \setminus \{p\}$ lie on a common ray from $p$, and let $\theta_i$ be the angle of $w_i$ in \cref{alg:visible-vertices}, with $\theta_0 = 0$.
+When the loop reaches $w_i$, the tree $T$ contains exactly the obstacle edges, not incident to $p$, that a ray from $p$ with angle $\theta \in (\theta_{i-1}, \theta_i)$ properly intersects, ordered by their distance from $p$ along that ray.
+The set and the order do not depend on the choice of $\theta$ in that interval.
+\end{lemma}
+
+\begin{proof}
+An edge $e = \overline{ab}$ not incident to $p$ is properly intersected by the ray of angle $\theta$ if and only if $\theta$ lies strictly inside the angular interval that $e$ spans as seen from $p$.
+So the set of crossed edges can change only at the angles of edge endpoints, and these endpoints are exactly the vertices $w_1, \dots, w_k$.
+For $i = 1$ the claim holds by the initialisation of $T$ with the edges crossed by $\rho$, since no vertex lies at an angle in $(0, \theta_1)$.
+Assume it holds for $i$.
+When the ray passes $w_i$, an edge incident to $w_i$ stops being crossed if it lies on the clockwise side of $\overrightarrow{p w_i}$ (the side already swept) and starts being crossed if it lies on the counterclockwise side; these are exactly the deletions and insertions of the loop (deleting an edge that is not in $T$ does nothing).
+Edges not incident to $w_i$ keep their status, so the set is correct for $(\theta_i, \theta_{i+1})$.
+For the order: two edges in $T$ meet at most in a common endpoint, which is not on any ray of the open interval.
+Their distances along the ray are continuous functions of $\theta$ that never coincide on the interval, so their order is constant there, and the order in $T$ stays valid without re-sorting.
+\end{proof}
+\todoA{The general-position assumption excludes several vertices on one ray; de Berg handles them by the distance tie-break and the $w_{i-1}$ case of \textsc{Visible}. Decide whether to state the degenerate case or cite it.}
+
+\begin{theorem}[{Visibility-graph construction, \cite{lee1978proximity}, \cite[Sec.~15.2]{deberg2008computational}}]
+\label{thm:visgraph-time}
+\Cref{alg:visible-vertices} terminates and returns $G_{\mathrm{vis}}$.
+It runs in $O(n^2 \log n)$ time and $O(n^2)$ space.
+\end{theorem}
+
+\begin{proof}
+\emph{Correctness.}
+Fix $p$ and $w_i$, and assume the local test at $w_i$ passes and $w_{i-1} \notin \overline{p w_i}$.
+The open segment $\overline{p w_i}$ can enter an obstacle interior only by crossing an obstacle edge properly, because no other vertex lies on it and the local tests at its endpoints have passed.
+Such an edge is not incident to $p$ or $w_i$, so it is crossed by the rays just before $\theta_i$ and is in $T$ by \cref{lem:sweep-invariant}.
+If any edge of $T$ crosses $\overline{p w_i}$, the one closest to $p$ does, so testing the leftmost leaf suffices.
+The collinear case uses the visibility of $w_{i-1}$ and a search for an edge that crosses $\overline{w_{i-1} w_i}$~\cite[Sec.~15.2]{deberg2008computational}.
+
+\emph{Termination and time.}
+Every loop runs over a finite list.
+One call of \textsc{VisibleVertices} sorts $O(n)$ vertices in $O(n \log n)$ time, initialises $T$ by testing all $n$ edges against $\rho$ and inserting the crossed ones in $O(n \log n)$ time, and then processes $O(n)$ vertices.
+Each vertex has at most two incident edges, so each iteration does $O(1)$ tree operations and one query, each in $O(\log n)$ time.
+One call therefore costs $O(n \log n)$, and the $n + 2$ calls cost $O(n^2 \log n)$.
+
+\emph{Space.}
+The tree and the sorted list take $O(n)$ space and are reused between calls.
+The output has at most $\binom{n+2}{2} = O(n^2)$ edges.
+\end{proof}
+
+\begin{theorem}[{A* optimality, \cite{hart1968formal}}]
+\label{thm:astar}
+Let $G = (V, E, w)$ be a graph with non-negative weights, and let $h$ be consistent, that is, $h(g) = 0$ and $h(u) \leq w(u, v) + h(v)$ for every edge $(u, v)$.
+Then \cref{alg:astar}
+(i) assigns $d(u) = \mathrm{dist}(s, u)$ when it expands $u$, so it expands each vertex at most once;
+(ii) returns a shortest $s$--$g$ path when it pops $g$;
+(iii) returns \textsc{infeasible} only if $g$ is not reachable from $s$;
+(iv) runs in $O((|V| + |E|) \log |V|)$ time and $O(|V| + |E|)$ space.
+On a visibility graph or a PRM* roadmap, $h(v) = \norm{v - g}_2$ is consistent by the triangle inequality, since $w(u, v) = \norm{u - v}_2$.
+\end{theorem}
+
+\begin{proof}
+Define the reduced weights $w_h(u, v) = w(u, v) - h(u) + h(v)$, which are non-negative by consistency.
+For every path $P$ from $s$ to $v$, $w_h(P) = w(P) - h(s) + h(v)$, so for each fixed $v$ the shortest paths under $w$ and under $w_h$ are the same.
+The key $d(v) + h(v)$ of A* equals the tentative $w_h$-distance of $v$ plus the constant $h(s)$, so A* pops vertices in the same order as Dijkstra's algorithm on $w_h$.
+Dijkstra's algorithm with non-negative weights fixes the distance of a vertex when it pops it, which gives (i) and (ii).
+Every edge out of an expanded vertex is relaxed, so every vertex reachable from $s$ is pushed and eventually expanded before the heap is empty, which gives (iii).
+For (iv), each vertex is expanded once and relaxes each of its out-edges once, so there are at most $|E| + 1$ pushes and as many pops, each costing $O(\log |E|) = O(\log |V|)$ because $|E| \leq |V|^2$.
+\end{proof}
+\todoA{Add the theorem or section number in \cite{hart1968formal} for the consistency (``monotone'') result. Our code also re-expands a vertex whose $d$ improves after expansion; with a consistent $h$ this happens only through floating-point rounding.}
+
+\begin{corollary}[Infeasibility certificate, T4(a) (this work)]
+\label{cor:vg-infeasible}
+Running A* with $h(v) = \norm{v - g}_2$ on $G_{\mathrm{vis}}$ returns a path of length $\Lstar$ if the instance is feasible.
+If the open set becomes empty, the instance of \cref{def:esp} is infeasible.
+The whole method runs in $O(n^2 \log n)$ time.
+\end{corollary}
+
+\begin{proof}
+If the instance is feasible, a shortest path exists (\cref{rem:sp-exists}) and it is a path in $G_{\mathrm{vis}}$ (\cref{lem:bend}), so $g$ is reachable from $s$ and A* returns a path of length $\Lstar$ by \cref{thm:astar}.
+The contrapositive of \cref{thm:astar}(iii) gives the certificate.
+The time is $O(n^2 \log n)$ for the graph (\cref{thm:visgraph-time}) plus $O((n + n^2) \log n)$ for A*.
+\end{proof}
+\todoA{The certificate is exact in exact arithmetic; in the code it is relative to the tolerance $\varepsilon$ of the segment test. Say so in one sentence, or cite the EPS policy.}
+
 \paragraph{Point 1: Formal definition and complexity class}
-\todoA{§3.2 point 1 (formal definition and complexity class): ESP among polygons is in P (Lee 1978; Hershberger--Suri 1999) (Plan §2.3 row 1).}
+The problem is \cref{def:esp}, which is in P (\cref{thm:esp-in-p}); the method computes the exact optimum in polynomial time.
 \paragraph{Point 2: Correctness}
-\todoA{§3.2 point 2 (pseudocode, invariants, termination, guarantee type): sweep invariant (BST holds edges cut by the ray, ordered by distance); A* with consistent heuristic: exact, complete (Plan §2.3 row 2).}
+The sweep is correct by \cref{lem:sweep-invariant} and \cref{thm:visgraph-time}, and A* is exact and complete by \cref{thm:astar} and \cref{cor:vg-infeasible}.
+The guarantee is \emph{exact}: the output length is $\Lstar$, and an empty open set certifies infeasibility.
 \paragraph{Point 3: Time and space complexity}
-\todoA{§3.2 point 3 (time/space tied to the data structures): sort + balanced BST: O(n\^{}2 log n) time, O(n\^{}2) space; A* with binary heap: O((V+E) log V) (Plan §2.3 row 3).}
+The sort and the balanced search tree give $O(n^2 \log n)$ time and $O(n^2)$ space (\cref{thm:visgraph-time}); A* with a binary heap adds $O((|V| + |E|) \log |V|)$ (\cref{thm:astar}).
 \paragraph{Point 4: Empirical validation}
 \todoA{§3.2 point 4 (log--log runtime vs size, plus profiling): slope of naive vs sweep construction against n (E2, E3) (Plan §2.3 row 4).}
 \paragraph{Point 5: Design choices and ablation}
@@ -30,13 +159,85 @@
 % --- (b) owner B ---
 \subsection{(b) Decomposition and GCS}
 \label{sec:analysis-gcs}
-\todoB{Perspective-cone lemma, certified-gap proposition, exact-cover, under-cover and infeasibility propositions (this work) (Plan §4.4, §9.1.5 items 6--10).}
+\todoB{Still missing: exact-cover, under-cover and infeasibility propositions (this work) (T3, T4(b); Plan §4.4, §9.1.5 items 8--10). See the modelling check after \cref{rem:gcs-collision-free} before stating the exact-cover proposition.}
+
+This subsection covers T2: the MICP of \cref{sec:problem-gcs} is exact, its relaxation gives a lower bound, and every rounded path gives an upper bound, so each run comes with a certified optimality gap.
+
+\begin{lemma}[{Perspective cone, \cite[Sec.~3.2.6]{boyd2004convex}, \cite[Sec.~4.1]{marcucci2024shortest}}]
+\label{lem:perspective-cone}
+Let $X = \{x : A x \leq b\}$ be non-empty and bounded.
+Then $\{(z, y) : y \geq 0,\ A z \leq b y\} = \{(y x, y) : x \in X,\ y \geq 0\}$.
+In particular, $y = 0$ forces $z = 0$.
+\end{lemma}
+
+\begin{proof}
+For $y > 0$, $A z \leq b y$ holds if and only if $A (z / y) \leq b$, that is, $z = y x$ with $x = z / y \in X$.
+For $y = 0$, $A z \leq 0$ says that $z$ is in the recession cone of $X$, which is $\{0\}$ because $X$ is non-empty and bounded.
+\end{proof}
+\todoB{Check the section numbers in \cite{boyd2004convex} and \cite{marcucci2024shortest}. The constraint $y \geq 0$ is needed: for a singleton $X = \{s\}$ the inequalities alone allow $y < 0$.}
+
+\begin{proposition}[{Certified bounds, \cite{marcucci2024shortest}, \cite{marcucci2023motion}; proof and part (iv) (this work)}]
+\label{prop:certified-bounds}
+Let $\mathrm{OPT}$ be the optimal value of \cref{def:spp-gcs}, $\LB$ the optimal value of the relaxation (\cref{def:gcs-relaxation}), and $\UB$ the smallest restriction value over the rounded paths of \cref{alg:round-restrict} ($\UB = \infty$ if no rounded path reaches $t$).
+Then
+(i) the MICP \cref{eq:micp-cost}--\cref{eq:micp-binary} has optimal value $\mathrm{OPT}$;
+(ii) $\LB \leq \mathrm{OPT}$;
+(iii) $\mathrm{OPT} \leq \UB$;
+(iv) $\LB \geq \norm{g - s}_2$.
+\end{proposition}
+
+\begin{proof}
+(i) Let $(p, x)$ be feasible for \cref{def:spp-gcs}.
+Set $y_e = 1$, $z_e = x_u$ and $z'_e = x_v$ on the edges $e = (u, v)$ of $p$, and $y_e = 0$, $z_e = z'_e = 0$ on all other edges.
+Because $p$ starts at $s$, ends at $t$ and visits each vertex at most once, \cref{eq:micp-flow} holds; every inner vertex of $p$ has one incoming and one outgoing edge, both carrying $x_v$, so \cref{eq:micp-spatial} holds; and \cref{eq:micp-cone} holds by \cref{lem:perspective-cone}.
+The MICP cost equals the cost of $(p, x)$, so the MICP optimum is at most $\mathrm{OPT}$.
+Conversely, in a feasible MICP point the edges with $y_e = 1$ form an $s$--$t$ path plus possibly vertex-disjoint cycles, by \cref{eq:micp-flow}.
+By \cref{lem:perspective-cone} and \cref{eq:micp-spatial}, every vertex $v$ of the path has a well-defined point $x_v \in X_v$ with $z_e = x_u$ and $z'_e = x_v$ on its edges.
+The path part is feasible for \cref{def:spp-gcs}, and its cost is at most the MICP cost because the cycles cost at least zero.
+
+(ii) The relaxation has the same objective and a larger feasible set, so $\LB$ is at most the MICP optimum, which is $\mathrm{OPT}$ by (i).
+
+(iii) A rounded path $p = (v_0, \dots, v_K)$ with a feasible restriction solution $x$ gives a feasible point of \cref{def:spp-gcs} with $x_{v_k} = x_k \in X_{v_k}$ and the same cost (\cref{rem:gcs-collision-free}).
+So each restriction value is at least $\mathrm{OPT}$, and so is their minimum.
+
+(iv) Take any feasible point of the relaxation.
+Each edge enters exactly one vertex and leaves exactly one vertex, so
+$\sum_{e \in E} (z'_e - z_e) = \sum_{v \in V} \bigl( \sum_{e \in E^{\mathrm{in}}_v} z'_e - \sum_{e \in E^{\mathrm{out}}_v} z_e \bigr)$.
+The terms of the vertices $v \neq s, t$ vanish by \cref{eq:micp-spatial}.
+At $s$, the incoming flow is $0$, so $y_e = 0$ and $z'_e = 0$ on $E^{\mathrm{in}}_s$ by \cref{lem:perspective-cone}; on $E^{\mathrm{out}}_s$, \cref{lem:perspective-cone} with $X_s = \{s\}$ gives $z_e = y_e s$, and these flows sum to $1$.
+So the term of $s$ is $-s$, and by the same argument the term of $t$ is $g$.
+By the triangle inequality, the relaxed cost is $\sum_{e} \norm{z'_e - z_e}_2 \geq \norm{\sum_{e} (z'_e - z_e)}_2 = \norm{g - s}_2$.
+\end{proof}
+\todoB{Check (i) against \cite[Sec.~5]{marcucci2024shortest}: does the paper argue exactness the same way, in particular for cycles in graphs that are not acyclic? Part (iv) is our own; check whether the paper states it.}
+
+\begin{definition}[Relaxation gap and optimality gap]
+\label{def:gaps}
+For $s \neq g$, the relaxation gap is $\drelax = (\UB - \LB) / \LB$ and the optimality gap is $\dopt = (\UB - \mathrm{OPT}) / \mathrm{OPT}$.
+\end{definition}
+
+\begin{corollary}[Certified gap (this work)]
+\label{cor:certified-gap}
+If $s \neq g$, then $0 \leq \dopt \leq \drelax$.
+In particular, $\drelax = 0$ certifies that the rounded path is optimal for \cref{def:spp-gcs}.
+\Cref{alg:round-restrict} terminates after at most $M$ random walks of at most $|V|$ steps each and at most $N$ restriction SOCPs.
+\end{corollary}
+
+\begin{proof}
+By \cref{prop:certified-bounds}, $0 < \norm{g - s}_2 \leq \LB \leq \mathrm{OPT} \leq \UB$.
+The function $x \mapsto (\UB - x) / x = \UB / x - 1$ is non-increasing for $x > 0$, and $\mathrm{OPT} \geq \LB$, so $\dopt \leq \drelax$; $\dopt \geq 0$ because $\UB \geq \mathrm{OPT}$.
+If $\UB = \infty$ both gaps are infinite and the claim is trivial.
+The bounds on the work follow from the loop limits of \cref{alg:round-restrict}, since a walk never revisits a vertex.
+\end{proof}
+
 \paragraph{Point 1: Formal definition and complexity class}
-\todoB{§3.2 point 1 (formal definition and complexity class): SPP in GCS is NP-hard (marcucci2024shortest Thm 1); contrast 3D ESP NP-hard, motion planning PSPACE-hard (Plan §2.3 row 1).}
+The problem is \cref{def:spp-gcs}, which is NP-hard (\cref{thm:gcs-np-hard}), although the geometric problem it encodes is in P (\cref{thm:esp-in-p}).
 \paragraph{Point 2: Correctness}
-\todoB{§3.2 point 2 (pseudocode, invariants, termination, guarantee type): relaxation $\le$ OPT $\le$ rounded; rounding terminates (bounded trials); no a-priori guarantee but a certified a-posteriori gap; complete relative to the cover (Plan §2.3 row 2).}
+\Cref{prop:certified-bounds} and \cref{cor:certified-gap} give $\LB \leq \mathrm{OPT} \leq \UB$ and $\dopt \leq \drelax$.
+The guarantee is \emph{not} a priori: it is a certified a-posteriori gap, and the rounding terminates after a bounded number of trials.
+\todoB{Completeness relative to the cover (Plan §2.3 row 2) belongs with the T4(b) proposition.}
 \paragraph{Point 3: Time and space complexity}
-\todoB{§3.2 point 3 (time/space tied to the data structures): MICP size O($|$E$|$) binaries, O(d$|$E$|$) continuous vars; relaxation = one SOCP; CDT O(n log n) (Plan §2.3 row 3).}
+The MICP has $|E|$ binary variables and $2 d |E|$ continuous variables, and the relaxation is a single SOCP that interior-point methods solve in polynomial time~\cite{boyd2004convex}.
+\todoB{Constraint count per edge (rows of $A_u$ and $A_v$), cost of the CDT ($O(n \log n)$, add a citation) and of the Hertel--Mehlhorn merge.}
 \paragraph{Point 4: Empirical validation}
 \todoB{§3.2 point 4 (log--log runtime vs size, plus profiling): solve time vs \#regions; profile split model build vs solver (E2, E3) (Plan §2.3 row 4).}
 \paragraph{Point 5: Design choices and ablation}
@@ -47,17 +248,71 @@
 % --- (c) owner C ---
 \subsection{(c) PRM*}
 \label{sec:analysis-prm}
-\todoC{PRM* theorem: $r(n)=\gamma(\log n/n)^{1/2}$, $\gamma>\gamma^\ast$ (Plan §4.5, §9.1.5 item 11).}
+
+PRM* solves the same problem as (a), but only approximately: its guarantees are asymptotic and probabilistic.
+Let $d = 2$, let $\mu$ be the Lebesgue measure, let $\zeta_d$ be the volume of the unit ball ($\zeta_2 = \pi$), and let $N = n + 2$ be the number of roadmap vertices.
+
+\begin{theorem}[{PRM* guarantees, \cite[Thm~22, Thm~34]{karaman2011sampling}}]
+\label{thm:prmstar}
+(i) If the instance is robustly feasible, that is, it has a feasible path with positive clearance, then the probability that the PRM* roadmap contains an $s$--$g$ path tends to $1$ as $n \to \infty$ (probabilistic completeness).
+(ii) If the instance has a robustly optimal solution with cost $c^\ast$ and the radius is $r(N) = \gamma (\log N / N)^{1/d}$ with
+\begin{equation}
+\label{eq:gamma-star}
+\gamma > \gamma^\ast = 2 \left(1 + \tfrac{1}{d}\right)^{1/d} \left(\frac{\mu(\Xfree)}{\zeta_d}\right)^{1/d},
+\end{equation}
+then $\Lprm \to c^\ast$ almost surely as $n \to \infty$ (asymptotic optimality).
+The same holds for the $k$-nearest variant with $k(N) = k_{\mathrm{PRM}} \log N$ and $k_{\mathrm{PRM}} > e (1 + 1/d)$.
+\end{theorem}
+\todoC{Verify the theorem numbers (Plan maps completeness to Thm~22 and optimality to Thm~34; check which theorem covers PRM* and which covers $k$-nearest PRM*), the exact definitions of ``robustly feasible'' and ``robustly optimal'' (strong and weak clearance), and whether the guarantee is stated as $\limsup$ or $\lim$ almost surely.}
+
+\begin{remark}[Touching paths and pinch points (this work)]
+\label{rem:prm-pinch}
+By \cref{lem:bend}, our optimal path touches obstacles, so it has zero clearance.
+A robustly optimal solution in the sense of \cref{thm:prmstar} still exists when the optimal path can be pushed slightly off each of its bend vertices into free space, which is the case unless it passes through a pinch point (\cref{rem:slit-rule}).
+If every $s$--$g$ path passes through a pinch point, then a roadmap edge would have to pass through that single point, which happens with probability zero; PRM* then finds no path with probability one, although the instance is feasible.
+\end{remark}
+\todoC{Check \cref{rem:prm-pinch} against the clearance definitions in \cite{karaman2011sampling}; confirm that our generators never create maps whose only route goes through a pinch point (docs/review\_queue.md, ``Pinch points''), or report such maps separately.}
+
+\begin{proposition}[{Cost of PRM* (this work, following \cite{karaman2011sampling})}]
+\label{prop:prm-cost}
+Let $c_{\mathrm{col}}$ be the cost of one segment test.
+For uniform samples, the expected number of neighbours of a vertex is $O(\log N)$ in both variants.
+Building the roadmap therefore takes $O(N \log N)$ expected near-neighbour work and collision checks, that is, $O(N \log N \cdot c_{\mathrm{col}})$ expected time, and the roadmap has $O(N \log N)$ expected edges.
+The union-find costs $O(N \log N \cdot \alpha(N))$, and the A* query costs $O(N \log^2 N)$ expected time by \cref{thm:astar}.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+In the radius variant, a vertex has in expectation at most $N \cdot \pi r(N)^2 / \mu(\Xfree) = \pi \gamma^2 \log N / \mu(\Xfree) = O(\log N)$ neighbours, since the samples are uniform in $\Xfree$.
+In the $k$-nearest variant it has $k(N) = O(\log N)$ neighbours by construction.
+The kd-tree is built in $O(N \log N)$ time, and for uniformly distributed points a query costs $O(\log N)$ plus the output size in expectation.
+Summing over the $N$ vertices gives the bounds on queries, collision checks and edges; the bound for A* follows from $|E| = O(N \log N)$.
+\end{proof}
+\todoC{Cite the section of \cite{karaman2011sampling} that states the $O(n \log n)$ complexity of PRM*, and a source for the expected kd-tree query time. Plan §2.3 says $O(n \log n)$ in total; the A* query on the roadmap adds a $\log$ factor. Decide how to report it.}
+
+\begin{proposition}[No infeasibility certificate, T4(c) (this work)]
+\label{prop:prm-no-certificate}
+For every number of samples $n$ and every $\eta > 0$ there is a feasible instance on which PRM* reports ``no path in roadmap'' with probability at least $1 - \eta$.
+Hence a run of PRM* that finds no path does not certify that the instance is infeasible.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+Take an infeasible instance in which a wall from the bottom to the top of $W$ separates $s$ from $g$, and open a gap of width $w$ in the wall.
+The new instance is feasible.
+PRM* can only connect $s$ to $g$ if a sample falls inside the gap or a roadmap edge passes through the gap.
+For fixed $n$, both events have a probability that tends to $0$ as $w \to 0$: the gap has area tending to $0$, and the set of pairs of points whose segment crosses a segment of length $w$ shrinks to a set of measure zero.
+Choose $w$ so small that the probability of either event is at most $\eta$.
+\end{proof}
+
 \paragraph{Point 1: Formal definition and complexity class}
-\todoC{§3.2 point 1 (formal definition and complexity class): same problem as (a); PRM* is an anytime approximation (Plan §2.3 row 1).}
+PRM* solves \cref{def:esp}, which is in P (\cref{thm:esp-in-p}); PRM* is an anytime approximation method.
 \paragraph{Point 2: Correctness}
-\todoC{§3.2 point 2 (pseudocode, invariants, termination, guarantee type): probabilistically complete (karaman2011sampling Thm 22), asymptotically optimal (Thm 34) (Plan §2.3 row 2).}
+The guarantee is \emph{probabilistic and asymptotic}: probabilistic completeness and asymptotic optimality (\cref{thm:prmstar}), under the clearance assumptions discussed in \cref{rem:prm-pinch}.
+PRM* cannot certify infeasibility (\cref{prop:prm-no-certificate}).
 \paragraph{Point 3: Time and space complexity}
-\todoC{§3.2 point 3 (time/space tied to the data structures): kd-tree O(log n) per query, O(n log n) total; union-find for connectivity (Plan §2.3 row 3).}
+With a kd-tree, roadmap construction costs $O(N \log N)$ expected queries and collision checks, and union-find answers connectivity in near-constant amortised time (\cref{prop:prm-cost}).
 \paragraph{Point 4: Empirical validation}
 \todoC{§3.2 point 4 (log--log runtime vs size, plus profiling): time vs \#samples; profile share spent in collision checks (E2, E3) (Plan §2.3 row 4).}
 \paragraph{Point 5: Design choices and ablation}
 \todoC{§3.2 point 5 (at least one design choice with parameter sensitivity): gamma multiplier; radius vs k-nearest (E4) (Plan §2.3 row 5).}
 \paragraph{Point 6: Optimality gap}
 \todoC{§3.2 point 6 (gap vs optimum or lower bound on small instances): cost / L* vs n (Plan §2.3 row 6).}
-

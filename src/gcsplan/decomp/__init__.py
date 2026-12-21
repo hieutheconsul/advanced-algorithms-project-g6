@@ -15,6 +15,7 @@ from typing import Any, Callable
 
 from .adjacency import adjacency_by_geometry, adjacency_by_vertex_ids
 from .cdt import CDTResult, cdt, cdt_decomposition
+from .hertel_mehlhorn import hertel_mehlhorn
 from .locate import Locator, locate
 from .pslg import instance_to_pslg
 from .region import AdjEdge, ConvexRegion, Decomposition, RegionIntersection
@@ -53,6 +54,7 @@ def decompose(inst: Any, kind: str = "cdt", **kw: Any) -> Decomposition:
 
 
 register("cdt", cdt_decomposition)
+register("hm", hertel_mehlhorn)
 
 __all__ = [
     "AdjEdge",
@@ -67,6 +69,7 @@ __all__ = [
     "cdt",
     "cdt_decomposition",
     "decompose",
+    "hertel_mehlhorn",
     "instance_to_pslg",
     "locate",
     "register",

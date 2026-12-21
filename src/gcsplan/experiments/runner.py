@@ -4,6 +4,7 @@ Config format (YAML)::
 
     timeout_s: 60                 # per-run wall-clock limit (default 60)
     out: results/smoke.jsonl      # optional; rows are also appended here
+    tracemalloc: true             # measure tracemalloc peak in the child (default true)
     method_seeds: [0]             # default seeds for randomised methods
     plugins: [my_pkg.my_methods]  # optional modules that register extra methods
     instances:
@@ -20,6 +21,21 @@ methods get one run per seed (``methods[i].seeds`` overrides ``method_seeds``).
 Each run executes in a fresh ``python -m gcsplan.experiments.child`` process
 with ``OMP/MKL/OPENBLAS_NUM_THREADS=1`` and a timeout. Every run produces
 exactly one row (status ``ok``/``error``/``timeout``); rows are never dropped.
+
+Row fields for reproducibility (plan §2.4, W3-C4), present on *every* row,
+including crashed and timed-out runs:
+
+* ``env``: :func:`gcsplan.envinfo.collect` (OS, CPU, Python, library and
+  solver versions, git, thread variables), captured once per runner
+  invocation in the parent. The CLI also writes it to ``env.json`` next to the
+  ``out`` file (``results/env.json`` when there is no ``out``; ``--env-out``
+  overrides).
+* ``git``: ``{"commit", "dirty"}`` (copy of ``env["git"]``).
+* ``config_hash``: hash of the config (without ``out``); for
+  :func:`run_specs` called directly, a hash of the run ids.
+* ``peak_rss_bytes`` (child ``ru_maxrss`` in bytes) and
+  ``tracemalloc_peak_bytes`` (around the method call); ``None`` when the
+  child died before reporting them.
 """
 
 from __future__ import annotations
@@ -33,11 +49,18 @@ from typing import Any, Callable, Iterable, Iterator
 
 import yaml
 
-from gcsplan.envinfo import THREAD_ENV_VARS
+from gcsplan.envinfo import THREAD_ENV_VARS, collect
 
-from .common import build_instance, dumps, import_plugins, stable_hash
+from .common import build_instance, dumps, import_plugins, stable_hash, to_jsonable
 
 DEFAULT_TIMEOUT_S = 60.0
+
+#: Fields every row carries (schema test, W3-C4).
+REQUIRED_ROW_FIELDS: tuple[str, ...] = (
+    "run_id", "family", "size", "instance_seed", "instance_name", "instance", "instance_hash",
+    "method", "params", "seed", "status", "metrics", "error", "wall_time_s", "timeout_s",
+    "env", "git", "config_hash", "peak_rss_bytes", "tracemalloc_peak_bytes",
+)
 _SRC_DIR = str(Path(__file__).resolve().parents[2])  # .../src
 
 
@@ -69,6 +92,11 @@ def _instance_specs(entries: Iterable[dict]) -> Iterator[dict]:
             if e.get("params"):
                 spec["params"] = dict(e["params"])
             yield spec
+
+
+def config_hash(cfg: dict) -> str:
+    """Stable 16-hex hash of a config, ignoring the output location ``out``."""
+    return stable_hash({k: v for k, v in cfg.items() if k != "out"})
 
 
 def run_id(spec: dict) -> str:
@@ -119,7 +147,12 @@ def child_env(extra_pythonpath: Iterable[str] = ()) -> dict[str, str]:
     return env
 
 
-def _base_row(spec: dict) -> dict:
+def _git_of(env_info: dict | None) -> dict:
+    git = (env_info or {}).get("git") or {}
+    return {"commit": git.get("commit"), "dirty": git.get("dirty")}
+
+
+def _base_row(spec: dict, env_info: dict | None = None, cfg_hash: str | None = None) -> dict:
     inst = spec["instance"]
     return {
         "run_id": spec["run_id"],
@@ -135,6 +168,11 @@ def _base_row(spec: dict) -> dict:
         "status": None,
         "metrics": {},
         "error": None,
+        "env": env_info,
+        "git": _git_of(env_info),
+        "config_hash": cfg_hash,
+        "peak_rss_bytes": None,
+        "tracemalloc_peak_bytes": None,
     }
 
 
@@ -157,12 +195,19 @@ def run_one(
     timeout_s: float = DEFAULT_TIMEOUT_S,
     plugins: list[str] | None = None,
     env: dict[str, str] | None = None,
+    env_info: dict | None = None,
+    cfg_hash: str | None = None,
+    tracemalloc: bool = True,
 ) -> dict:
-    """Execute one spec in a fresh subprocess and return its row (never raises)."""
+    """Execute one spec in a fresh subprocess and return its row (never raises).
+
+    ``env`` is the child's process environment; ``env_info`` the
+    :func:`gcsplan.envinfo.collect` snapshot copied into the row.
+    """
     import json
 
-    row = _base_row(spec)
-    payload = dumps({"spec": spec, "plugins": list(plugins or [])})
+    row = _base_row(spec, env_info, cfg_hash)
+    payload = dumps({"spec": spec, "plugins": list(plugins or []), "tracemalloc": bool(tracemalloc)})
     cmd = [sys.executable, "-m", "gcsplan.experiments.child"]
     t0 = time.perf_counter()
     try:
@@ -209,12 +254,24 @@ def run_specs(
     plugins: list[str] | None = None,
     sink: Callable[[dict], None] | None = None,
     env: dict[str, str] | None = None,
+    env_info: dict | None = None,
+    cfg_hash: str | None = None,
+    tracemalloc: bool = True,
 ) -> list[dict]:
-    """Run all specs sequentially (one subprocess each); call ``sink(row)`` after each."""
+    """Run all specs sequentially (one subprocess each); call ``sink(row)`` after each.
+
+    ``env_info`` defaults to one :func:`gcsplan.envinfo.collect` call for the
+    whole batch; ``cfg_hash`` to a hash of the run ids.
+    """
     env = env if env is not None else child_env()
+    if env_info is None:
+        env_info = collect()
+    if cfg_hash is None:
+        cfg_hash = stable_hash([s["run_id"] for s in specs])
     rows = []
     for spec in specs:
-        row = run_one(spec, timeout_s=timeout_s, plugins=plugins, env=env)
+        row = run_one(spec, timeout_s=timeout_s, plugins=plugins, env=env, env_info=env_info,
+                      cfg_hash=cfg_hash, tracemalloc=tracemalloc)
         rows.append(row)
         if sink is not None:
             sink(row)
@@ -228,6 +285,7 @@ def run_specs(
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
+    import json
 
     ap = argparse.ArgumentParser(description="Run an experiment config; one JSON line per run on stdout.")
     ap.add_argument("config", help="YAML config file")
@@ -235,6 +293,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", help="also append JSONL rows to this file (overrides config 'out')")
     ap.add_argument("--timeout", type=float, help="per-run timeout in seconds (overrides config 'timeout_s')")
     ap.add_argument("--fail-on-error", action="store_true", help="exit 1 if any run is not 'ok'")
+    ap.add_argument("--env-out", help="where to write env.json (default: next to --out/'out', else results/env.json)")
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
@@ -249,6 +308,13 @@ def main(argv: list[str] | None = None) -> int:
     if out_path:
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
         out_fh = open(out_path, "a", encoding="utf-8")
+
+    env_info = collect()  # once per invocation, shared by all rows
+    env_path = Path(args.env_out) if args.env_out else (
+        Path(out_path).parent / "env.json" if out_path else Path("results") / "env.json")
+    env_path.parent.mkdir(parents=True, exist_ok=True)
+    env_path.write_text(json.dumps(to_jsonable(env_info), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    cfg_hash = config_hash(cfg)
 
     n_bad = 0
 
@@ -265,7 +331,8 @@ def main(argv: list[str] | None = None) -> int:
               f"{row.get('wall_time_s', 0):.2f}s", file=sys.stderr, flush=True)
 
     try:
-        run_specs(specs, timeout_s=timeout_s, plugins=cfg.get("plugins"), sink=sink)
+        run_specs(specs, timeout_s=timeout_s, plugins=cfg.get("plugins"), sink=sink, env_info=env_info,
+                  cfg_hash=cfg_hash, tracemalloc=bool(cfg.get("tracemalloc", True)))
     finally:
         if out_fh is not None:
             out_fh.close()

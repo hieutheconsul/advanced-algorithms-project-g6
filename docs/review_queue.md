@@ -38,3 +38,26 @@ B must verify:
 - [ ] **Pinch points** (two obstacles touching at one point) stay passable. Generators must merge walls that meet only at corners (maze does, via shapely union).
 - [ ] `enclosed_goal` trap is built from 4 touching rectangles (schema forbids holes); it is infeasible only under the slit rule. Alternative: allow polygons with holes.
 - [ ] Start/goal on maze/trap maps lie exactly on a CDT diagonal; `locate()` picks the smallest region index. W3-B2 must choose: attach to one region or to all containing regions.
+
+## Week 3 — decisions and claims
+GCS model (B) — **important**
+- [ ] Code uses an extra constraint `edge_intersection=True`: on region→region edges `A_u z'_e <= b_u y_e`, so the point where the path enters v lies in X_u ∩ X_v and every segment stays inside one region. Without it the MICP can go *below* L* (segments cut obstacle corners; observed 90.08 vs 90.23). Plan §4.4 must be updated, and report §3 (Def. 2 / MICP, `rem:gcs-collision-free`) must describe this path-safe model, so that "exact cover ⇒ GCS = L*" (§9.1.5 item 8) holds.
+- [ ] CDT `random_convex` size 33 seed 19: relaxation weak (LB 85.0 vs L* 93.8); greedy/flow rounding gives 100.56; SCIP MICP gives L*. Marked xfail; target for W4-B3 randomised rounding.
+- [ ] Refined CDT (max_area=5, ~2.4k regions): Clarabel returns `optimal_inaccurate` at default tolerances. Decide solver settings (or MOSEK) before E2.
+- [ ] Restriction parameterises facet points as p + λ(q−p) (conditioning) and uses Clarabel tol 1e-10.
+- [ ] HM region ratio vs CDT is 0.518 on average (plan target "≤ 4× fewer" is vague; fine).
+
+PRM* / runner (C)
+- [ ] `tracemalloc` is on by default in the runner and inflates timings of pure-Python code: use `tracemalloc: false` for timing experiments (E1/E2) and a separate memory pass.
+- [ ] Budget mode: offline time includes all doubling rounds; `collision_checks` counts the final roadmap only.
+- [ ] Pinch points break PRM* guarantees (probability-zero passage): exclude from generators or report separately.
+- [ ] PRM* query complexity: roadmap O(N log N) expected, A* adds a log factor; plan §2.3 says O(n log n).
+
+Report (W3-R1..R3) — owners verify every `\todoA/B/C`
+- [ ] A: de Berg lemma/section numbers, ccw mirroring of VisibleVertices vs sweep.py, degenerate rays, Hart et al. 1968 theorem number, slit-rule remark
+- [ ] B: MICP vs Marcucci 2024 §5, perspective-cone sources, LB >= ||g−s|| (own claim?), Hertel–Mehlhorn 1985 bib and 4·OPT bound, box decomposition alg missing
+- [ ] C: Karaman–Frazzoli theorem numbers (22/34), robust feasibility definitions, kd-tree / union-find citations
+- [ ] Label prefixes `def: rem: prop: cor:` not in plan §9.1.2 list — accept
+- [ ] Still missing: T3, T4(b) propositions, fig_sweep
+- [ ] (A) Sweep complexity: O(n^2 log n) on generic input; degenerate pairs (mazes, touching obstacles) fall back to the O(h) kernel; each polygon edge pays one O(h) slit check (O(n·h)). State this in T1. Crossover vs naive at n≈64; 2.4x faster at n=512 (profile: SortedList 37%, Python loop 30%).
+- [ ] (A) Open proof gap in the sweep's "restricted check" (nearly-parallel edge within ~4eps); no mismatch on >300 maps.
