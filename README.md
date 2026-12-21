@@ -1,6 +1,6 @@
 # gcsplan: Geometry-guided planning and Graphs of Convex Sets
 
-<!-- CI badge: added in W1-C3 once .github/workflows/ci.yml exists -->
+[![CI](https://github.com/<OWNER>/<REPO>/actions/workflows/ci.yml/badge.svg)](https://github.com/<OWNER>/<REPO>/actions/workflows/ci.yml)
 
 Team project for the Master's course *Advanced Algorithms* (Topic 3). We compare three ways to find a
 shortest collision-free path for a point robot among polygonal obstacles in 2D: (a) an exact

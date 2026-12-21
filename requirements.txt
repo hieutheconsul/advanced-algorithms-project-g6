@@ -1,0 +1,35 @@
+# Core dependencies for gcsplan (all OSes, including native Windows). Python 3.12 only.
+# Pinned to the versions installed in a clean Python 3.12 venv on 2026-12-21 (top-level packages only;
+# transitive dependencies are resolved by pip/uv). Plan §6. Install: pip install -r requirements.txt
+# Optional Drake/OMPL/... cross-check tools live in requirements-extra.txt (Linux/macOS/WSL2 only).
+
+# Numerics and geometry
+numpy==2.5.5
+scipy==1.18.1
+shapely==2.2.0
+networkx==3.7
+triangle==20250106
+sortedcontainers==2.4.0
+
+# Optimisation (SOCP relaxation via Clarabel, MISOCP via SCIP)
+cvxpy==1.10.0
+clarabel==0.11.1
+pyscipopt==6.3.0
+
+# Data, plots and statistics
+pandas==3.1.2
+matplotlib==3.11.2
+seaborn==0.13.2
+statsmodels==0.15.0
+pyyaml==6.0.5
+
+# Testing
+pytest==9.2.0
+pytest-cov==7.1.0
+hypothesis==6.177.1
+
+# Profiling and environment recording
+line_profiler==5.1.0
+snakeviz==2.2.2
+psutil==7.2.2
+py-cpuinfo==9.0.0
