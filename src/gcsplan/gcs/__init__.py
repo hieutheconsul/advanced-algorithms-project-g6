@@ -10,12 +10,24 @@ from .restriction import (
     greedy_path,
     solve_restriction,
 )
+from .micp import MICPResult, solve_micp
+from .rounding import RoundingResult, random_path, randomized_rounding
 from .solve import solve_gcs
+from .solvers import SolveInfo, clarabel_opts, pick_micp_solver, scip_route
 
 __all__ = [
     "GCSGraph",
     "GCSProgram",
     "GCSResult",
+    "MICPResult",
+    "RoundingResult",
+    "SolveInfo",
+    "clarabel_opts",
+    "pick_micp_solver",
+    "random_path",
+    "randomized_rounding",
+    "scip_route",
+    "solve_micp",
     "RestrictionResult",
     "best_restriction",
     "build_gcs_graph",

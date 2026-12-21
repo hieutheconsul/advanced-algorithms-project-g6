@@ -1,7 +1,7 @@
 """End-to-end GCS pipeline with offline/online timing split (W3-B5).
 
 ``solve_gcs(instance, kind="cdt")`` runs decomposition -> graph -> relaxation
--> greedy rounding -> restriction and returns one flat ``dict`` suitable for a
+-> rounding (default ``"mixed"``, W4-B3) -> restriction and returns one flat ``dict`` suitable for a
 runner JSONL row. Offline part: ``decomp_time_s`` + ``graph_build_time_s``;
 online part: ``model_build_time_s`` (cvxpy expression tree) +
 ``compile_time_s`` (cvxpy canonicalisation, ``problem.compilation_time``) + ``solve_time_s``
@@ -14,10 +14,16 @@ import math
 import time
 from typing import Any
 
+import numpy as np
+
 from ..decomp import decompose
 from .graph import build_gcs_graph
 from .relaxation import solve_relaxation
-from .restriction import best_restriction, greedy_path, solve_restriction
+from .restriction import best_restriction, candidate_paths, greedy_path, solve_restriction
+from .rounding import GAP_TOL, MAX_TRIALS, randomized_rounding
+
+ROUNDINGS = ("mixed", "random", "flow", "greedy")
+DEFAULT_SEED = 0
 
 
 def solve_gcs(
@@ -27,8 +33,12 @@ def solve_gcs(
     decomp_kw: dict[str, Any] | None = None,
     relax_kw: dict[str, Any] | None = None,
     restriction_kw: dict[str, Any] | None = None,
-    rounding: str = "flow",
+    rounding: str = "mixed",
     max_paths: int = 10,
+    max_trials: int = MAX_TRIALS,
+    rng: np.random.Generator | None = None,
+    seed: int | None = None,
+    early_stop_tol: float = GAP_TOL,
 ) -> dict[str, Any]:
     """Solve ``instance`` with GCS over the ``kind`` decomposition.
 
@@ -39,11 +49,26 @@ def solve_gcs(
     ``model_build_time_s`` (building the cvxpy expressions), ``compile_time_s``,
     ``solve_time_s``, ``restriction_time_s``, ``kind``, ``constraints_on``.
 
-    ``rounding="greedy"``: one restriction on the greedy max-y path (the W3
-    card). ``rounding="flow"`` (default): best restriction over the greedy path
-    plus up to ``max_paths`` flow-decomposition paths (see
-    :func:`~gcsplan.gcs.restriction.best_restriction`).
+    Rounding (W4-B3 decision):
+
+    * ``"mixed"`` (default): the deterministic W3 candidates (greedy max-y path
+      + up to ``max_paths`` flow-decomposition paths) first, then up to
+      ``max_paths`` new randomised-DFS paths within ``max_trials`` walks
+      (:func:`~gcsplan.gcs.rounding.randomized_rounding`), with the early stop
+      ``(UB - LB)/LB < early_stop_tol``. Never worse than ``"flow"``;
+    * ``"random"``: randomised rounding only (Marcucci et al. 2023, Sec. 4;
+      use this for the paper reproduction);
+    * ``"flow"``: greedy + flow-decomposition paths (the W3 default);
+    * ``"greedy"``: one restriction on the greedy max-y path (W3 card).
+
+    Randomness: ``rng`` (a ``numpy.random.Generator``) if given, else
+    ``default_rng(seed)`` with ``seed`` defaulting to ``0``; the global
+    ``np.random`` is never used. Extra keys: ``certified_optimal`` (gap below
+    the tolerance), ``n_trials``, ``rounding_seed`` (``None`` when an ``rng`` was
+    passed).
     """
+    if rounding not in ROUNDINGS:
+        raise ValueError(f"unknown rounding {rounding!r}; use one of {ROUNDINGS}")
     t0 = time.perf_counter()
     dec = decompose(instance, kind=kind, **(decomp_kw or {}))
     decomp_t = time.perf_counter() - t0
@@ -70,6 +95,9 @@ def solve_gcs(
         "constraints_on": rel.constraints_on,
         "rounding": rounding,
         "n_candidates": 0,
+        "n_trials": 0,
+        "certified_optimal": False,
+        "rounding_seed": None,
     }
     if not rel.feasible:
         return out
@@ -81,7 +109,14 @@ def solve_gcs(
     elif rounding == "flow":
         res, n_cand = best_restriction(g, rel.y, max_paths=max_paths, **(restriction_kw or {}))
     else:
-        raise ValueError(f"unknown rounding {rounding!r}; use 'greedy' or 'flow'")
+        if rng is None:
+            out["rounding_seed"] = DEFAULT_SEED if seed is None else int(seed)
+            rng = np.random.default_rng(out["rounding_seed"])
+        extra = candidate_paths(g, rel.y, max_paths=max_paths) if rounding == "mixed" else None
+        rr = randomized_rounding(g, rel.y, rel.LB, rng, n_paths=max_paths, max_trials=max_trials,
+                                 tol=early_stop_tol, extra_candidates=extra, **(restriction_kw or {}))
+        res, n_cand = rr.best, rr.n_candidates
+        out["n_trials"] = rr.n_trials
     out["restriction_time_s"] = time.perf_counter() - t1
     out["n_candidates"] = n_cand
     if res is None or res.waypoints is None:  # cannot happen when the relaxation is feasible
@@ -93,5 +128,5 @@ def solve_gcs(
         gap = (ub - lb) / lb
     else:
         gap = 0.0 if ub <= 1e-12 else math.inf
-    out.update(UB=ub, path=res.waypoints, gap=gap, feasible=True)
+    out.update(UB=ub, path=res.waypoints, gap=gap, feasible=True, certified_optimal=bool(gap < early_stop_tol))
     return out

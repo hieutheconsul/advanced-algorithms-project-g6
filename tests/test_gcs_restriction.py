@@ -26,7 +26,11 @@ except ImportError:
 
 MAPS50 = [(fam, 10 + (seed * 30) // 24, seed) for fam in ("random_convex", "random_nonconvex") for seed in range(25)]
 # relaxation is not tight here and neither the greedy nor the flow-decomposition
-# paths contain the optimal region sequence (the MICP does: see test below)
+# paths contain the optimal region sequence (the MICP does: see test below).
+# W4-B3 (rng seeds 0-29, N=10, M=100): rounding="random" finds L* for 17/30 (CDT)
+# and 28/30 (HM) seeds; the default rounding="mixed" for 24/30 (CDT) and 30/30 (HM),
+# including the default seed 0, so this map now XPASSes. Kept as a non-strict
+# xfail because closing the gap is seed-dependent on CDT.
 ROUNDING_GAP = {("random_convex", 33, 19)}
 KINDS = ["cdt", "hm"]
 
@@ -39,7 +43,7 @@ def _params():
             if kind not in available_kinds():
                 marks.append(pytest.mark.skip(reason=f"decomposition {kind!r} not available"))
             elif m in ROUNDING_GAP:
-                marks.append(pytest.mark.xfail(reason="relaxation + W3 rounding misses the optimal sequence", strict=False))
+                marks.append(pytest.mark.xfail(reason="relaxation weak; randomised rounding closes the gap only for some seeds", strict=False))
             out.append(pytest.param(kind, *m, marks=marks, id=f"{kind}-{m[0]}-{m[1]}-{m[2]}"))
     return out
 

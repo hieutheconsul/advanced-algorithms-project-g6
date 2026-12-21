@@ -83,6 +83,12 @@ class GCSResult:
     solver: str | None = None
     reason: str | None = None
     constraints_on: dict = field(default_factory=dict)
+    solver_options: dict = field(default_factory=dict)
+
+    @property
+    def inaccurate(self) -> bool:
+        """Clarabel met only its reduced tolerances (``optimal_inaccurate``); LB still usable, but flag it."""
+        return self.status == "optimal_inaccurate"
 
     @property
     def feasible(self) -> bool:
@@ -228,7 +234,12 @@ def solve_gcs_program(
                          reason="goal region not reachable from start region in the region graph")
     prog = build_gcs_program(g, relax, edge_intersection=edge_intersection, degree_cap=degree_cap,
                              two_cycle_cut=two_cycle_cut)
-    opts = dict(solver_opts or {})
+    if solver_opts is None and solver.upper() == "CLARABEL":
+        from .solvers import clarabel_opts
+
+        opts = clarabel_opts()  # single thread, tolerances logged (W4-B2)
+    else:
+        opts = dict(solver_opts or {})
     try:
         prog.problem.solve(solver=solver, **opts)
     except cp.error.SolverError as exc:
@@ -240,7 +251,7 @@ def solve_gcs_program(
     st = prog.problem.solver_stats
     solve_t = float(st.solve_time) if st is not None and st.solve_time is not None else 0.0
     res = GCSResult(status, float("inf"), None, None, None, relax, compile_t, solve_t, prog.build_time_s,
-                    time.perf_counter() - t0, solver, None, prog.constraints_on)
+                    time.perf_counter() - t0, solver, None, prog.constraints_on, dict(opts))
     if status in ("optimal", "optimal_inaccurate"):
         res.LB = float(prog.problem.value)
         res.y = np.clip(np.asarray(prog.y.value, dtype=np.float64), 0.0, 1.0)
