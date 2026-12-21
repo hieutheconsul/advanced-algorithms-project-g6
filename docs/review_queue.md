@@ -135,3 +135,9 @@ Final config experiments/configs/e1.yaml: dry-run 47,775 runs, ≈ 6.5 h sequent
 - [ ] (A) Naive VG measured slope 2.39±0.02, not 3: the per-pair obstacle scan stops at the first blocker, so the work per pair grows ~n^0.4 on these maps. Reword T1/§7 as "O(n^3) worst case, ~n^2.4 measured" (or add a mostly-visible map family to show n^3).
 - [ ] (A) Sweep slope 1.94±0.02 (n^2 log n predicts ~2.16 on this range): log factor hidden by per-source Python overhead; status tree dominates the profile (45–77%).
 - [ ] All Week 5 numbers are dev timings (CPU shared). Final: `./scripts/run_week5_timing.sh` on an idle machine (not while E1 runs).
+
+## Week 5 report text (§5 point 4, §7 E2/E3/paper comparison)
+- [ ] Owners verify the claims flagged in the text (\todoA/B/C): naive early-exit explanation; SortedList O(log n) caveat; GCS "restriction ≈ solve" at large sizes; tightness cause; PAPER constants; add FPP paper to refs.bib.
+- [ ] Update Global rule 7 / Plan §9.1.2: numbers.tex is written by `analysis/numbers_tex.py` (named so it doesn't shadow Python's `numbers` module).
+- [ ] Layout risks once LaTeX compiles: repro.tex may overflow a column; E3 figure* may be too tall; subcaption + IEEEtran warning.
+- [ ] After idle-machine re-runs: regenerate numbers.tex and re-read §7 wording.

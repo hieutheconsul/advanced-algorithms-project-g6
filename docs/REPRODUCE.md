@@ -92,5 +92,6 @@ Visibility graph scaling and sweep profile (dev run ~1.5 h, naive at n=2^11 ~85 
 
 ## Report
 ```bash
+.venv/bin/python analysis/numbers_tex.py --out report/tables/numbers.tex   # all numbers quoted in the text (macros)
 cd report && latexmk -pdf main.tex     # needs TeX (e.g. `brew install --cask basictex`); CI also builds it
 ```
