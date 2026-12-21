@@ -68,7 +68,19 @@ No AI-generated text or code was submitted without review by the named owner.
 
 \subsection{Cross-checks}
 \label{sec:appendix-crosscheck}
-\todoA{tables/tab\_crosscheck.tex: our visibility graph vs naive vs pyvisgraph, our GCS vs Drake / gcsopt, our PRM* vs OMPL; max absolute and relative differences (Plan §9.1.4 item 5).}
+\todoA{tables/tab\_crosscheck.tex: our visibility graph vs naive vs pyvisgraph, our GCS vs Drake / gcsopt, our PRM* vs OMPL; max absolute and relative differences (Plan §9.1.4 item 5). The visibility-graph part is drafted below; the GCS and PRM* parts are still missing (C: import the three cross-check CSVs, W4-R1).}
+
+\paragraph{Visibility graph}
+Our sweep returns the same edge set as our naive $O(n^3)$ construction on every map we tested, including mazes, traps and hand-built degenerate cases (\texttt{tests/visgraph/test\_sweep\_vs\_naive.py}, \texttt{tests/visgraph/test\_degenerate.py}).
+As an independent check, \cref{tab:crosscheck-vg} compares it with pyvisgraph, an independent implementation of Lee's sweep that we only import (it is not part of our code).
+On all 100 tuning maps of the two random families, both edge sets are identical, and the shortest-path lengths agree to $\num{1.4e-14}$ in absolute terms, that is, to rounding error (relative difference below $\num{2e-16}$).
+Every edge found by only one of the two implementations would be classified automatically as collinear, slit-rule, touching, or a bug of either side, using an independent \texttt{shapely} check; on these maps there are none.
+The table does not include mazes and trap maps.
+On such maps the edge sets are expected to differ by design: pyvisgraph has no slit rule (\cref{rem:slit-rule}) and no bounding box, so it accepts segments along shared obstacle edges or along the box boundary that our kernel rejects.
+On the \texttt{narrow\_gap} trap, the differences include slit-rule differences and none is classified as a bug of either side, and the path lengths agree (\texttt{tests/visgraph/test\_vg\_pyvisgraph.py}).
+
+\input{tables/tab_crosscheck_vg.tex}
+\todoA{Verify the numbers in \cref{tab:crosscheck-vg} against crosscheck/vg\_table.csv, then replace the hand-written table by the output of analysis/tables.py (Global rule 7). Decide whether to add a maze row (run the cross-check on mazes and report the edge differences per class).}
 
 \subsection{Hyper-parameter Space}
 \label{sec:appendix-hparams}

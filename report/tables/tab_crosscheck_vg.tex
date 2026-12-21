@@ -1,0 +1,27 @@
+% HAND-WRITTEN placeholder (W4-R1): summarises crosscheck/vg_table.csv
+% (written by: python -m gcsplan.crosscheck.vg_pyvisgraph --out crosscheck/vg_table.csv).
+% Replace with the AUTO-GENERATED version from analysis/tables.py as soon as it exists
+% (Plan §9.1.2: tables/ is generated, never hand-edited). Every number below must be
+% re-checked against the CSV by the owner (A) before submission.
+\begin{table}[t]
+\centering
+\caption{Cross-check of our visibility graph against pyvisgraph on the 100 tuning maps (seeds 0--49 per family, sizes 20, 30 and 40 cycling with the seed).
+``Identical'' counts maps on which both edge sets coincide; $\max \lvert \Delta L \rvert$ is the largest absolute difference of the shortest-path length.
+\emph{Hand-written from \texttt{crosscheck/vg\_table.csv} until \texttt{analysis/tables.py} generates it.}}
+\label{tab:crosscheck-vg}
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Family & $n$ & Maps & Edges (ours) & Identical & $\max \lvert \Delta L \rvert$ \\
+\midrule
+\texttt{random\_convex}    & 20 & 17 & 58--86   & 17/17 & \num{1.4e-14} \\
+                           & 30 & 17 & 94--151  & 17/17 & \num{1.4e-14} \\
+                           & 40 & 16 & 139--222 & 16/16 & \num{1.4e-14} \\
+\texttt{random\_nonconvex} & 20 & 17 & 55--99   & 17/17 & \num{1.4e-14} \\
+                           & 30 & 17 & 91--145  & 17/17 & \num{1.4e-14} \\
+                           & 40 & 16 & 137--227 & 16/16 & \num{1.4e-14} \\
+\midrule
+All                        &    & 100 &         & 100/100 & \num{1.4e-14} \\
+\bottomrule
+\end{tabular}
+\end{table}

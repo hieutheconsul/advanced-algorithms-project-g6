@@ -3,7 +3,7 @@
 % Owner: A (a), B (b), C (c); B creates the file, A and C add their own subsection stubs
 % Plan refs: §9.1.3 (04_algorithms row), §2.3, §4.2--§4.5
 % Target length: 2.5 pages
-% Status: HYBRID draft (W3-R1): pseudocode and data-structure paragraphs
+% Status: HYBRID draft (W3-R1, W4-R1 for (b): trapezoid, boxes, MICP, mixed rounding): pseudocode and data-structure paragraphs
 % drafted by an agent; each owner must check them against their code.
 % =====================================================================
 \section{Algorithms}
@@ -127,13 +127,13 @@ The heuristic is $h(v) = \norm{v - g}_2$.
 % --- (b) owner B ---
 \subsection{(b) Decomposition and GCS}
 \label{sec:algorithms-gcs}
-\todoB{Box decomposition algorithm (Plan §9.1.3, Alg.~3) still to add; the CDT is computed by a library and only cited.}
-
 The method has three stages.
-First, it decomposes $\Xfree$ into convex polygons: a constrained Delaunay triangulation (CDT) whose triangles are then merged by Hertel--Mehlhorn (\cref{alg:hertel-mehlhorn})~\cite{hertel1985fast}.
-Second, it solves the convex relaxation (\cref{def:gcs-relaxation}) of the perspective MICP on the region graph (\cref{alg:gcs-relaxation}), which gives the lower bound $\LB$.
-Third, it rounds the fractional flow to region sequences and solves a convex restriction for each sequence (\cref{alg:round-restrict}), which gives a collision-free path and the upper bound $\UB$.
-
+First, it covers $\Xfree$ with convex polygons.
+We implement four covers: the constrained Delaunay triangulation (CDT) of the free space, computed by the \texttt{triangle} library and only cited here; the Hertel--Mehlhorn merge of its triangles (\cref{alg:hertel-mehlhorn})~\cite{hertel1985fast}; the trapezoidal map (\cref{alg:trapezoid})~\cite[Ch.~6]{deberg2008computational}; and an axis-aligned box cover (\cref{alg:boxes}).
+The first three are exact partitions of $\Xfree$; the box cover is an under-cover whose boxes may overlap.
+Second, it solves the convex relaxation (\cref{def:gcs-relaxation}) of the perspective MICP on the path-safe GCS (\cref{def:gcs-planning}, \cref{alg:gcs-relaxation}), which gives the lower bound $\LB$.
+Third, it rounds the fractional flow to region sequences and solves the convex restriction \cref{eq:restriction} for each sequence (\cref{alg:round-restrict}), which gives a collision-free path and the upper bound $\UB$.
+For small instances, the MICP itself is solved by branch and bound and gives $\mathrm{OPT}$.
 \begin{algorithm}[t]
 \caption{Hertel--Mehlhorn merge of a triangulation~\cite{hertel1985fast}.}
 \label{alg:hertel-mehlhorn}
@@ -161,62 +161,146 @@ Third, it rounds the fractional flow to region sequences and solves a convex res
 \todoB{Check \cref{alg:hertel-mehlhorn} against \texttt{hertel\_mehlhorn.py} (diagonal order, tolerance in \textsc{orient}, adjacency through a single point at pinch points).}
 
 \begin{algorithm}[t]
-\caption{GCS convex relaxation (one SOCP).}
+\caption{Trapezoidal map by a vertical slab sweep (\texttt{decomp/trapezoid.py}).}
+\label{alg:trapezoid}
+\begin{algorithmic}[1]
+\Require obstacles $\mathcal{O}$ (counterclockwise), box $W$, tolerance $\varepsilon$
+\Ensure interior-disjoint trapezoids that tile $\Xfree$, and their adjacency
+\Function{Trapezoids}{$\mathcal{O}, W$}
+  \State $B \gets$ the $x$-coordinates of all obstacle vertices and of the two vertical sides of $W$, sorted; snap values closer than $\varepsilon$ into one
+  \State $\mathcal{P} \gets \emptyset$
+  \For{each slab $[b_j, b_{j+1}]$ between consecutive values of $B$}
+    \State $S \gets$ the non-vertical obstacle edges that span the slab, sorted by height at the mid-line \Comment{no vertex lies inside a slab}
+    \State Walk up from the bottom of $W$ with an ``inside obstacle'' depth counter; every interval with depth $0$ and width $> \varepsilon$ is a trapezoid $(e_{\mathrm{lo}}, e_{\mathrm{hi}})$
+    \For{each such trapezoid}
+      \If{the previous slab has a trapezoid with the same pair $(e_{\mathrm{lo}}, e_{\mathrm{hi}})$}
+        \State extend that trapezoid to $b_{j+1}$ \Comment{merge: no vertical extension crosses it}
+      \Else
+        \State add a new trapezoid to $\mathcal{P}$
+      \EndIf
+    \EndFor
+  \EndFor
+  \State Adjacency: at every $b \in B$, intersect the vertical sides of the pieces ending and starting at $b$ with a two-pointer sweep; an overlap longer than $\varepsilon$ is an edge
+  \State \Return $\mathcal{P}$ and the adjacency
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+The merged pieces are exactly the trapezoids of the classical trapezoidal map, so there are at most $3n + 1$ of them~\cite[Lemma~6.2]{deberg2008computational}.
+Intervals not wider than $\varepsilon$ are dropped, which removes the zero-width seams between touching obstacles and so implements the slit rule (\cref{rem:slit-rule}); two pieces that meet in a single point are not adjacent.
+Optional extra cut lines, across which pieces are not merged, raise the number of regions for E4.
+\todoB{Check \cref{alg:trapezoid} against \texttt{trapezoid.py}; A reviews the vertical-ray degeneracies (docs/review\_queue.md, W4-B4). Cite the $O(n^2)$ cost of the slab version, or the $O(n \log n)$ expected cost of the randomised incremental construction \cite[Ch.~6]{deberg2008computational} if we only claim the output size.}
+
+\begin{algorithm}[t]
+\caption{Axis-aligned box cover (\texttt{decomp/boxes.py}).}
+\label{alg:boxes}
+\begin{algorithmic}[1]
+\Require instance, grid size $n_x \times n_y$, mode \textsc{maximal} or \textsc{partition}
+\Ensure boxes $\mathcal{B} \subseteq \Xfree$ whose union is the set of free cells, and their adjacency
+\Function{Boxes}{$\mathcal{O}, W, n_x, n_y$}
+  \State Split $W$ into $n_x \times n_y$ equal cells (nested for $n$ and $2n$)
+  \State $F[i, j] \gets$ \textbf{true} iff the interior of cell $(i, j)$ meets no obstacle interior \Comment{exact predicate, R-tree candidates}
+  \State $C \gets$ all \textbf{false}; \quad $\mathcal{B} \gets \emptyset$
+  \For{each cell $(i, j)$ in row-major order from the bottom left}
+    \If{$F[i, j]$ \textbf{and not} $C[i, j]$}
+      \State $b \gets$ the single cell $(i, j)$
+      \If{mode $=$ \textsc{maximal}}
+        \State \textbf{repeat} grow $b$ by one column right, one row up, one column left, one row down, each only if the new strip is all free \textbf{until} no growth \Comment{boxes may overlap}
+      \Else
+        \State grow $b$ right, then up, over free cells with $C = $ \textbf{false} only \Comment{interior-disjoint}
+      \EndIf
+      \State $C[b] \gets$ \textbf{true}; \quad $\mathcal{B} \gets \mathcal{B} \cup \{b\}$
+    \EndIf
+  \EndFor
+  \State Adjacency: positive-area overlap or a shared boundary segment longer than $\varepsilon$; corner contacts are not edges
+  \State \Return $\mathcal{B}$ and the adjacency
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+A prefix-sum table of $F$ answers ``is this strip all free?'' in $O(1)$.
+The cover is inner: free space that is not filled by whole cells is lost, so a passage narrower than a cell disappears, and a start or goal outside every box is reported as uncovered rather than attached to the nearest box (\cref{prop:under-cover}, \cref{prop:gcs-infeasible}).
+
+\begin{algorithm}[t]
+\caption{GCS convex relaxation (one SOCP) and MICP.}
 \label{alg:gcs-relaxation}
 \begin{algorithmic}[1]
-\Require regions $X_v = \{x : A_v x \leq b_v\}$, $v \in V$; directed edges $E$ ($u \to v$ and $v \to u$ for every adjacency); start $s$, goal $g$
-\Function{GCSRelaxation}{$\{(A_v, b_v)\}, E, s, g$}
+\Require regions $X_v = \{x : A_v x \leq b_v\}$, $v \in V$; directed edges $E_{\mathcal{R}}$ ($u \to v$ and $v \to u$ for every adjacency); start $s$, goal $g$; flag \textsc{relax}
+\Function{GCSProgram}{$\{(A_v, b_v)\}, E_{\mathcal{R}}, s, g$}
   \State Add a source vertex $s$ with $X_s = \{s\}$ and a target vertex $t$ with $X_t = \{g\}$
   \State Add the edges $s \to v$ for every region $v$ with $s \in X_v$, and $v \to t$ for every region $v$ with $g \in X_v$
-  \State Variables: $y_e \in [0, 1]$, $z_e, z'_e \in \mathbb{R}^2$ for every $e \in E$
-  \State Constraints: flow \cref{eq:micp-flow}, spatial conservation \cref{eq:micp-spatial}, perspective cones \cref{eq:micp-cone}, vectorised per edge
-  \State Minimise $\sum_{e \in E} \norm{z'_e - z_e}_2$ with an interior-point SOCP solver
-  \State \Return $\LB \gets$ optimal value, and $(y, z, z')$
+  \If{$s$ or $g$ lies in no region, or $t$ is not reachable from $s$ (BFS)}
+    \State \Return \textsc{disconnected} \Comment{infeasible relative to the cover, \cref{prop:gcs-infeasible}}
+  \EndIf
+  \State Variables: $y_e$, $z_e, z'_e \in \mathbb{R}^2$ for every $e \in E$; $y_e \in [0, 1]$ if \textsc{relax}, else $y_e \in \{0, 1\}$
+  \State Constraints: flow and degree cap \cref{eq:micp-flow}, spatial conservation \cref{eq:micp-spatial}, perspective cones \cref{eq:micp-cone}, edge constraint \cref{eq:micp-edge}; if not \textsc{relax}, also the 2-cycle cut \cref{eq:micp-2cycle}
+  \State Minimise $\sum_{e \in E} \norm{z'_e - z_e}_2$: interior-point SOCP solver if \textsc{relax}, mixed-integer SOCP solver otherwise
+  \State \Return the optimal value ($\LB$ if \textsc{relax}, $\mathrm{OPT}$ otherwise) and $(y, z, z')$
 \EndFunction
 \end{algorithmic}
 \end{algorithm}
 
+\paragraph{MICP}
+The exact MICP (\texttt{gcs/micp.py}) builds the same program with binary $y$ and all of \cref{eq:micp-flow}--\cref{eq:micp-binary}.
+The degree cap and the 2-cycle cut do not change the MICP optimum, but they tighten the relaxation that branch and bound explores; which constraints are on is logged with every run, because it changes the E5 gaps.
+The solver is MOSEK if a licence is available and SCIP otherwise, with one thread, a time limit and a relative MIP gap of $10^{-6}$; on a time-out, the incumbent and the best dual bound are returned.
+The region sequence of the MICP solution is read from the edges with $y_e = 1$ and its waypoints from the entry points $z'_e$.
+\todoB{Confirm solver settings (time limit, MIP gap, MOSEK untested without licence) against \texttt{gcs/solvers.py} before E5.}
+
 \begin{algorithm}[t]
-\caption{Randomised rounding and convex restriction.}
+\caption{Rounding (\textsc{mixed}) and convex restriction.}
 \label{alg:round-restrict}
 \begin{algorithmic}[1]
-\Require relaxed flow $y$; number of paths $N$; number of trials $M$; generator $\mathrm{rng}$; tolerance $\varepsilon$
+\Require relaxed flow $y$ and $\LB$; number of paths $N$ ($10$); number of trials $M$ ($100$); generator $\mathrm{rng}$; tolerance $\varepsilon$ ($10^{-6}$)
 \Function{RoundAndRestrict}{$G, y, \LB, N, M, \mathrm{rng}$}
-  \State $\mathcal{P} \gets \emptyset$
-  \For{$j \gets 1$ \textbf{to} $M$ \textbf{while} $|\mathcal{P}| < N$}
-    \State $p \gets (s)$; \quad $v \gets s$
-    \While{$v \neq t$}
-      \State $C \gets \{e = (v, u) \in E : u \notin p,\ y_e > 0\}$
-      \If{$C = \emptyset$}
-        \State \textbf{break} \Comment{dead end, discard this trial}
-      \EndIf
-      \State Draw $e = (v, u) \in C$ with probability $y_e / \sum_{e' \in C} y_{e'}$ using $\mathrm{rng}$
-      \State Append $u$ to $p$; \quad $v \gets u$
-    \EndWhile
-    \If{$v = t$}
-      \State $\mathcal{P} \gets \mathcal{P} \cup \{p\}$
-    \EndIf
+  \State $\mathcal{C} \gets$ (\Call{GreedyPath}{$y$}) followed by up to $N$ paths of \Call{FlowDecomposition}{$y$} \Comment{deterministic}
+  \State $\UB \gets \infty$; \quad $\mathcal{S} \gets \emptyset$ \Comment{region sequences already restricted}
+  \For{each $P \in \mathcal{C}$}
+    \If{\Call{Try}{$P$}} \Return \EndIf
   \EndFor
-  \State $\UB \gets \infty$
-  \For{each $p = (v_0, \dots, v_K) \in \mathcal{P}$}
-    \State Solve the restriction: minimise $\sum_{k=1}^{K} \norm{x_k - x_{k-1}}_2$ s.t.\ $x_0 = s$, $x_K = g$, $x_k \in X_{v_k} \cap X_{v_{k+1}}$
-    \If{its value $c < \UB$}
-      \State $\UB \gets c$; \quad remember the path
+  \State $j \gets 0$; \quad $r \gets 0$
+  \While{$r < N$ \textbf{and} $j < M$}
+    \State $j \gets j + 1$; \quad $P \gets$ \Call{RandomWalk}{$y, \mathrm{rng}$}
+    \If{$P \neq$ \textbf{nil} \textbf{and} $P \notin \mathcal{S}$}
+      \State $r \gets r + 1$
+      \If{\Call{Try}{$P$}} \Return \EndIf
     \EndIf
-    \If{$\UB - \LB \leq \varepsilon \LB$}
-      \State \textbf{break} \Comment{certified optimal}
+  \EndWhile
+  \State \Return $\UB$ and its path
+\EndFunction
+\Statex
+\Function{Try}{$P = (v_1, \dots, v_k)$}
+  \If{$P \in \mathcal{S}$} \Return \textbf{false} \EndIf
+  \State $\mathcal{S} \gets \mathcal{S} \cup \{P\}$
+  \State Solve the restriction \cref{eq:restriction}: $x_0 = s$, $x_k = g$, $x_i \in X_{v_i} \cap X_{v_{i+1}}$
+  \State If its value is below $\UB$, update $\UB$ and the best path
+  \State \Return $(\UB - \LB) / \LB < \varepsilon$ \Comment{early stop: certified optimal}
+\EndFunction
+\Statex
+\Function{RandomWalk}{$y, \mathrm{rng}$}
+  \State $p \gets (s)$; mark $s$ visited
+  \While{$p$ is not empty}
+    \State $u \gets$ last vertex of $p$
+    \If{$u = t$} \Return the regions of $p$ \EndIf
+    \State $C \gets \{e = (u, w) : y_e > 0,\ w \text{ not visited}\}$
+    \If{$C = \emptyset$}
+      \State remove $u$ from $p$ (it stays visited) \Comment{backtrack}
+    \Else
+      \State draw $e = (u, w) \in C$ with probability $y_e / \sum_{e' \in C} y_{e'}$; mark $w$ visited; append $w$ to $p$
     \EndIf
-  \EndFor
-  \State \Return $\UB$ and the best path
+  \EndWhile
+  \State \Return \textbf{nil}
 \EndFunction
 \end{algorithmic}
 \end{algorithm}
-\todoB{The restriction above puts the waypoints on the shared boundaries $X_{v_k} \cap X_{v_{k+1}}$, so every segment lies in one convex region and the path is collision-free (\cref{rem:gcs-collision-free}). Check the indexing at the ends ($k = 1$ and $k = K-1$) and that \texttt{restriction.py} does the same. In W3 the rounding is the greedy max-$y_e$ path ($N = 1$); the randomised version lands in W4.}
+\textsc{GreedyPath} is a depth-first search that tries the out-edge with the largest $y_e$ first and backtracks, so it finds a path whenever $t$ is reachable.
+\textsc{FlowDecomposition} repeatedly takes the widest (maximum-bottleneck) $s$--$t$ path in the residual flow and subtracts its bottleneck.
+The deterministic candidates do not count towards $N$, so \textsc{mixed} is never worse than restricting them alone; the purely randomised variant of \cite[Sec.~4]{marcucci2023motion} skips them.
+The restriction is an SOCP; on the facets of an exact partition, each $x_i$ is parametrised as a point of the shared segment, which keeps the problem well conditioned.
+\todoB{Approve \textsc{mixed} as the default before the E1 freeze (docs/review\_queue.md, W4-B3); it changes $\UB$ relative to results/milestone\_w3. Check the section number in \cite{marcucci2023motion} and the default values $N$, $M$, $\varepsilon$ against \texttt{gcs/rounding.py} and \texttt{gcs/solve.py}.}
 
 \paragraph{Data structures}
 Each region is stored in H-form $(A_v, b_v)$, computed once from its counterclockwise vertex list, and the region graph is a directed edge list.
-The relaxation is built in \texttt{cvxpy} with one vectorised constraint block per edge and is solved by an interior-point SOCP solver (Clarabel); model build time and solver time are logged separately.
-The rounding keeps $y$ as an array indexed by edge and an out-edge list per vertex, so one random walk costs $O(|E|)$.
+The relaxation is built in \texttt{cvxpy} with one sparse matrix--vector constraint per constraint family, never a loop over edges, and is solved by an interior-point SOCP solver (Clarabel, one thread); model build, compile and solver time are logged separately, and a result that meets only Clarabel's reduced tolerances is accepted but flagged as inaccurate.
+The rounding keeps $y$ as an array indexed by edge and an out-edge list per vertex, so one random walk costs $O(|E|)$; one generator \texttt{numpy.random.Generator} is passed in, so a seed fixes all walks.
 \todoB{Data structure of the Hertel--Mehlhorn merge (vertex lists, or a DCEL) and its cost.}
 
 \paragraph{Point 1: Formal definition and complexity class}

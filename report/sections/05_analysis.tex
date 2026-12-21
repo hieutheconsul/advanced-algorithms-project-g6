@@ -3,7 +3,7 @@
 % Owner: owner per algorithm: A (a), B (b), C (c)
 % Plan refs: §9.1.3 (05_analysis row), §2.2 (T1--T4), §2.3, §4, §9.1.5
 % Target length: 4 pages
-% Status: HYBRID draft (W3-R2 for (a), W3-R3 for (b) and (c)).
+% Status: HYBRID draft (W3-R2 for (a), W3-R3 for (b) and (c); W4-R1: rem:sweep-impl, T4(a), T3, T4(b)).
 % Every proof was drafted by an agent; the owner checks every step
 % against the cited source and owns the final wording.
 % =====================================================================
@@ -11,7 +11,7 @@
 \label{sec:analysis}
 
 \todoA{Hand-written tables/tab\_six\_points.tex (\textbackslash label\{tab:six-points\}) summarising the six §3.2 points for (a), (b), (c) (Plan §9.1.3).}
-\todoA{Topic-specific analysis (Plan §2.2): T1 and T4(a) are drafted in \cref{sec:analysis-visgraph}, T2 in \cref{sec:analysis-gcs}, T4(c) in \cref{sec:analysis-prm}; T3 and T4(b) are still missing.}
+\todoA{Topic-specific analysis (Plan §2.2): T1 and T4(a) are drafted in \cref{sec:analysis-visgraph}, T2, T3 and T4(b) in \cref{sec:analysis-gcs}, T4(c) in \cref{sec:analysis-prm}; all are HYBRID drafts awaiting owner review.}
 
 % --- (a) owner A ---
 \subsection{(a) Visibility Graph and A*}
@@ -107,6 +107,18 @@ The tree and the sorted list take $O(n)$ space and are reused between calls.
 The output has at most $\binom{n+2}{2} = O(n^2)$ edges.
 \end{proof}
 
+\begin{remark}[Complexity of the implemented sweep]
+\label{rem:sweep-impl}
+\Cref{thm:visgraph-time} is the bound for points in general position.
+Our implementation (\texttt{visgraph/sweep.py}) returns the same edge set as the naive $O(n^3)$ construction on every input, degenerate or not, and its cost depends on the input as follows.
+Let $h = O(n)$ be the cost of one full segment test of the kernel (all obstacle edges and the box).
+(i) For generic input (no three nodes collinear, no touching obstacles) every pair is decided by the status tree or by a restricted test on the one or two polygons of its endpoints, so the total is $O(n^2 \log n)$, up to the polygon-size factor of that local test.
+(ii) Degenerate pairs (collinear event groups, a node within $\varepsilon$ of the segment, an edge grazing it, or a degenerate source on another obstacle's edge, as in mazes and touching obstacles) fall back to the full kernel at $O(h)$ per pair; the implementation counts how many pairs take each path.
+(iii) A segment that slides along an obstacle edge, in particular every polygon edge itself, needs the slit check of \cref{rem:slit-rule} against all obstacles, which costs $O(h)$ per edge and $O(n \cdot h)$ in total, within the $O(n^2 \log n)$ bound.
+In the worst case, when all pairs are degenerate, the cost is $O(n^2 h) = O(n^3)$, the cost of the naive method.
+\end{remark}
+\todoA{Check \cref{rem:sweep-impl} against the docstring and \texttt{stats} counters of \texttt{sweep.py}; the definition of $h$ is ours. Open gap (docs/review\_queue.md): the ``restricted check'' for a nearly parallel edge within about $4\varepsilon$ has no proof, although no mismatch with the naive method was found on more than 300 maps. Quote the crossover with the naive method and the profile from E2/E3 via numbers.tex, not by hand.}
+
 \begin{theorem}[{A* optimality, \cite{hart1968formal}}]
 \label{thm:astar}
 Let $G = (V, E, w)$ be a graph with non-negative weights, and let $h$ be consistent, that is, $h(g) = 0$ and $h(u) \leq w(u, v) + h(v)$ for every edge $(u, v)$.
@@ -140,7 +152,13 @@ If the instance is feasible, a shortest path exists (\cref{rem:sp-exists}) and i
 The contrapositive of \cref{thm:astar}(iii) gives the certificate.
 The time is $O(n^2 \log n)$ for the graph (\cref{thm:visgraph-time}) plus $O((n + n^2) \log n)$ for A*.
 \end{proof}
-\todoA{The certificate is exact in exact arithmetic; in the code it is relative to the tolerance $\varepsilon$ of the segment test. Say so in one sentence, or cite the EPS policy.}
+\paragraph{T4(a): certifying infeasibility}
+\Cref{cor:vg-infeasible} makes the visibility-graph method a decision procedure: when A* empties its open set, every vertex reachable from $s$ in $G_{\mathrm{vis}}$ has been expanded and $g$ is not among them, so by \cref{lem:bend} no free path exists.
+The certificate is the set of expanded vertices (the component of $s$), which can be checked independently in $O(|V| + |E_{\mathrm{vis}}|)$ time.
+On the trap maps (for example a goal enclosed by four touching rectangles), this certificate depends on the slit rule (\cref{rem:slit-rule}): without it, the segment along the shared edges would be accepted and the goal would be reachable.
+In floating point, the certificate is relative to the tolerance $\varepsilon$ of the segment test, which is scaled by the bounding box (\texttt{geometry/eps.py}); it is exact for the problem that the kernel defines.
+This is the strongest of the three answers to T4: GCS certifies infeasibility only relative to its cover (\cref{prop:gcs-infeasible}), and PRM* cannot certify it at all (\cref{prop:prm-no-certificate}).
+\todoA{Check the T4(a) paragraph; confirm that \texttt{astar.py} exposes the expanded set (or the closed-set size) so the certificate can be reported in E6.}
 
 \paragraph{Point 1: Formal definition and complexity class}
 The problem is \cref{def:esp}, which is in P (\cref{thm:esp-in-p}); the method computes the exact optimum in polynomial time.
@@ -159,9 +177,10 @@ The sort and the balanced search tree give $O(n^2 \log n)$ time and $O(n^2)$ spa
 % --- (b) owner B ---
 \subsection{(b) Decomposition and GCS}
 \label{sec:analysis-gcs}
-\todoB{Still missing: exact-cover, under-cover and infeasibility propositions (this work) (T3, T4(b); Plan §4.4, §9.1.5 items 8--10). See the modelling check after \cref{rem:gcs-collision-free} before stating the exact-cover proposition.}
 
 This subsection covers T2: the MICP of \cref{sec:problem-gcs} is exact, its relaxation gives a lower bound, and every rounded path gives an upper bound, so each run comes with a certified optimality gap.
+It then covers T3 (how the cover determines $\mathrm{OPT}$) and T4(b) (infeasibility relative to the cover).
+Throughout, the GCS is the path-safe model of \cref{def:gcs-planning}.
 
 \begin{lemma}[{Perspective cone, \cite[Sec.~3.2.6]{boyd2004convex}, \cite[Sec.~4.1]{marcucci2024shortest}}]
 \label{lem:perspective-cone}
@@ -176,9 +195,28 @@ For $y = 0$, $A z \leq 0$ says that $z$ is in the recession cone of $X$, which i
 \end{proof}
 \todoB{Check the section numbers in \cite{boyd2004convex} and \cite{marcucci2024shortest}. The constraint $y \geq 0$ is needed: for a singleton $X = \{s\}$ the inequalities alone allow $y < 0$.}
 
+\begin{lemma}[Restriction is the fixed-path GCS (this work)]
+\label{lem:restriction}
+Let $P = (s, v_1, \dots, v_k, t)$ be a simple $s$--$t$ path in the GCS of \cref{def:gcs-planning}.
+The smallest GCS cost of a feasible point on $P$ equals the optimal value $R(P)$ of the \emph{convex restriction}
+\begin{equation}
+\label{eq:restriction}
+R(P) = \min \sum_{i=1}^{k} \norm{x_i - x_{i-1}}_2 \quad \text{s.t.} \quad x_0 = s,\ x_k = g,\ x_i \in X_{v_i} \cap X_{v_{i+1}} \ (i = 1, \dots, k-1).
+\end{equation}
+Hence $\mathrm{OPT} = \min_P R(P)$ over all simple $s$--$t$ paths $P$.
+\end{lemma}
+
+\begin{proof}
+Given a feasible $x$ for \cref{eq:restriction}, set $x_{v_1} = s$ and $x_{v_{i+1}} = x_i$ for $i = 1, \dots, k-1$.
+The edge $s \to v_1$ exists only if $s \in X_{v_1}$, and $x_i \in X_{v_i} \cap X_{v_{i+1}}$ is exactly \cref{eq:gcs-edge-constraint} on the edge $(v_i, v_{i+1})$, so this point is feasible.
+Its GCS cost is $\norm{x_{v_1} - s}_2 + \sum_{i=2}^{k} \norm{x_{v_i} - x_{v_{i-1}}}_2 + \norm{g - x_{v_k}}_2 = \sum_{i=1}^{k} \norm{x_i - x_{i-1}}_2$.
+Conversely, given feasible GCS points on $P$, the points $x_i = x_{v_{i+1}}$ ($i = 1, \dots, k-1$) are feasible for \cref{eq:restriction}, and the triangle inequality $\norm{x_{v_2} - s}_2 \leq \norm{x_{v_1} - s}_2 + \norm{x_{v_2} - x_{v_1}}_2$ shows that their restriction cost is at most the GCS cost.
+For $k = 1$ there are no inner points and both values are $\norm{g - s}_2$.
+\end{proof}
+
 \begin{proposition}[{Certified bounds, \cite{marcucci2024shortest}, \cite{marcucci2023motion}; proof and part (iv) (this work)}]
 \label{prop:certified-bounds}
-Let $\mathrm{OPT}$ be the optimal value of \cref{def:spp-gcs}, $\LB$ the optimal value of the relaxation (\cref{def:gcs-relaxation}), and $\UB$ the smallest restriction value over the rounded paths of \cref{alg:round-restrict} ($\UB = \infty$ if no rounded path reaches $t$).
+Let $\mathrm{OPT}$ be the optimal value of \cref{def:gcs-planning}, $\LB$ the optimal value of the relaxation (\cref{def:gcs-relaxation}), and $\UB$ the smallest restriction value over the rounded paths of \cref{alg:round-restrict} ($\UB = \infty$ if no rounded path reaches $t$).
 Then
 (i) the MICP \cref{eq:micp-cost}--\cref{eq:micp-binary} has optimal value $\mathrm{OPT}$;
 (ii) $\LB \leq \mathrm{OPT}$;
@@ -187,18 +225,17 @@ Then
 \end{proposition}
 
 \begin{proof}
-(i) Let $(p, x)$ be feasible for \cref{def:spp-gcs}.
+(i) Let $(p, x)$ be feasible for \cref{def:gcs-planning}.
 Set $y_e = 1$, $z_e = x_u$ and $z'_e = x_v$ on the edges $e = (u, v)$ of $p$, and $y_e = 0$, $z_e = z'_e = 0$ on all other edges.
-Because $p$ starts at $s$, ends at $t$ and visits each vertex at most once, \cref{eq:micp-flow} holds; every inner vertex of $p$ has one incoming and one outgoing edge, both carrying $x_v$, so \cref{eq:micp-spatial} holds; and \cref{eq:micp-cone} holds by \cref{lem:perspective-cone}.
+Because $p$ starts at $s$, ends at $t$ and visits each vertex at most once, \cref{eq:micp-flow} and the 2-cycle cut \cref{eq:micp-2cycle} hold; every inner vertex of $p$ has one incoming and one outgoing edge, both carrying $x_v$, so \cref{eq:micp-spatial} holds; \cref{eq:micp-cone} holds by \cref{lem:perspective-cone}; and \cref{eq:micp-edge} holds because $x_v \in X_u$ by \cref{eq:gcs-edge-constraint}.
 The MICP cost equals the cost of $(p, x)$, so the MICP optimum is at most $\mathrm{OPT}$.
 Conversely, in a feasible MICP point the edges with $y_e = 1$ form an $s$--$t$ path plus possibly vertex-disjoint cycles, by \cref{eq:micp-flow}.
-By \cref{lem:perspective-cone} and \cref{eq:micp-spatial}, every vertex $v$ of the path has a well-defined point $x_v \in X_v$ with $z_e = x_u$ and $z'_e = x_v$ on its edges.
-The path part is feasible for \cref{def:spp-gcs}, and its cost is at most the MICP cost because the cycles cost at least zero.
+By \cref{lem:perspective-cone} and \cref{eq:micp-spatial}, every vertex $v$ of the path has a well-defined point $x_v \in X_v$ with $z_e = x_u$ and $z'_e = x_v$ on its edges, and \cref{eq:micp-edge} with \cref{lem:perspective-cone} applied to $X_u$ gives $x_v \in X_u$, which is \cref{eq:gcs-edge-constraint}.
+The path part is feasible for \cref{def:gcs-planning}, and its cost is at most the MICP cost because the cycles cost at least zero.
 
 (ii) The relaxation has the same objective and a larger feasible set, so $\LB$ is at most the MICP optimum, which is $\mathrm{OPT}$ by (i).
 
-(iii) A rounded path $p = (v_0, \dots, v_K)$ with a feasible restriction solution $x$ gives a feasible point of \cref{def:spp-gcs} with $x_{v_k} = x_k \in X_{v_k}$ and the same cost (\cref{rem:gcs-collision-free}).
-So each restriction value is at least $\mathrm{OPT}$, and so is their minimum.
+(iii) Each restriction value $R(P)$ of a rounded path $P$ is the cost of a feasible point on $P$ (\cref{lem:restriction}), so it is at least $\mathrm{OPT}$, and so is their minimum.
 
 (iv) Take any feasible point of the relaxation.
 Each edge enters exactly one vertex and leaves exactly one vertex, so
@@ -218,25 +255,113 @@ For $s \neq g$, the relaxation gap is $\drelax = (\UB - \LB) / \LB$ and the opti
 \begin{corollary}[Certified gap (this work)]
 \label{cor:certified-gap}
 If $s \neq g$, then $0 \leq \dopt \leq \drelax$.
-In particular, $\drelax = 0$ certifies that the rounded path is optimal for \cref{def:spp-gcs}.
-\Cref{alg:round-restrict} terminates after at most $M$ random walks of at most $|V|$ steps each and at most $N$ restriction SOCPs.
+In particular, $\drelax = 0$ certifies that the rounded path is optimal for \cref{def:gcs-planning}.
+\Cref{alg:round-restrict} terminates after at most $M$ random walks of at most $|V|$ steps each, and solves at most $N$ restriction SOCPs for random paths plus at most $N + 1$ for the deterministic candidates.
 \end{corollary}
 
 \begin{proof}
 By \cref{prop:certified-bounds}, $0 < \norm{g - s}_2 \leq \LB \leq \mathrm{OPT} \leq \UB$.
 The function $x \mapsto (\UB - x) / x = \UB / x - 1$ is non-increasing for $x > 0$, and $\mathrm{OPT} \geq \LB$, so $\dopt \leq \drelax$; $\dopt \geq 0$ because $\UB \geq \mathrm{OPT}$.
 If $\UB = \infty$ both gaps are infinite and the claim is trivial.
-The bounds on the work follow from the loop limits of \cref{alg:round-restrict}, since a walk never revisits a vertex.
+The bounds on the work follow from the loop limits of \cref{alg:round-restrict}: a walk marks every vertex it enters, including dead ends it backtracks from, so it enters at most $|V|$ vertices.
 \end{proof}
 
+\subsubsection*{T3: regions and path quality}
+Let $U = \bigcup_{v} X_v \subseteq \Xfree$ be the union of the cover.
+The cover is \emph{exact} if $U = \Xfree$, as for the CDT, Hertel--Mehlhorn and trapezoidal decompositions, and an \emph{under-cover} if $U \subsetneq \Xfree$, as for the box cover of \cref{alg:boxes}.
+We say that the cover is \emph{locally connected} at a point $p \in U$ if the regions that contain $p$ form a connected subgraph of the region graph.
+For an exact partition this holds at every point of $\Xfree$ except at pinch points (\cref{rem:slit-rule}), where the regions around $p$ fall into two groups that meet only at $p$, and two regions that meet in a single point are not adjacent (\cref{def:gcs-planning}).
+\todoB{Verify the claim ``locally connected except at pinch points'' for each of CDT, HM and trapezoids (T-junctions on the slab boundaries), and for overlapping box covers.}
+
+\begin{proposition}[Exact cover, T3 (this work)]
+\label{prop:exact-cover}
+Assume the instance is feasible, the cover is exact, and some shortest path $\tau$ passes only through points at which the cover is locally connected (in particular, $\tau$ avoids pinch points).
+Then $\mathrm{OPT} = \Lstar$, so the MICP returns $\Lstar$, and $\UB \geq \Lstar$ for every rounded path.
+\end{proposition}
+
+\begin{proof}
+($\mathrm{OPT} \geq \Lstar$.)
+By \cref{rem:gcs-collision-free}, every feasible GCS point is a collision-free polyline whose length is its cost, so its cost is at least $\Lstar$.
+This direction needs only $X_v \subseteq \Xfree$.
+
+($\mathrm{OPT} \leq \Lstar$.)
+By \cref{lem:bend}, $\tau$ is a polyline.
+A segment $\sigma$ of $\tau$ meets each closed convex region in a sub-segment (possibly empty or a point).
+Take as breakpoints the vertices of $\tau$ and all endpoints of these sub-segments, in order along $\tau$: $s = p_0, p_1, \dots, p_m = g$.
+No breakpoint lies strictly between $p_{j-1}$ and $p_j$, so a sub-segment that contains the midpoint of $\overline{p_{j-1} p_j}$ contains the whole piece, and since the cover is exact some region $R_j$ does; thus $\overline{p_{j-1} p_j} \subseteq R_j$, and $\sum_j \norm{p_j - p_{j-1}}_2 = L(\tau) = \Lstar$.
+Consecutive regions $R_j$ and $R_{j+1}$ both contain $p_j$.
+If they are different and not adjacent, local connectivity at $p_j$ gives a chain $R_j = Q_0, Q_1, \dots, Q_r = R_{j+1}$ of regions that contain $p_j$ with consecutive ones adjacent; insert $Q_1, \dots, Q_{r-1}$ between $R_j$ and $R_{j+1}$, each with the point $p_j$.
+The result is a walk $s, w_1, \dots, w_q, t$ in the GCS: $s \to R_1$ and $R_m \to t$ exist because $s \in R_1$ and $g \in R_m$ (\cref{def:gcs-planning} attaches $s$ and $g$ to every region that contains them).
+Give $w_1 = R_1$ the point $s$, and every later region the breakpoint at which the walk enters it; this point lies in the previous region as well, so \cref{eq:gcs-edge-constraint} holds, and the cost of the walk is $\sum_j \norm{p_j - p_{j-1}}_2 = \Lstar$ (the inserted regions add segments of length zero).
+If a region repeats, $w_i = w_j$ with $i < j$, delete $w_{i+1}, \dots, w_j$: the edge $(w_i, w_{j+1}) = (w_j, w_{j+1})$ exists, the entry point of $w_{j+1}$ lies in $X_{w_j} = X_{w_i}$, and by the triangle inequality the new segment is not longer than the deleted part.
+Repeating this gives a simple path with feasible points and cost at most $\Lstar$.
+Finally, $\UB \geq \mathrm{OPT}$ by \cref{prop:certified-bounds}(iii).
+\end{proof}
+
+The chord argument of the Plan (a shortest path meets each convex region in one connected piece, because otherwise the chord inside the region would be shorter) shows that repeats arise only from the inserted chains; the shortcut step above handles them in general.
+On an exact cover, $\UB - \Lstar$ therefore measures only the loss of the rounding, and $\drelax = 0$ certifies $\UB = \Lstar$.
+\todoB{Check this proof step by step, in particular the breakpoint construction for regions that meet a segment of $\tau$ only in one point, and the claim that the MICP of \texttt{gcs/micp.py} attains $\Lstar$ (tests: \texttt{test\_micp\_equals\_optimum\_on\_exact\_partition}, \texttt{test\_micp\_on\_trapezoids\_reaches\_lstar}).}
+
+\begin{proposition}[Under-cover and refinement, T3 (this work)]
+\label{prop:under-cover}
+(i) For every cover with $X_v \subseteq \Xfree$, and in particular for every under-cover, $\Lstar \leq \mathrm{OPT} \leq \UB$ (with $\mathrm{OPT} = \infty$ allowed).
+(ii) If a cover $\mathcal{R}'$ is obtained from $\mathcal{R}$ by adding regions, then $\mathrm{OPT}(\mathcal{R}') \leq \mathrm{OPT}(\mathcal{R})$.
+(iii) Let $L^{\ast}_U$ be the length of a shortest $s$--$g$ path in $U$.
+If the cover is locally connected along such a path, then $\mathrm{OPT} = L^{\ast}_U$.
+Consequently, for two such covers with $U \subseteq U'$, $\mathrm{OPT}(\mathcal{R}') \leq \mathrm{OPT}(\mathcal{R})$.
+\end{proposition}
+
+\begin{proof}
+(i) is the first half of the proof of \cref{prop:exact-cover} together with \cref{prop:certified-bounds}(iii).
+(ii) Adjacency is a property of a pair of regions, and $s$ and $g$ are attached to every region that contains them, so the GCS of $\mathcal{R}$ is a subgraph of the GCS of $\mathcal{R}'$ with the same sets and edge constraints.
+Every feasible point for $\mathcal{R}$ is feasible for $\mathcal{R}'$ with the same cost.
+(iii) The proof of \cref{prop:exact-cover} uses exactness only to cover $\tau$; with $U$ in place of $\Xfree$ it gives $\mathrm{OPT} = L^{\ast}_U$ (the lower bound because every GCS polyline lies in $U$).
+A path in $U$ is a path in $U'$, so $L^{\ast}_{U'} \leq L^{\ast}_U$.
+\end{proof}
+
+\begin{remark}[Box refinement]
+\label{rem:box-refinement}
+Nested box grids ($n$ and $2n$ cells per side) give $U \subseteq U'$, so the free area covered never decreases.
+Box covers are, however, not locally connected at corner-only contacts (\cref{alg:boxes}), and the greedy merge does not produce a superset of the coarser boxes, so neither (ii) nor (iii) of \cref{prop:under-cover} applies in general.
+We therefore do not claim that $\mathrm{OPT}$ decreases monotonically under box refinement; E4 measures it.
+\end{remark}
+\todoB{Decide whether to keep \cref{prop:under-cover}(iii) or only (i)--(ii); the Plan (§9.1.5 item 9) states ``does not increase as regions are added'', which is (ii).}
+
+\subsubsection*{T4(b): infeasibility relative to the cover}
+
+\begin{proposition}[Infeasibility relative to the cover, T4(b) (this work)]
+\label{prop:gcs-infeasible}
+(i) The relaxation and the MICP are feasible if and only if $t$ is reachable from $s$ in the GCS of \cref{def:gcs-planning}; in particular, both are infeasible if $s$ or $g$ lies in no region.
+(ii) If the cover is exact and some free $s$--$g$ path passes only through points at which the cover is locally connected, then $t$ is reachable from $s$.
+Hence, for an exact cover of a free space without pinch points, an infeasible relaxation certifies that the instance of \cref{def:esp} is infeasible.
+(iii) For an under-cover, an infeasible relaxation does not certify infeasibility.
+\end{proposition}
+
+\begin{proof}
+(i) If $t$ is reachable, take a simple path $s, v_1, \dots, v_k, t$ in the graph, set $x_{v_1} = s$, and choose $x_{v_{i+1}} \in X_{v_i} \cap X_{v_{i+1}}$, which is non-empty because the regions are adjacent.
+This is feasible for \cref{def:gcs-planning}, hence for the MICP by \cref{prop:certified-bounds}(i), and hence for the relaxation.
+If $t$ is not reachable, let $S$ be the set of vertices reachable from $s$, so $t \notin S$ and no edge leaves $S$.
+Summing $\sum_{E^{\mathrm{out}}_v} y_e - \sum_{E^{\mathrm{in}}_v} y_e$ over $v \in S$ gives $1$ by \cref{eq:micp-flow}, because only $s$ contributes, but the sum also equals the flow leaving $S$ minus the flow entering $S$, which is at most $0$; so the relaxation is infeasible, and so is the MICP.
+(ii) The instance is feasible, so a shortest path exists (\cref{rem:sp-exists}) and it is a free polyline (\cref{lem:bend}), and the walk construction in the proof of \cref{prop:exact-cover} uses only that the polyline is covered and that the cover is locally connected along it, not that it is shortest.
+It produces an $s$--$t$ walk in the graph.
+(iii) Take a gap narrower than one grid cell, such as the \texttt{narrow\_gap} trap: no free cell lies in the gap, so the box cover disconnects $s$ from $g$ although the instance is feasible.
+\end{proof}
+
+In the code, a breadth-first search over the region graph runs before the solver, and a disconnected graph, or a start or goal outside every region, is reported as \texttt{disconnected} without solving; without this check the solver itself reports the program infeasible.
+For the box cover, a start or goal outside every box is not attached to the nearest box, so a coarse grid can also report false infeasibility through an uncovered endpoint (E6).
+At a pinch point, CDT, Hertel--Mehlhorn and trapezoids report infeasibility, although the visibility graph, which keeps pinch points passable (\cref{rem:slit-rule}), finds a path; PRM* also fails there with probability one (\cref{rem:prm-pinch}).
+\todoB{Team decision: either exclude pinch points from the generators (docs/review\_queue.md, ``Pinch points''), or state in \cref{rem:slit-rule} that GCS treats them as blocked. Fill in the E6 numbers for boxes (\texttt{narrow\_gap}, \texttt{spiral}) from a generated table, not by hand.}
+
 \paragraph{Point 1: Formal definition and complexity class}
-The problem is \cref{def:spp-gcs}, which is NP-hard (\cref{thm:gcs-np-hard}), although the geometric problem it encodes is in P (\cref{thm:esp-in-p}).
+The problem is \cref{def:spp-gcs} on the path-safe graph of \cref{def:gcs-planning}; the general problem is NP-hard (\cref{thm:gcs-np-hard}), although the geometric problem it encodes is in P (\cref{thm:esp-in-p}).
 \paragraph{Point 2: Correctness}
 \Cref{prop:certified-bounds} and \cref{cor:certified-gap} give $\LB \leq \mathrm{OPT} \leq \UB$ and $\dopt \leq \drelax$.
 The guarantee is \emph{not} a priori: it is a certified a-posteriori gap, and the rounding terminates after a bounded number of trials.
-\todoB{Completeness relative to the cover (Plan §2.3 row 2) belongs with the T4(b) proposition.}
+The method is \emph{complete relative to the cover}: if $t$ is reachable from $s$ in the region graph, the relaxation is feasible (\cref{prop:gcs-infeasible}(i)), and the greedy depth-first candidate, which backtracks, always reaches $t$, so a path is returned; on an exact cover without pinch points this is completeness for \cref{def:esp} (\cref{prop:gcs-infeasible}(ii)), and the MICP is exact (\cref{prop:exact-cover}).
 \paragraph{Point 3: Time and space complexity}
-The MICP has $|E|$ binary variables and $2 d |E|$ continuous variables, and the relaxation is a single SOCP that interior-point methods solve in polynomial time~\cite{boyd2004convex}.
+The MICP has $|E|$ binary variables and $2 d |E|$ continuous variables.
+With $m_v$ the number of facets of $X_v$, a region--region edge $(u, v)$ contributes $2 m_u + m_v$ linear rows (\cref{eq:micp-cone,eq:micp-edge}) and one second-order cone, and every region contributes $2 + d$ flow, degree and conservation rows.
+The relaxation is a single SOCP that interior-point methods solve in polynomial time~\cite{boyd2004convex}, and each restriction \cref{eq:restriction} is an SOCP with $d(k-1)$ variables.
 \todoB{Constraint count per edge (rows of $A_u$ and $A_v$), cost of the CDT ($O(n \log n)$, add a citation) and of the Hertel--Mehlhorn merge.}
 \paragraph{Point 4: Empirical validation}
 \todoB{§3.2 point 4 (log--log runtime vs size, plus profiling): solve time vs \#regions; profile split model build vs solver (E2, E3) (Plan §2.3 row 4).}

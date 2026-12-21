@@ -4,7 +4,7 @@
 % Plan refs: §9.1.3 (03_problem row), §4.1, §4.4, §9.1.5 items 4, 5, 12
 % Target length: 1.5 pages
 % The Input/Output/Objective definition below is FROZEN (W1-Rep).
-% Status: HYBRID draft (W2-R1 A part, W2-R2 B part); owners must review.
+% Status: HYBRID draft (W2-R1 A part, W2-R2 B part; W4-R1 path-safe GCS model + MICP); owners must review.
 % =====================================================================
 \section{Problem Definition}
 \label{sec:problem}
@@ -62,22 +62,38 @@ Every edge $e = (u, v) \in E$ carries a convex cost function of its endpoints; i
 \emph{Objective:} minimise $\sum_{k=1}^{K} \ell_{(v_{k-1}, v_k)}(x_{v_{k-1}}, x_{v_k})$.
 \end{definition}
 
-For the planning problem, each $X_v$ is a convex region of $\Xfree$, an edge joins two regions that intersect, the source and target sets are the singletons $\{s\}$ and $\{g\}$, and the cost is \cref{eq:gcs-edge-cost}.
-The problem is a joint discrete choice (the path $p$) and continuous choice (the points $x_v$).
-We write $\mathrm{OPT}$ for its optimal value.
-\todoB{Draft states the perspective MICP here, next to \cref{def:spp-gcs} (Plan §9.1.3 ``Def.~2: SPP in GCS (perspective MICP)''); confirm or move it to \cref{sec:algorithms}. Consider a macro for $\mathrm{OPT}$ in macros.tex.}
+The framework of \cite{marcucci2024shortest} also allows a convex constraint $(x_u, x_v) \in \mathcal{X}_e$ on the two endpoints of every edge, and our planning model uses one.
+\todoB{Verify that \cite{marcucci2024shortest} states edge constraints $(x_u, x_v) \in \mathcal{X}_e$ as part of the GCS definition (section number), so that \cref{thm:gcs-np-hard} and \cref{lem:perspective-cone} apply unchanged to \cref{def:gcs-planning}.}
 
-\begin{remark}[Collision-free segments]
+\begin{definition}[Path-safe GCS for planning (this work)]
+\label{def:gcs-planning}
+Let $\mathcal{R} = \{X_1, \dots, X_K\}$ be closed convex polygons $X_v = \{x : A_v x \leq b_v\} \subseteq \Xfree$, which we call the \emph{cover}.
+Two regions are \emph{adjacent} if they share a boundary segment of positive length or overlap with positive area; regions that meet in a single point are not adjacent.
+The GCS has one vertex per region and the directed edges $u \to v$ and $v \to u$ for every adjacent pair, a source vertex $s$ with $X_s = \{s\}$ and an edge $s \to v$ for \emph{every} region with $s \in X_v$, and a target vertex $t$ with $X_t = \{g\}$ and an edge $v \to t$ for every region with $g \in X_v$.
+The edge cost is \cref{eq:gcs-edge-cost}, and every region--region edge $e = (u, v)$ carries the edge constraint
+\begin{equation}
+\label{eq:gcs-edge-constraint}
+x_v \in X_u, \quad \text{that is,} \quad x_v \in X_u \cap X_v .
+\end{equation}
+We write $\mathrm{OPT}$ for the optimal value of \cref{def:spp-gcs} on this graph, and $\mathrm{OPT} = \infty$ if no $s$--$t$ path exists.
+\end{definition}
+
+\begin{remark}[Every segment lies in one region]
 \label{rem:gcs-collision-free}
-With one point $x_v \in X_v$ per region and the cost \cref{eq:gcs-edge-cost}, the segment from $x_u \in X_u$ to $x_v \in X_v$ need not lie in $X_u \cup X_v$, because the union of two convex regions is in general not convex.
-The value $\mathrm{OPT}$ is therefore only a bound: for a fixed region sequence $(v_0, \dots, v_K)$, any polyline with waypoints $x_k \in X_{v_k} \cap X_{v_{k+1}}$ on the shared boundaries is collision-free, since each of its segments lies in one convex region, and setting $x_{v_k} = x_k$ gives a feasible point of \cref{def:spp-gcs} with the same length.
-Hence the collision-free optimum over region sequences is at least $\mathrm{OPT}$, and the restriction of \cref{alg:round-restrict} uses the collision-free waypoints.
+Let $(s = v_0, v_1, \dots, v_k, v_{k+1} = t)$ be a path with feasible points.
+The segment of the region--region edge $(v_{i-1}, v_i)$ runs from $x_{v_{i-1}} \in X_{v_{i-1}}$ to $x_{v_i} \in X_{v_{i-1}}$ by \cref{eq:gcs-edge-constraint}, so it lies in the convex set $X_{v_{i-1}}$.
+The first segment runs from $s$ to $x_{v_1}$, and both points lie in $X_{v_1}$; the last segment runs from $x_{v_k}$ to $g$, and both points lie in $X_{v_k}$.
+Hence the polyline $s, x_{v_1}, \dots, x_{v_k}, g$ lies in $\bigcup_v X_v \subseteq \Xfree$ and is collision-free, and its length is the GCS cost.
+Without \cref{eq:gcs-edge-constraint}, the segment from $x_u \in X_u$ to $x_v \in X_v$ need not lie in $X_u \cup X_v$, because the union of two convex regions is in general not convex: the segment can cut an obstacle corner, and the optimum can drop \emph{below} $\Lstar$ even on an exact partition (we observed this on a CDT instance during development).
 \end{remark}
-\todoB{Modelling check (found while drafting W3-R3): decide which formulation the code uses. Option 1 (above): one point per region, collision-free waypoints only in the restriction; then $\LB \leq \mathrm{OPT} \leq \UB$ still holds, but the exact-cover claim ``GCS optimum $= \Lstar$'' (Plan §9.1.5 item 8) must be stated for the collision-free model, not for $\mathrm{OPT}$. Option 2: each region carries an entry and an exit point in $X_v$ \cite{marcucci2023motion}, or the GCS is built on the facets $X_u \cap X_v$; then every feasible point is collision-free.}
+\todoB{Confirm \cref{def:gcs-planning} against \texttt{gcs/graph.py} and \texttt{gcs/relaxation.py} (\texttt{edge\_intersection=True} is the default), and update Plan §4.4 to the path-safe model (docs/review\_queue.md, Week~3, ``GCS model'').}
+
+The problem is a joint discrete choice (the region sequence) and continuous choice (the points $x_v$).
+\todoB{Decision still open (docs/review\_queue.md): keep the perspective MICP here in \cref{sec:problem-gcs} or move it to \cref{sec:algorithms}. Consider a macro for $\mathrm{OPT}$ in macros.tex.}
 
 \paragraph{Perspective MICP}
 Following \cite[Sec.~5]{marcucci2024shortest}, every edge $e = (u, v)$ gets a binary variable $y_e$, which is $1$ if the path uses $e$, and two vectors $z_e, z'_e \in \mathbb{R}^d$, which stand for the products $y_e x_u$ and $y_e x_v$.
-Let $E^{\mathrm{in}}_v$ and $E^{\mathrm{out}}_v$ be the edges that enter and leave $v$.
+Let $E^{\mathrm{in}}_v$ and $E^{\mathrm{out}}_v$ be the edges that enter and leave $v$, and let $E_{\mathcal{R}} \subseteq E$ be the region--region edges.
 Every set is an H-polytope $X_v = \{x : A_v x \leq b_v\}$; the singletons $X_s$ and $X_t$ are H-polytopes too.
 The MICP is
 \begin{align}
@@ -87,17 +103,23 @@ The MICP is
 & \textstyle\sum_{e \in E^{\mathrm{in}}_v} y_e = \sum_{e \in E^{\mathrm{out}}_v} y_e \leq 1 \quad \forall v \in V \setminus \{s, t\}, \label{eq:micp-flow} \\
 & \textstyle\sum_{e \in E^{\mathrm{in}}_v} z'_e = \sum_{e \in E^{\mathrm{out}}_v} z_e \quad \forall v \in V \setminus \{s, t\}, \label{eq:micp-spatial} \\
 & A_u z_e \leq b_u y_e, \quad A_v z'_e \leq b_v y_e, \quad y_e \geq 0 \quad \forall e = (u, v) \in E, \label{eq:micp-cone} \\
+& A_u z'_e \leq b_u y_e \quad \forall e = (u, v) \in E_{\mathcal{R}}, \label{eq:micp-edge} \\
+& y_{uv} + y_{vu} \leq 1 \quad \forall (u, v) \in E_{\mathcal{R}}, \label{eq:micp-2cycle} \\
 & y_e \in \{0, 1\} \quad \forall e \in E. \label{eq:micp-binary}
 \end{align}
-Constraint \cref{eq:micp-flow} makes the edges with $y_e = 1$ an $s$--$t$ path (possibly with disjoint cycles, which do not lower the cost).
+Constraint \cref{eq:micp-flow} makes the edges with $y_e = 1$ an $s$--$t$ path (possibly with vertex-disjoint cycles, which do not lower the cost); its upper bound $1$ is the \emph{degree cap}.
 Constraint \cref{eq:micp-spatial} says that the path enters and leaves each visited vertex at the same point $x_v$.
 Constraint \cref{eq:micp-cone} is the perspective cone of $X_u$ and $X_v$ (\cref{lem:perspective-cone}): it gives $z_e = y_e x_u$ with $x_u \in X_u$ when $y_e = 1$, and $z_e = 0$ when $y_e = 0$.
+Constraint \cref{eq:micp-edge} is the perspective of the edge constraint \cref{eq:gcs-edge-constraint}: the point $z'_e / y_e$ at which the path enters $v$ also lies in $X_u$.
+Constraint \cref{eq:micp-2cycle} is the \emph{2-cycle cut}.
+The source and target edges fix $z_e = y_e s$ and $z'_e = y_e g$, which is \cref{eq:micp-cone} for the singletons.
 The cost is the perspective of the Euclidean norm, which equals the norm itself because the norm is positively homogeneous.
-\todoB{Check \cref{eq:micp-cost}--\cref{eq:micp-binary} against \cite[Sec.~5]{marcucci2024shortest} (section number, whether the paper adds extra degree constraints, and how it treats cycles in graphs that are not acyclic).}
-
+The degree cap and the 2-cycle cut are redundant for binary $y$, because a simple path satisfies both, but they tighten the continuous relaxation that branch and bound works on.
+Our MICP uses all of \cref{eq:micp-flow}--\cref{eq:micp-binary}; our relaxation (\cref{def:gcs-relaxation}) uses the degree cap but, by default, not the 2-cycle cut.
+\todoB{Check \cref{eq:micp-cost}--\cref{eq:micp-binary} against \cite[Sec.~5]{marcucci2024shortest} (section number, whether the paper uses the same degree constraints and 2-cycle cuts, and how it treats cycles in graphs that are not acyclic). The defaults (degree cap on in both, 2-cycle cut only in the MICP) are those of \texttt{gcs/relaxation.py} and \texttt{gcs/micp.py}; report them with the E5 gaps.}
 \begin{definition}[Convex relaxation]
 \label{def:gcs-relaxation}
-The convex relaxation replaces \cref{eq:micp-binary} by $0 \leq y_e \leq 1$.
+The convex relaxation replaces \cref{eq:micp-binary} by $0 \leq y_e \leq 1$ (in our default configuration it also omits the 2-cycle cut \cref{eq:micp-2cycle}).
 It is a second-order cone program (SOCP), and we write $\LB$ for its optimal value.
 \end{definition}
 
