@@ -71,6 +71,12 @@ Paper reproduction (maze ~10 min incl. vg_sweep L* ~107 s/maze; tightness and sc
 .venv/bin/python analysis/repro.py table     # -> report/tables/repro.tex, results/repro/summary.json
 .venv/bin/python analysis/repro.py figure    # -> report/figures/repro_scaling.pdf
 ```
+GCS scaling and profile (dev sweep ~1.5 h):
+```bash
+.venv/bin/python experiments/run.py experiments/configs/e2_gcs.yaml > /dev/null
+.venv/bin/python analysis/fig_gcs.py                         # -> report/figures/e2_gcs_loglog.pdf, results/e2/gcs_slopes.json
+OMP_NUM_THREADS=1 .venv/bin/python analysis/profile_gcs.py   # -> results/e3/gcs_profile.json, report/figures/e3_gcs.pdf
+```
 (More Week 5 steps are added as the tracks are committed; all timing runs are collected in `scripts/run_week5_timing.sh`.)
 
 ## Report

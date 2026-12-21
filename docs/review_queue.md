@@ -125,3 +125,8 @@ Final config experiments/configs/e1.yaml: dry-run 47,775 runs, ≈ 6.5 h sequent
 - [ ] Maze: E1 `maze` generator is a perfect maze (region graph is a tree, δ_relax = 0 trivially); `maze_loops` (100 walls removed) follows the paper. Decide whether E1 should also include maze_loops (would need a new tag).
 - [ ] FPP-lite implements only the polygonal phase (no Bézier, no preprocessing SOCP); state this.
 - [ ] PRM* on mazes is ~10x slower per check (merged wall polygons defeat the STRtree prefilter) — consider splitting large wall polygons for collision checks (affects E1 maze timings).
+
+## Week 5 GCS scaling (W5-B1..B3)
+- [ ] **Clarabel accuracy**: `optimal_inaccurate` on most CDT runs from ~158 regions and on half of the box runs; `solver_error` on 3/5 maps at ~5k regions. Decide before final E2 (and check E1 large maps): tighter/looser Clarabel settings, scaling, or MOSEK licence.
+- [ ] **Restriction is slow**: rebuilding/compiling a cvxpy problem per candidate path is 46–55% of the GCS pipeline. Vectorise or use a parametrised problem (roughly halves online time). Changes GCS online timings, so decide before E1 runs (would need a new tag).
+- [ ] Boxes: coarse grids disconnected (n_cells 8 on every map); MICP on boxes times out at ~56 regions while unrefined CDT (~80 regions) solves in 1–2 s.
