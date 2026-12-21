@@ -1,0 +1,6 @@
+# results/e2 (E2 scaling, log-log slopes)
+
+**All timings in this folder are DEV timings**: produced on a development machine while other agents/jobs shared the CPU. They are NOT official-machine numbers (docs/plan.md §5). For the report, re-run the configs (`experiments/configs/e2_*.yaml`, see the header of each for the FINAL settings) on the official timing machine and regenerate the figures with `analysis/plots.py`.
+
+- `prm.jsonl`: PRM* fixed-size runs, n = 2^8 ... 2^15, random_nonconvex size 100, maps 0-4, method seeds 0-9 (tuning seeds). Config `experiments/configs/e2_prm.yaml`; figure `.venv/bin/python analysis/plots.py e2_prm results/e2/prm.jsonl` -> `report/figures/e2_prm_loglog.pdf`; fitted slopes in `prm_fits.json`.
+- DEV result (fit on n >= 2^10, 30 per-map medians, 0 censored): build time slope 1.216 ± 0.017, collision checks slope 1.183 ± 0.004. Pure n log n has a local slope of 1 + 1/ln n ≈ 1.12 on this range; the extra comes from collision checks / (N log N) rising from 2.29 (n = 2^8) to 3.38 (n = 2^15) and levelling off, because the connection disc of radius r(n) is clipped less by obstacles and the box edge as r(n) shrinks (a finite-n boundary effect, not a different asymptotic order). Build time per check also rises above n = 2^13 (4.6 -> 6.0 µs: memory/adjacency growth and CPU sharing).
