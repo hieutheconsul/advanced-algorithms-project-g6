@@ -32,3 +32,9 @@ B must verify:
 - [ ] Def. 2 assumptions (non-empty compact X_v) match the paper
 - [ ] Decide: perspective MICP in Def. 2 (§3) or only in §4
 - [ ] Remove `note = {UNVERIFIED ...}` fields from refs.bib once checked (IEEEtran prints them)
+
+## Week 2 — geometry semantics (W2-A3/A4, W2-C3) — team decision
+- [ ] **Slit rule** (beyond the plan): `segment_is_free` blocks paths sliding along an edge shared by two touching obstacles or flush with the box boundary (paths must lie in the closure of the interior of free space). Without it the `enclosed_goal` trap and full-height walls leak. Confirm and add to `docs/schema.md`; the W3 sweep must implement the same rule.
+- [ ] **Pinch points** (two obstacles touching at one point) stay passable. Generators must merge walls that meet only at corners (maze does, via shapely union).
+- [ ] `enclosed_goal` trap is built from 4 touching rectangles (schema forbids holes); it is infeasible only under the slit rule. Alternative: allow polygons with holes.
+- [ ] Start/goal on maze/trap maps lie exactly on a CDT diagonal; `locate()` picks the smallest region index. W3-B2 must choose: attach to one region or to all containing regions.
