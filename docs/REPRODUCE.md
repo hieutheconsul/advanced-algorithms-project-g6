@@ -77,7 +77,18 @@ GCS scaling and profile (dev sweep ~1.5 h):
 .venv/bin/python analysis/fig_gcs.py                         # -> report/figures/e2_gcs_loglog.pdf, results/e2/gcs_slopes.json
 OMP_NUM_THREADS=1 .venv/bin/python analysis/profile_gcs.py   # -> results/e3/gcs_profile.json, report/figures/e3_gcs.pdf
 ```
-(More Week 5 steps are added as the tracks are committed; all timing runs are collected in `scripts/run_week5_timing.sh`.)
+Visibility graph scaling and sweep profile (dev run ~1.5 h, naive at n=2^11 ~85 s per build):
+```bash
+.venv/bin/python experiments/run.py experiments/configs/e2_vg.yaml > /dev/null
+.venv/bin/python analysis/fig_vg.py          # -> report/figures/e2_vg_loglog.pdf, results/e2/vg_slopes.json
+.venv/bin/python analysis/profile_vg.py      # -> results/e3/vg_profile.json, report/figures/e3_vg.pdf
+```
+
+**Final Week 5 timings (idle machine):** one script re-runs all timing steps above (archives old dev results first):
+```bash
+./scripts/run_week5_timing.sh                # all: vg gcs prm repro  (several hours)
+./scripts/run_week5_timing.sh vg prm         # or a subset
+```
 
 ## Report
 ```bash

@@ -130,3 +130,8 @@ Final config experiments/configs/e1.yaml: dry-run 47,775 runs, ≈ 6.5 h sequent
 - [ ] **Clarabel accuracy**: `optimal_inaccurate` on most CDT runs from ~158 regions and on half of the box runs; `solver_error` on 3/5 maps at ~5k regions. Decide before final E2 (and check E1 large maps): tighter/looser Clarabel settings, scaling, or MOSEK licence.
 - [ ] **Restriction is slow**: rebuilding/compiling a cvxpy problem per candidate path is 46–55% of the GCS pipeline. Vectorise or use a parametrised problem (roughly halves online time). Changes GCS online timings, so decide before E1 runs (would need a new tag).
 - [ ] Boxes: coarse grids disconnected (n_cells 8 on every map); MICP on boxes times out at ~56 regions while unrefined CDT (~80 regions) solves in 1–2 s.
+
+## Week 5 visibility graph (W5-A2..A4)
+- [ ] (A) Naive VG measured slope 2.39±0.02, not 3: the per-pair obstacle scan stops at the first blocker, so the work per pair grows ~n^0.4 on these maps. Reword T1/§7 as "O(n^3) worst case, ~n^2.4 measured" (or add a mostly-visible map family to show n^3).
+- [ ] (A) Sweep slope 1.94±0.02 (n^2 log n predicts ~2.16 on this range): log factor hidden by per-source Python overhead; status tree dominates the profile (45–77%).
+- [ ] All Week 5 numbers are dev timings (CPU shared). Final: `./scripts/run_week5_timing.sh` on an idle machine (not while E1 runs).
