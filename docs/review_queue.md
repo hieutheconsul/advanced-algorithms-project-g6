@@ -118,3 +118,10 @@ Final config experiments/configs/e1.yaml: dry-run 47,775 runs, ≈ 6.5 h sequent
 - [ ] PRM* now reaches ~1.13x OMPL's samples in 1 s and beats OMPL by ~0.15 pp of L*; k_PRM (2e vs 1.5e) still open (E4(iii)).
 - [ ] One flaky failure seen once in the full suite under load (passed on rerun) — likely a timing-sensitive PRM budget test; watch it.
 - [ ] B and C approve docs/meetings/g4_e1_freeze.md (tag `e1-frozen` created by A on 2026-12-21).
+
+## Week 5 paper reproduction (W5-B4..C7)
+- [ ] (B) Verify every PAPER constant in analysis/repro.py (Science Robotics §7.2/Fig. 5 maze, SIAM §9.2 tightness, FPP §VII-B/Fig. 8) against the published versions.
+- [ ] Tightness differs from the paper: median relaxation gap 2.24% (21% tight) on our 2D cover graphs vs "tight in almost all" on the paper's random R^4 graphs. Discuss in §7 comparison (instance type, path-safe edge constraint).
+- [ ] Maze: E1 `maze` generator is a perfect maze (region graph is a tree, δ_relax = 0 trivially); `maze_loops` (100 walls removed) follows the paper. Decide whether E1 should also include maze_loops (would need a new tag).
+- [ ] FPP-lite implements only the polygonal phase (no Bézier, no preprocessing SOCP); state this.
+- [ ] PRM* on mazes is ~10x slower per check (merged wall polygons defeat the STRtree prefilter) — consider splitting large wall polygons for collision checks (affects E1 maze timings).

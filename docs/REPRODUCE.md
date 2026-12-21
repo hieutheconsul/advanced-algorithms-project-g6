@@ -63,6 +63,14 @@ PRM* (dev run took ~10 min; final run: set `method_seeds: {start: 0, count: 50}`
 .venv/bin/python analysis/profile_prm.py                                # -> results/e3/prm_profile.json
 .venv/bin/python analysis/plots.py e3_prm results/e3/prm_profile.json   # -> report/figures/e3_prm.pdf
 ```
+Paper reproduction (maze ~10 min incl. vg_sweep L* ~107 s/maze; tightness and scaling a few minutes each):
+```bash
+.venv/bin/python analysis/repro.py run experiments/configs/repro_maze.yaml
+.venv/bin/python analysis/repro.py run experiments/configs/repro_tightness.yaml
+.venv/bin/python analysis/repro.py run experiments/configs/repro_scaling.yaml
+.venv/bin/python analysis/repro.py table     # -> report/tables/repro.tex, results/repro/summary.json
+.venv/bin/python analysis/repro.py figure    # -> report/figures/repro_scaling.pdf
+```
 (More Week 5 steps are added as the tracks are committed; all timing runs are collected in `scripts/run_week5_timing.sh`.)
 
 ## Report
