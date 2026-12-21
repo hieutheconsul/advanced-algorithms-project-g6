@@ -168,7 +168,15 @@ The guarantee is \emph{exact}: the output length is $\Lstar$, and an empty open 
 \paragraph{Point 3: Time and space complexity}
 The sort and the balanced search tree give $O(n^2 \log n)$ time and $O(n^2)$ space (\cref{thm:visgraph-time}); A* with a binary heap adds $O((|V| + |E|) \log |V|)$ (\cref{thm:astar}).
 \paragraph{Point 4: Empirical validation}
-\todoA{§3.2 point 4 (log--log runtime vs size, plus profiling): slope of naive vs sweep construction against n (E2, E3) (Plan §2.3 row 4).}
+% HYBRID draft (W5-A5, T1 empirical paragraph); owner A must check the wording.
+On \texttt{random\_nonconvex} maps with $n$ from \EtwoVgFitMin{} to \EtwoVgFitMax, the sweep's construction time grows with log--log slope \EtwoVgSweepSlopePM, against \EtwoVgSweepTheorySlope{} for $n^2 \log n$ on the same range (\cref{fig:e2-vg}).
+The proof of \cref{thm:visgraph-time} charges the time to two data structures: per source, the angular sort costs $O(n \log n)$ once, and the status tree costs $O(\log n)$ for each of the $O(n)$ insertions, deletions and leftmost-leaf queries.
+The profile confirms that the status tree is where the time goes (\cref{fig:e3-vg}): its share grows from \EthreeSweepStatusShareSmall{} at $n = \EthreeSweepNSmall$ to \EthreeSweepStatusShare{} at $n = \EthreeSweepN$, while the angular sort stays at about \EthreeSweepSortShare{} and the visibility tests shrink.
+A growing share of the tree is what a $\log n$ factor per tree operation predicts, since the other phases cost $O(1)$ per event.
+The fitted slope is still slightly below that of $n^2 \log n$, because at these sizes a large part of every source's work is per-event Python overhead that is linear in $n$, which flattens the curve; a slope below the bound does not contradict $O(n^2 \log n)$, which is an upper bound.
+The naive construction has slope \EtwoVgNaiveSlopePM{} rather than the \EtwoVgNaiveTheorySlope{} of its $O(n^3)$ worst case, because its edge scan stops at the first blocking edge; the sweep overtakes it from $n = \EtwoVgCrossoverN$ on and is \EtwoVgSpeedupNmax{} times faster at $n = \EtwoVgNmax$ (\cref{sec:results-e2}).
+On the resulting graph, A* expands a median fraction \EthreeAstarExpandedFrac{} of the nodes, so the query is negligible next to the construction.
+\todoA{Check that the claimed $O(\log n)$ per status operation holds for \texttt{SortedList} (a list of sorted sublists, not a balanced tree: its insertions are $O(\log n)$ comparisons plus a memory move within one sublist), and soften the sentence on the growing tree share if needed.}
 \paragraph{Point 5: Design choices and ablation}
 \todoA{§3.2 point 5 (at least one design choice with parameter sensitivity): pruning to convex-vertex / supporting edges, on vs off (E4(iv)) (Plan §2.3 row 5).}
 \paragraph{Point 6: Optimality gap}
@@ -364,7 +372,13 @@ With $m_v$ the number of facets of $X_v$, a region--region edge $(u, v)$ contrib
 The relaxation is a single SOCP that interior-point methods solve in polynomial time~\cite{boyd2004convex}, and each restriction \cref{eq:restriction} is an SOCP with $d(k-1)$ variables.
 \todoB{Constraint count per edge (rows of $A_u$ and $A_v$), cost of the CDT ($O(n \log n)$, add a citation) and of the Hertel--Mehlhorn merge.}
 \paragraph{Point 4: Empirical validation}
-\todoB{§3.2 point 4 (log--log runtime vs size, plus profiling): solve time vs \#regions; profile split model build vs solver (E2, E3) (Plan §2.3 row 4).}
+% HYBRID draft (W5-R1, B's compile-vs-solve observation); owner B must review.
+We time the cvxpy compile step (canonicalisation) and the solver separately (\cref{fig:e2-gcs}).
+On refined CDTs, the relaxation's solve time grows with slope \EtwoGcsCdtSolveSlopePM{} in the number of regions $K$, while the compile time grows with slope \EtwoGcsCdtCompileSlopePM, so for large covers the interior-point solver, not the modelling layer, sets the cost of the lower bound.
+The relevant size is the number of edges rather than $K$: a CDT has $O(K)$ edges (measured slope \EtwoGcsCdtEdgesVsRegionsSlopePM), whereas overlapping box covers have close to quadratically many (slope \EtwoGcsBoxesEdgesVsRegionsSlopePM), and their solve time grows with slope \EtwoGcsBoxesSolveSlopePM{} in $K$ but \EtwoGcsBoxesSolveVsEdgesSlopePM{} in $|E|$.
+The online pipeline tells a different story (\cref{fig:e3-gcs}): there the per-path restriction of \cref{lem:restriction}, which rebuilds and compiles a small cvxpy problem for every candidate path, takes \EthreeGcsMediumRestrictionShare{} of the time at $K = \EthreeGcsMediumRegions$ and \EthreeGcsLargeRestrictionShare{} at $K = \EthreeGcsLargeRegions$, more than the relaxation solve (\EthreeGcsMediumSolveShare{} and \EthreeGcsLargeSolveShare).
+Total time alone would hide both effects, which is why Global rule~5 keeps the compile and solve times apart.
+The exact MICP has a solve slope of \EtwoGcsMicpSolveSlopePM{} on the few box covers it solves within its time limit.
 \paragraph{Point 5: Design choices and ablation}
 \todoB{§3.2 point 5 (at least one design choice with parameter sensitivity): decomposition type x \#regions; rounding N paths, M trials; relaxation vs MICP (E4(i)(ii)) (Plan §2.3 row 5).}
 \paragraph{Point 6: Optimality gap}
@@ -436,7 +450,11 @@ PRM* cannot certify infeasibility (\cref{prop:prm-no-certificate}).
 \paragraph{Point 3: Time and space complexity}
 With a kd-tree, roadmap construction costs $O(N \log N)$ expected queries and collision checks, and union-find answers connectivity in near-constant amortised time (\cref{prop:prm-cost}).
 \paragraph{Point 4: Empirical validation}
-\todoC{§3.2 point 4 (log--log runtime vs size, plus profiling): time vs \#samples; profile share spent in collision checks (E2, E3) (Plan §2.3 row 4).}
+% HYBRID draft (W5-R1); owner C must review.
+\Cref{prop:prm-cost} predicts $O(N \log N)$ collision checks, which on $N$ from \EtwoPrmFitMin{} to \EtwoPrmFitMax{} is a slope of \EtwoPrmTheorySlope.
+The measured number of checks has slope \EtwoPrmChecksSlopePM{} and the build time \EtwoPrmBuildSlopePM{} (\cref{fig:e2-prm}).
+The excess over $N \log N$ is a finite-$N$ boundary effect: the connection discs are clipped by obstacles and by the workspace boundary less and less as $r(N)$ shrinks, so the number of checks per $N \ln N$ rises from \EtwoPrmChecksPerNlogNmin{} at $N = \EtwoPrmNmin$ to \EtwoPrmChecksPerNlogNmax{} at $N = \EtwoPrmNmax$ and then levels off (\cref{sec:results-e2}).
+The checks are also where the time goes: the kernel's segment tests take \EthreePrmNonConvexKernelShare{} of a profiled run with $N = \EthreePrmSamples$ on a random non-convex map, \EthreePrmConvexKernelShare{} on a random convex map and \EthreePrmMazeKernelShare{} on a maze (\cref{fig:e3-prm}), so the build time is essentially the number of checks times the cost of one check, $c_{\mathrm{col}}$ in \cref{prop:prm-cost}.
 \paragraph{Point 5: Design choices and ablation}
 \todoC{§3.2 point 5 (at least one design choice with parameter sensitivity): gamma multiplier; radius vs k-nearest (E4) (Plan §2.3 row 5).}
 \paragraph{Point 6: Optimality gap}

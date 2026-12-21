@@ -57,4 +57,5 @@ for step in $STEPS; do
     *) echo "unknown step: $step (use vg gcs prm repro)" >&2; exit 2 ;;
   esac
 done
+run $PY analysis/numbers_tex.py --out report/tables/numbers.tex  # numbers quoted in the report text
 echo; echo "done. Figures in report/figures/, slopes in results/e2/*_slopes.json / prm_fits.json"

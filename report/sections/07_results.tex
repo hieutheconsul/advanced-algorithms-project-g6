@@ -14,13 +14,121 @@
 
 \subsection{E2: Scaling}
 \label{sec:results-e2}
-\todoA{figures/fig\_loglog\_visgraph.pdf (Plan §9.1.3).}
-\todoB{figures/fig\_loglog\_gcs.pdf (Plan §9.1.3).}
-\todoC{figures/fig\_loglog\_prm.pdf and tables/tab\_slopes\_e2.tex; report slopes as ``1.98 $\pm$ 0.04 (theory 2)'' (Plan §9.1.3, §9.1.6).}
+% Status: HYBRID draft (W5-R1); owners A (VG), B (GCS), C (PRM*) must review.
+\todoC{All E2 and E3 times are DEV timings (shared CPU): re-run on idle machine via scripts/run\_week5\_timing.sh, then regenerate tables/numbers.tex with analysis/numbers\_tex.py (Plan §5, W5-Pit).}
+E2 measures how the offline time of each method grows with the instance size.
+Every slope below is the least-squares slope of $\log t$ against $\log n$ (or $\log K$, $\log N$) on the larger sizes only, reported as slope $\pm$ standard error, next to the slope that the theoretical bound has on the same range (Plan §9.1.6).
+A bound with a logarithmic factor does not have the slope of its polynomial part on a finite range: $n^2 \log n$ has slope \EtwoVgNtwoLogNSlope{} for $n$ from \EtwoVgFitMin{} to \EtwoVgFitMax{}, and $N \log N$ has slope \EtwoPrmTheorySlope{} for $N$ from \EtwoPrmFitMin{} to \EtwoPrmFitMax{}.
+Censored runs (timeouts, solver time limits) are drawn hollow and excluded from the fits; their number is given in each caption.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{e2_vg_loglog.pdf}
+\caption{E2, visibility graph: construction time (graph only, A* excluded) against the number of obstacle vertices $n$ on \texttt{random\_nonconvex} maps, median over the timing repeats and then over \EtwoVgMaps{} maps per $n$ (\EtwoVgNaiveRuns{} runs per method; \EtwoVgNaiveRunsCensored{} naive and \EtwoVgSweepRunsCensored{} sweep runs censored).
+Lines are least-squares fits on $n \geq \EtwoVgFitMin$; grey curves are $c\,n^3$ and $c\,n^2 \log n$ scaled to the fitted points.
+Naive: slope \EtwoVgNaiveSlopePM{} (theory \EtwoVgNaiveTheorySlope); rotational sweep: \EtwoVgSweepSlopePM{} (theory \EtwoVgSweepTheorySlope{} for $n^2 \log n$ on this range).
+DEV timings.}
+\label{fig:e2-vg}
+\end{figure}
+
+\paragraph{Visibility graph}
+\Cref{fig:e2-vg} compares the two constructions of $G_{\mathrm{vis}}$.
+The naive method has slope \EtwoVgNaiveSlopePM{} (theory \EtwoVgNaiveTheorySlope{} for $O(n^3)$), and the rotational sweep has slope \EtwoVgSweepSlopePM{} (theory \EtwoVgSweepTheorySlope{} for $O(n^2 \log n)$ on this range); a fit on the per-map medians instead of the per-$n$ medians gives \EtwoVgNaivePerMapSlopePM{} and \EtwoVgSweepPerMapSlopePM{}.
+The naive slope is well below the cubic bound because $O(n^3)$ is a worst case: the naive method tests each of the $O(n^2)$ vertex pairs against the obstacle edges, but the scan stops at the first edge that blocks the segment, and on these maps most pairs are blocked after a short prefix of the edge list.
+The cubic cost is reached only when most pairs are mutually visible, so that every scan runs to the end.
+The sweep slope is slightly below the slope of $n^2 \log n$, which is consistent with $O(n^2 \log n)$ as an upper bound; on this range the logarithmic factor is not separated from the per-source overhead that is linear in $n$ (\cref{sec:analysis-visgraph}, Point~4).
+The sweep is faster than the naive method from $n = \EtwoVgCrossoverN$ on, and at $n = \EtwoVgNmax$ it takes \EtwoVgSweepTimeNmax{} against \EtwoVgNaiveTimeNmax{}, a factor of \EtwoVgSpeedupNmax.
+\todoA{Check the early-exit explanation of the naive slope against \texttt{visgraph/naive.py}, or add a mostly-visible map family to show the $n^3$ regime (docs/review\_queue.md, Week~5 visibility graph).}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{e2_gcs_loglog.pdf}
+\caption{E2, GCS: cvxpy compile time (canonicalisation) and Clarabel solve time of the convex relaxation against the number of regions $K$ on \texttt{random\_nonconvex} maps, one point per map and decomposition setting (median over the rounding seeds).
+Left: CDT refined by a maximum triangle area, fit on $K \geq \EtwoGcsCdtFitMin$; solve \EtwoGcsCdtSolveSlopePM, compile \EtwoGcsCdtCompileSlopePM.
+Middle: box covers, fit on $K \geq \EtwoGcsBoxesFitMin$; solve \EtwoGcsBoxesSolveSlopePM, compile \EtwoGcsBoxesCompileSlopePM.
+Right: exact MICP on box covers (one thread, time limit); hollow markers hit the limit and are not fitted, so the solve slope \EtwoGcsMicpSolveSlopePM{} rests on \EtwoGcsMicpSolvePoints{} points.
+Runs where $s$ and $t$ are disconnected in the region graph or the solver failed have no solve time and are left out (counts in the panel titles).
+DEV timings.}
+\label{fig:e2-gcs}
+\end{figure*}
+
+\paragraph{GCS}
+\Cref{fig:e2-gcs} separates the two parts of the relaxation time that Global rule~5 asks to keep apart: the cvxpy compile time and the solver time.
+On refined CDTs the solve time grows with slope \EtwoGcsCdtSolveSlopePM{} in $K$, while the compile time grows only with slope \EtwoGcsCdtCompileSlopePM, so the solver dominates the relaxation on large covers.
+A CDT is a planar triangulation, so its number of edges grows linearly with $K$ (slope \EtwoGcsCdtEdgesVsRegionsSlopePM), and the solve time against the number of edges has nearly the same slope, \EtwoGcsCdtSolveVsEdgesSlopePM.
+Box covers behave differently because the boxes overlap: every box meets many others, and the number of edges grows with slope \EtwoGcsBoxesEdgesVsRegionsSlopePM{} in $K$, close to quadratic.
+This explains most of the steep solve slope \EtwoGcsBoxesSolveSlopePM{} in $K$, which is \EtwoGcsBoxesSolveVsEdgesSlopePM{} against the number of edges; the compile time of box covers grows with slope \EtwoGcsBoxesCompileSlopePM.
+The exact MICP is a different regime: its solve time rises with slope \EtwoGcsMicpSolveSlopePM{} on the few box covers it solves within the limit, and \EtwoGcsMicpTimeLimit{} of its \EtwoGcsMicpRuns{} runs stop at the limit, which is what NP-hardness (\cref{thm:gcs-np-hard}) leads one to expect, although the fit range is far too short to tell a polynomial from an exponential.
+Clarabel reports \texttt{optimal\_inaccurate} on \EtwoGcsCdtInaccurate{} of the \EtwoGcsCdtRuns{} CDT runs and fails on \EtwoGcsCdtSolverError{} of them; these runs are kept in the fits (inaccurate) or counted (failed).
+\todoB{Check the compile-vs-solve reading and the edge-count explanation for box covers; decide on the Clarabel accuracy issue before the final E2 run (docs/review\_queue.md, Week~5 GCS scaling).}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{e2_prm_loglog.pdf}
+\caption{E2, PRM* (radius variant): roadmap build time (left) and number of collision checks (right) against the number of samples $N$ on \texttt{random\_nonconvex} maps, one point per map (median over the method seeds), fit on $N \geq \EtwoPrmFitMin$ (\EtwoPrmFitPoints{} points, \EtwoPrmCensored{} censored).
+Build time: slope \EtwoPrmBuildSlopePM; collision checks: slope \EtwoPrmChecksSlopePM; $N \log N$ has slope \EtwoPrmTheorySlope{} on this range (dotted).
+DEV timings.}
+\label{fig:e2-prm}
+\end{figure*}
+
+\paragraph{PRM*}
+In \cref{fig:e2-prm} the build time of PRM* grows with slope \EtwoPrmBuildSlopePM{} and the number of collision checks with slope \EtwoPrmChecksSlopePM, both above the slope \EtwoPrmTheorySlope{} that $N \log N$ (\cref{prop:prm-cost}) has on the same range.
+The excess is a finite-$N$ boundary effect, not a different asymptotic order.
+The expected number of neighbours of a sample is $O(\log N)$ only when its connection disc of radius $r(N)$ lies inside $\Xfree$; for small $N$ the disc is large and much of it is cut off by obstacles and by the workspace boundary, so samples have fewer neighbours than the asymptotic count.
+As $r(N)$ shrinks, a growing share of the discs lies entirely in free space: the number of checks per $N \ln N$ rises from \EtwoPrmChecksPerNlogNmin{} at $N = \EtwoPrmNmin$ to \EtwoPrmChecksPerNlogNmax{} at $N = \EtwoPrmNmax$ and levels off at the largest sizes, after which the slope should approach that of $N \log N$.
+The build time grows slightly faster than the number of checks, which points to a cost per check that rises with $N$ (memory traffic of the growing adjacency lists on a shared CPU).
+\todoC{Confirm the levelling-off with the per-$N$ ratios in results/e2/README.md, and check the cost-per-check explanation on the idle-machine run.}
 
 \subsection{E3: Profiling}
 \label{sec:results-e3}
-\todoC{figures/fig\_profile.pdf (Plan §9.1.3).}
+% Status: HYBRID draft (W5-R1); owners A, B, C must review.
+\todoC{DEV timings (profiler overhead on a shared CPU): re-run on idle machine via scripts/run\_week5\_timing.sh.}
+E3 explains the E2 slopes by profiling one run per method and splitting its time into stages (\cref{fig:e3}).
+
+\begin{figure*}[t]
+\centering
+\begin{subfigure}{\textwidth}
+\centering
+\includegraphics[width=\textwidth]{e3_vg.pdf}
+\caption{Rotational sweep on \texttt{random\_nonconvex} maps: phases from \texttt{line\_profiler}, rescaled to the unprofiled run time (\EthreeSweepMaps{} maps per size, $n = \EthreeSweepNSmall$ and $n = \EthreeSweepN$); right: A* expanded nodes against $|V|$.}
+\label{fig:e3-vg}
+\end{subfigure}
+
+\medskip
+\begin{subfigure}{\textwidth}
+\centering
+\includegraphics[width=0.8\textwidth]{e3_gcs.pdf}
+\caption{GCS pipeline (CDT, mixed rounding) on one \texttt{random\_nonconvex} map at three refinements ($K = \EthreeGcsSmallRegions$, \EthreeGcsMediumRegions, \EthreeGcsLargeRegions); left: stage times, right: shares.}
+\label{fig:e3-gcs}
+\end{subfigure}
+
+\medskip
+\begin{subfigure}{\textwidth}
+\centering
+\includegraphics[width=0.8\textwidth]{e3_prm.pdf}
+\caption{PRM* (radius variant, $N = \EthreePrmSamples$) on a random non-convex map, a random convex map and a maze; shares of the profiled (cProfile) run time.}
+\label{fig:e3-prm}
+\end{subfigure}
+\caption{E3 profiles of the three methods. Each method spends most of its time in one stage: the status tree for the sweep, the per-path restriction and the relaxation solve for GCS, and the segment checks for PRM*. DEV timings; profiler overhead inflates stages made of many small Python calls.}
+\label{fig:e3}
+\end{figure*}
+
+\paragraph{Visibility graph}
+The status tree of the sweep, a \texttt{SortedList} keyed by the distance along the current ray, dominates the profile (\cref{fig:e3-vg}): its share of the run time is \EthreeSweepStatusShareSmall{} at $n = \EthreeSweepNSmall$ and \EthreeSweepStatusShare{} at $n = \EthreeSweepN$.
+In cProfile, the insertions and deletions alone take \EthreeSweepSortedListShare{} of the build at $n = \EthreeSweepN$, and the comparator that evaluates the distance of an edge along the ray takes \EthreeSweepComparatorShare{} (these two overlap, since the comparator is called inside the tree operations).
+The visibility tests drop from \EthreeSweepVisShareSmall{} to \EthreeSweepVisShare, and the angular sort stays at about \EthreeSweepSortShare.
+The A* query is negligible: it expands a median fraction \EthreeAstarExpandedFrac{} of the graph nodes, and the number of expanded nodes grows with slope \EthreeAstarExpandedSlopePM{} in $|V|$.
+
+\paragraph{GCS}
+On the two larger covers, the most expensive stage is not the relaxation but the restriction of \cref{lem:restriction}: rebuilding and compiling a cvxpy problem for every candidate path takes \EthreeGcsMediumRestrictionCvxpyShare{} of the pipeline at $K = \EthreeGcsMediumRegions$ and \EthreeGcsLargeRestrictionCvxpyShare{} at $K = \EthreeGcsLargeRegions$ (\cref{fig:e3-gcs}).
+The Clarabel solve of the relaxation takes \EthreeGcsMediumSolveShare{} and \EthreeGcsLargeSolveShare{}, so at the largest size the two stages are about equal; building and compiling the relaxation itself takes only \EthreeGcsLargeBuildCompileShare, and the decomposition and region graph \EthreeGcsLargeDecompShare.
+The restriction is an engineering cost, not an algorithmic one: each restriction is a small SOCP (\cref{eq:restriction}), and a parametrised cvxpy problem would avoid most of the rebuilding.
+\todoB{Decide whether to parametrise the restriction before the final runs (docs/review\_queue.md, ``Restriction is slow''); it changes GCS online times and would need a new E1 tag.}
+
+\paragraph{PRM*}
+Collision checking dominates PRM* (\cref{fig:e3-prm}): the segment checks of the kernel take \EthreePrmNonConvexKernelShare{} of the run on the random non-convex map, \EthreePrmConvexKernelShare{} on the random convex map and \EthreePrmMazeKernelShare{} on the maze, and the roadmap bookkeeping (edge loop and adjacency lists) takes most of the rest (\EthreePrmNonConvexBookkeepingShare{} and \EthreePrmConvexBookkeepingShare{} on the random maps).
+The near-neighbour queries and the union-find are small, so the slope of the build time in \cref{fig:e2-prm} is essentially the slope of the number of checks times the cost per check.
+The maze is the extreme case because its merged wall polygons defeat the bounding-box prefilter, so almost every candidate edge goes to the full segment test.
 
 \subsection{E4: Design Choices and Ablations}
 \label{sec:results-e4}
@@ -37,7 +145,42 @@
 
 \subsection{Comparison with Published Results}
 \label{sec:results-paper}
-\todoB{tables/tab\_paper\_comparison.tex: maze tightness, scaling (Plan §9.1.3).}
+% Status: HYBRID draft (W5-R1); owner B must review. Each difference needs a cause agreed by the team (W5-Team#2).
+\Cref{tab:repro} sets our numbers next to the headline numbers of the GCS papers.
+\todoB{Verify every paper value in \cref{tab:repro} (the PAPER constants in analysis/repro.py) against the published versions; the table marks them ``verify''.}
+
+\input{tables/repro.tex}
+
+\paragraph{Maze: reproduced}
+The Science Robotics paper reports a relaxation gap of \ReproPaperMazeDelta{} on a maze of \ReproPaperMazeCells{} cells from which \ReproPaperWallsRemoved{} walls are removed, so that the maze has loops~\cite{marcucci2023motion}.
+On our version of this maze (\texttt{maze\_loops}, \ReproMazeSeeds{} seeds), the relaxation is tight up to solver tolerance on CDT covers ($\drelax$ median \ReproMazeDeltaCdt, maximum \ReproMazeDeltaMaxCdt) and nearly tight on Hertel--Mehlhorn covers (median \ReproMazeDeltaHm, maximum \ReproMazeDeltaMaxHm), and the rounded path reaches $\Lstar$ ($\dopt$ \ReproMazeDeltaOptCdt).
+Trapezoid covers leave a small gap (median \ReproMazeDeltaTrapezoid, maximum \ReproMazeDeltaMaxTrapezoid) but still round to $\Lstar$.
+Box covers show the other side of \cref{prop:under-cover}: their relaxation is almost tight ($\drelax$ median \ReproMazeDeltaBoxesThird{} and \ReproMazeDeltaBoxesTenth{} for the two box sizes), yet the path is longer than $\Lstar$ by \ReproMazeDeltaOptBoxesThird{} and \ReproMazeDeltaOptBoxesTenth, because the boxes do not cover the free space and the gap is certified only with respect to the cover (\cref{cor:certified-gap}).
+On the perfect mazes of E1, whose region graph is a tree, every cover gives $\drelax = \ReproMazePerfectDeltaCdt$ trivially.
+The instances are not identical: our maze generator and our decompositions differ from the paper's (\ReproMazeRegionsCdt{} CDT regions against \ReproPaperMazeCells{} cells), so the agreement is qualitative.
+
+\paragraph{Relaxation tightness: differs}
+The SIAM paper reports that the relaxation is tight in almost all of its random instances~\cite{marcucci2024shortest}.
+On \ReproTightGraphs{} region graphs of our two random families, the relaxation gap has median \ReproTightMedian{} [IQR \ReproTightQOne--\ReproTightQThree] and only \ReproTightFracTight{} of the graphs are tight ($\delta \leq \ReproTightTol$); without the two-cycle rows (\cref{eq:micp-2cycle}) the median is \ReproTightNoCycleMedian{} and \ReproTightNoCycleFracTight{} are tight.
+We attribute the difference to the instance type.
+The paper's random instances are not cover graphs of a planar free space, whereas ours are CDT and Hertel--Mehlhorn covers of polygonal maps, whose region graphs have many short cycles around each obstacle, and our path-safe edge constraint (\cref{def:gcs-planning}) changes the model the relaxation is taken of.
+\todoB{Agree on the cause of the tightness difference with the team (W5-Team\#2); check the description of the paper's instances in \cite[Sec.~9.2]{marcucci2024shortest} before stating it.}
+
+\paragraph{Scaling with the number of boxes: qualitative}
+\Cref{fig:repro-scaling} repeats the scaling experiment of the fast path planning (FPP) paper (T-RO 2024, Sec.~VII-B) on box covers with \ReproBoxesFitMin{} to \ReproBoxesFitMax{} boxes.
+The GCS relaxation grows with slope \ReproRelaxSlopePM{} (solver only \ReproRelaxSolveSlopePM).
+Our FPP-lite, which implements only the polygonal phase of FPP (no B\'ezier curves and no preprocessing SOCP), has an offline slope of \ReproFppOfflineSlopePM, close to the linear preprocessing the paper reports (slope \ReproPaperFppOfflineSlope), and an online slope of \ReproFppOnlineSlopePM, so its online time grows much more slowly than the GCS relaxation.
+Because FPP-lite leaves out the expensive parts of FPP, this comparison supports the paper's qualitative claim, that most of the work moves offline and the online query scales sublinearly in the number of boxes, but not its absolute times.
+\todoB{Add a refs.bib entry for the FPP paper (T-RO 2024) and cite it here and in \cref{tab:repro}; state the FPP-lite limitations in \cref{sec:setup} as well.}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{repro_scaling.pdf}
+\caption{Scaling with the number of boxes: GCS relaxation (build, compile and solve; and solver only) and FPP-lite (offline line graph; online Dijkstra and SOCP), one point per run, fit on \ReproBoxesFitMin{} to \ReproBoxesFitMax{} boxes.
+Slopes: relaxation \ReproRelaxSlopePM, FPP-lite offline \ReproFppOfflineSlopePM, online \ReproFppOnlineSlopePM.
+DEV timings.}
+\label{fig:repro-scaling}
+\end{figure}
 
 \subsection{Threats to Validity}
 \label{sec:results-threats}
