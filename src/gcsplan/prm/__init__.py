@@ -12,6 +12,7 @@ from .prmstar import (
     sample_free,
 )
 from .unionfind import UnionFind
+from .map_api import solve_map
 
 __all__ = [
     "K_PRM_DEFAULT",
@@ -24,4 +25,5 @@ __all__ = [
     "prm_star",
     "radius",
     "sample_free",
+    "solve_map",
 ]
