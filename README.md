@@ -12,24 +12,26 @@ Course project for **Advanced Algorithms (Graduate CS)** — partial reproductio
 
 ```text
 advanced-algorithms-project-g6/
+├── docs/
+│   └── fpp_scope.md            # FPP reproduction scope & small-scale §VII-B validation (Thư)
 ├── instances/                  # 4 shared 2D polygonal benchmark maps M01–M04 (.json), schema & rules
 ├── src/                        # Core algorithm implementations & shared utilities
 │   ├── geometry.py             # Shared collision checking & map validation policy
 │   ├── visibility_graph.py     # Visibility Graph + A* (Hiếu)
-│   ├── fpp.py                  # Fast Path Planning — Polygonal Phase (Thư)
+│   ├── fpp.py                  # Fast Path Planning — Offline + Polygonal Phase (Thư)
 │   ├── prm_star.py             # PRM* (Toàn)
 │   └── visualization.py        # Map and shortest-path rendering utilities
 ├── experiments/                # Unified runners & statistical benchmark scripts
 │   ├── run.py                  # Single-run executor for any algorithm on a given map
 │   ├── benchmark_visibility.py # Repeated-run benchmark (30 runs) for median / Q1 / Q3 stats
-│   ├── reproduce_fpp.py        # FPP paper reproduction & small-scale scaling study
+│   ├── reproduce_fpp.py        # FPP §VII-B small-scale scaling study (K = 25, 100, 400)
 │   └── analyze.py              # Result aggregation & gap analysis
-├── results/                    # Raw experiment outputs (.csv) and generated plots
-├── tests/                      # Unit tests (geometry, collision policy, algorithm sanity)
+├── results/                    # Raw experiment outputs (.csv, incl. fpp_scaling.csv) and generated plots
+├── tests/                      # Unit tests (geometry, collision policy, VisGraph, FPP, PRM*)
 ├── report/
 │   ├── sections/               # Report sections (.md / PDF), numbered by section order
-│   └── figures/                # Final figures and charts included in the report
-└── requirements.txt            # Python dependencies
+│   └── figures/                # Final figures and charts (incl. fpp_M01_M04_paths.png, fpp_scaling.png)
+└── requirements.txt            # Python dependencies (numpy, scipy, Shapely, matplotlib, pytest)
 ```
 
 ---
