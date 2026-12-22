@@ -239,7 +239,9 @@ All algorithms share the exact same maps in `instances/`, collision checker in `
 1. **Personal Branches & PRs:** Work on your personal branch (`hieu`, `thu`, `toan`) and open short Pull Requests into `main` for review. Every member must contribute their own Git commits.
 2. **Shared Module Changes:** Notify the entire team **before** modifying `src/geometry.py`, `experiments/run.py` (common runner), `src/gcsplan/`, or any JSON map in `instances/`, as changes affect all three algorithms.
 3. **Report Organization:**
-   * Place drafted report sections (numbered sequentially) in `report/sections/`.
+   * **New report content is written in LaTeX** (decision of 22/12): edit `report/sections/*.tex` (included by `report/main.tex`); do not add new markdown sections.
+   * The existing markdown drafts `report/sections/*.md` stay as they are until they are ported into the `.tex` files (pending, see `migration_status.md`).
+   * Numbers quoted in the text come from generated files (`report/tables/numbers.tex`, `analysis/numbers_tex.py`), never typed by hand.
    * Save all final report plots/charts in `report/figures/`.
 4. **Keep the Repo Clean:** Never commit `.venv/`, `__pycache__/`, draft screenshots, or unnecessary temporary files.
 
