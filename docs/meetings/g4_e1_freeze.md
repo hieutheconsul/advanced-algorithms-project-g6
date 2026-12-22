@@ -12,3 +12,11 @@
 | 8 | Offline/online split | Attaching start/goal to the GCS graph counts as **online** (Plan §1.3), consistent with VG and PRM* |
 
 Still to sign: B and C approve this file (PR review) before the `e1-frozen` tag.
+
+## Amendment (2026-12-22, decided by A) — before the E1 run
+| # | Decision |
+|---|---|
+| 9 | Vectorise the GCS convex restriction (results must be identical within 1e-8; online time expected to roughly halve) |
+| 10 | Fix Clarabel accuracy on larger graphs (scaling/settings) instead of accepting `optimal_inaccurate` |
+
+These change GCS timings, so the freeze tag moves: `e1-frozen-v2` replaces `e1-frozen` once applied and tested.
