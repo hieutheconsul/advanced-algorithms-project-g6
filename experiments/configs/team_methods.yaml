@@ -1,0 +1,19 @@
+# Cross-check of the team's methods (registered in src/gcsplan/methods.py) against our VG sweep.
+#   vg_hieu = src/visibility_graph.py (Hiếu), fpp_thu = src/fpp.py (Thư).
+# Tuning seeds only; not part of E1.
+#   .venv/bin/python experiments/run.py experiments/configs/team_methods.yaml
+#   .venv/bin/python analysis/tables.py milestone results/team_methods/runs.jsonl --out results/team_methods.md
+timeout_s: 120
+tracemalloc: false
+out: results/team_methods/runs.jsonl
+instances:
+  - {family: random_convex, size: 40, seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]}
+  - {family: random_nonconvex, size: 40, seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]}
+  - {family: maze, size: 6, seeds: [0, 1, 2, 3, 4]}
+  - {trap: narrow_gap}
+  - {trap: spiral}
+  - {trap: enclosed_goal}
+methods:
+  - {name: vg_sweep}
+  - {name: vg_hieu}
+  - {name: fpp_thu}

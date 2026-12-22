@@ -391,4 +391,76 @@ def prmstar(instance: Any, params: dict, rng: Any) -> dict:
     return out
 
 
+# ---------------------------------------------------------------------------
+# Team methods (advanced-algorithms-project-g6): wrappers around the team's own
+# modules in ``src/*.py`` with their common interface ``solve(instance_dict, seed)``.
+# The team code is imported unchanged; every returned path is re-checked with our
+# collision kernel (``path_valid``) so the methods double as cross-checks.
+# ---------------------------------------------------------------------------
+
+def _team_module(name: str):
+    """Import ``src.<name>`` from the repo root (the team modules use ``from src.geometry import ...``)."""
+    import importlib
+    import sys
+    from pathlib import Path
+
+    root = str(Path(__file__).resolve().parents[2])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    return importlib.import_module(f"src.{name}")
+
+
+def _team_instance(instance) -> dict:
+    """Our :class:`Instance` as the team's JSON map dict ``{name, bounds, start, goal, obstacles}``."""
+    return {
+        "name": instance.name or f"{instance.family}_{instance.seed}",
+        "bounds": [float(v) for v in instance.bounds],
+        "start": [float(v) for v in instance.start],
+        "goal": [float(v) for v in instance.goal],
+        "obstacles": [[[float(x), float(y)] for x, y in o.vertices] for o in instance.obstacles],
+    }
+
+
+def _team_metrics(instance, res: dict) -> dict[str, Any]:
+    from gcsplan.geometry.visibility import segment_is_free
+
+    path = res.get("path") or []
+    found = bool(res.get("success")) and len(path) >= 2
+    valid = None
+    if found:
+        valid = all(segment_is_free(path[i], path[i + 1], instance) for i in range(len(path) - 1))
+    return {
+        "found": found,
+        "length": _length_or_none(res.get("path_length")) if found else None,
+        "offline_time_s": res.get("offline_time"),
+        "online_time_s": res.get("online_time"),
+        "n_nodes": res.get("n_nodes"),
+        "n_edges": res.get("n_edges"),
+        "n_regions": res.get("n_regions"),
+        "n_waypoints": len(path) if found else 0,
+        "team_status": res.get("status"),
+        "path_valid": valid,  # re-checked with gcsplan's kernel (slit rule included)
+    }
+
+
+@register_method("vg_hieu")
+def _vg_hieu(instance, params: dict, rng) -> dict[str, Any]:
+    """Hiếu's visibility graph + A* (``src/visibility_graph.py``), deterministic."""
+    if params:
+        raise TypeError(f"vg_hieu: takes no params, got {sorted(params)}")
+    vg = _team_module("visibility_graph")
+    return _team_metrics(instance, vg.solve(_team_instance(instance)))
+
+
+@register_method("fpp_thu")
+def _fpp_thu(instance, params: dict, rng) -> dict[str, Any]:
+    """Thư's partial FPP: safe boxes + polygonal phase (``src/fpp.py``), deterministic."""
+    unknown = set(params) - {"optimize_rep_points"}
+    if unknown:
+        raise TypeError(f"fpp_thu: unknown params {sorted(unknown)}; allowed: ['optimize_rep_points']")
+    fpp = _team_module("fpp")
+    res = fpp.solve(_team_instance(instance), optimize_rep_points=params.get("optimize_rep_points", True))
+    return _team_metrics(instance, res)
+
+
 __all__ = ["MethodInfo", "register_method", "get_method", "available_methods"]

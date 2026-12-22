@@ -117,6 +117,12 @@ after the `e1-frozen-v2` tag.
 .venv/bin/python scripts/compare_maps.py --g6 ~/source/advanced-algorithms-project-g6   # -> docs/map_comparison.md
 ```
 
+## Team methods cross-check (vg_hieu, fpp_thu)
+```bash
+.venv/bin/python -m pytest -q tests/test_team_methods.py
+.venv/bin/python experiments/run.py experiments/configs/team_methods.yaml   # 84 runs, ~1 min
+```
+
 ## Before tagging an E1 freeze
 ```bash
 ./scripts/verify_freeze.sh      # tests, milestone table, Drake cross-check, E1 dry-run, numbers.tex (~10 min)
