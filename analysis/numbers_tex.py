@@ -124,7 +124,9 @@ def seconds(x: float, sig: int = 3) -> str:
 
 def se_decimals(se: float, min_d: int = 2) -> int:
     """Decimals that show the first significant digit of ``se`` (0.0188 -> 2, 0.0038 -> 3)."""
-    if se <= 0 or not math.isfinite(se):
+    # Exact linear fits may have tiny nonzero stderr from floating-point noise.
+    # Treat numerical zero as zero so Linux/Windows format the same number.
+    if se <= 1e-10 or not math.isfinite(se):
         return min_d
     return max(min_d, -int(math.floor(math.log10(se))))
 
