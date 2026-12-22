@@ -14,7 +14,7 @@ set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
 
-CONFIG="${1:-experiments/configs/e1.yaml}"
+CONFIG="experiments/configs/e1.yaml"
 OUT_DIR="results/e1"
 LOG="$OUT_DIR/run.log"
 PY=".venv/bin/python"
