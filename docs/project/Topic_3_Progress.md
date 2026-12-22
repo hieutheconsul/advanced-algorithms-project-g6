@@ -1,14 +1,17 @@
-# Topic 3: Progress log (subagent execution)
+# Topic 3: Progress log
 
-> Companion to `Topic_3_Task_Breakdown.md`. Code repo: `~/source/advanced-algorithm` (branch `main`, git identity `huatoanduong <huatoan.duong@gmail.com>`, no remote yet). Open human items: `~/source/advanced-algorithm/docs/review_queue.md`.
-> Last update: 2026-12-21, after the usage-limit interruption.
+> **Work now happens in the team repo** `advanced-algorithms-project-g6` (https://github.com/hieutheconsul/advanced-algorithms-project-g6), Toàn's branch `toan` → PRs into `main`. Toàn's personal repo `~/source/advanced-algorithm` was merged into it with full history on 22/12 and is kept unchanged for reference.
+> Companion files: `docs/HANDOVER.md` (start here), `migration_status.md`, `docs/review_queue.md`, `docs/REPRODUCE.md`, `urgent-plan.md` (team plan, override note at the top).
+> Last update: 2026-12-22, after PR #12.
 
 ## How we run
-- Tasks are grouped into **tracks** (one subagent per track, sequential tasks inside), several tracks in parallel, each with its own files.
+- In the team repo: one change per PR from `toan`; the full test suite runs before every push; git identity `huatoanduong <huatoan.duong@gmail.com>`; push over the SSH alias `github.com-toanduong`; PRs are created with the gh account `huatoanduong` (switch back to the work account afterwards).
+- Anything runnable from the command line is scripted and logged in `docs/REPRODUCE.md`; agents are used only for real coding/writing.
+- Earlier (personal repo): tasks are grouped into **tracks** (one subagent per track, sequential tasks inside), several tracks in parallel, each with its own files.
 - Agents never commit. The main session verifies (`.venv/bin/python -m pytest -q`) and commits per wave with the `huatoanduong` identity.
 - HYBRID/HUMAN items and agent-made decisions go to `docs/review_queue.md`.
 
-## Done and committed
+## Done and committed (personal repo)
 | Commit | Scope |
 |---|---|
 | `d7dbead` | W1 Wave 1: skeleton, pyproject, README, env_check, PR template/CODEOWNERS, ai_use, plan.md draft, requirements matrix, LaTeX skeleton |
@@ -20,7 +23,7 @@
 
 Test status at `497a75c`: 2075 passed, 1 skipped (MOSEK), 1 xfailed (GCS rounding on CDT random_convex size 33 seed 19), 1 xpassed.
 
-## Done after the interruption
+## Done after the interruption (personal repo)
 | Commit | Scope |
 |---|---|
 | `00b2133` | W3 milestone: vg_sweep/gcs in runner, milestone_w3 table (260 runs), metrics schema draft |
@@ -36,12 +39,33 @@ Test status at `497a75c`: 2075 passed, 1 skipped (MOSEK), 1 xfailed (GCS roundin
 
 Test status: 2822 passed, 11 skipped, 2 xpassed. **All agent-doable Week 1–4 cards are done.**
 
-## Current state (2026-12-21)
-- Last commit `dd6fb51`, tag **`e1-frozen`**: G4 decisions applied (incremental PRM* budget, GCS cycle cuts, s/t attach online, e1.yaml frozen, run/progress scripts, milestone re-run).
-- Tests: 2849 passed, 11 skipped, 1 xfailed. No agent running.
-- Milestone (new defaults): VG 20/20 exact; GCS CDT 19/20, HM 19/20 exact; median δ_relax 1.3–3.3%; PRM* median gap 1.1–1.5%.
+## Moved to the team repo (22/12)
+| PR | Merged | Content |
+|---|---|---|
+| #8 | ✅ | Merge of the personal repo with full history (gcsplan package, common runner, stats, LaTeX report drafts, ~2,900 tests); README §1 "Why this experiment framework" (course standard §2.4); override note in `urgent-plan.md`; team single-run script kept as `experiments/run_single.py` |
+| #9 | ✅ | Team methods registered in the runner: `vg_hieu` (src/visibility_graph.py), `fpp_thu` (src/fpp.py) + cross-check config `experiments/configs/team_methods.yaml` (env.json committed, clean tree) |
+| #10 | ✅ | `migration_status.md`; old PRM* prototype `src/prm_star.py` removed → `gcsplan.prm.solve_map` for run_single / visualization / team test |
+| #11 | ✅ | Placeholder `experiments/analyze.py` removed → `analysis/tables.py` + `analysis/stats.py` |
+| #12 | open | Report rule: new content in LaTeX; markdown-to-LaTeX port deferred (open merge decision) |
 
-## Autonomous run plan: Week 5 before E1 (started 2026-12-21, user away)
+Decisions taken for the move (details in `docs/HANDOVER.md` §1): our runner/stats framework is the team standard; GCS is method (b) with FPP as the paper-reproduction part; LaTeX report; generator benchmark (E1, 273 maps) + M01–M04 for illustration; full E1; teammates' code kept and registered as methods.
+
+## Current state (2026-12-22)
+- `main` at PR #11 (`90029b6`); `toan` = `main` + PR #12 + this update. Full suite: **2956 passed**, 14 skipped, 1 xfailed.
+- E1 frozen at tag `e1-frozen-v2` (personal repo; config unchanged in the team repo). **Not run yet** — Toàn runs it.
+- Cross-check of team methods (28 tuning maps): `vg_hieu` = L* on all random maps but slides along touching edges on mazes/traps (no slit rule); `fpp_thu` exact on M01–M04, false "no path" on non-axis-aligned maps (bounding-box decomposition).
+- Report: LaTeX drafts §1–9 + appendix never compiled; markdown sections 01–05, 07 (Hiếu, Thư) not ported yet.
+
+## Next steps (team repo)
+1. **E1 (Toàn):** `cd ~/source/advanced-algorithms-project-g6 && ./scripts/run_e1.sh` overnight (plugged in, idle; ~8–12 h, resumable). Monitor: `.venv/bin/python scripts/progress.py`. Then E1 sanity check, main table, tag `e1-final`.
+2. **Rewrite `urgent-plan.md`** into one team plan (Report Structure mapped to the LaTeX sections, Daily Plan 22–24/12 per member, References & Maps updated).
+3. **M01–M04 in the runner** (loader + `{team: ...}` entries) and path-overlay figure — only with the team's agreement.
+4. **Team decisions:** collision convention (slit rule vs `src/geometry.py`); FPP bounding-box limitation; merge the two FPP reproductions (`experiments/reproduce_fpp.py` vs `analysis/repro.py`).
+5. **Report:** first LaTeX compile; port markdown sections (decide a/b/c first, see `migration_status.md`); new text only in `.tex`; Sections 6–7 from E1.
+6. Final Week 5 timings: `./scripts/run_week5_timing.sh` on an idle machine; video (each member ≥ 5 min); clean re-run; LMS submission by **24/12**.
+
+## History: personal repo (21–22/12)
+### Autonomous run plan: Week 5 before E1 (started 2026-12-21, user away)
 Decision (user): do the Week 5 tuning-seed work now, before E1. Claude runs it unattended; the user checks results on return.
 
 **Phase A: 4 agents in parallel**
@@ -62,7 +86,7 @@ Rules for this phase:
 
 **When you return**: read the "Autonomous run log" below, then `docs/review_queue.md`, then launch E1 (`./scripts/run_e1.sh`) and optionally `./scripts/run_week5_timing.sh` on an idle machine.
 
-## Autonomous run log
+### Autonomous run log
 - (Claude appends one line per finished track/commit here.)
 - `bd073e5` docs/REPRODUCE.md (step-by-step commands). From now on CLI-runnable work is scripted, not given to agents.
 - `53dbcc8` W5 P: plotting helper `analysis/plots.py`; PRM* E2 slope 1.22±0.02 (build), E3 profile (collision checks 84–99%). Dev timings.
@@ -74,20 +98,8 @@ Rules for this phase:
 - **Autonomous run finished (2026-12-22).** Week 5 agent work done except E1-dependent cards. See review_queue "Week 5" sections, then run E1.
 - `47f5eb7` tag **`e1-frozen-v2`** (2026-12-22): vectorised restriction (13–17x faster, identical results), Clarabel static_reg 1e-7 (24/24 optimal, LB valid), `scripts/verify_freeze.sh` passed (2927 tests, milestone unchanged in quality, Drake match 4e-10). **E1 is ready to run.**
 
-## Next steps after the autonomous run
-1. **You run E1 overnight on this Mac (tag e1-frozen-v2)** (plugged in, idle): `cd ~/source/advanced-algorithm && ./scripts/run_e1.sh` (47,775 runs, likely 8–12 h; resumable). Monitor: `.venv/bin/python scripts/progress.py`.
-2. Final E2/E3 timing figures: `./scripts/run_week5_timing.sh` on an idle machine.
-3. After E1: W5-A1 sanity check, W5-C2 E1 main table, tag `e1-final`, G5 gate (extension go/no-go).
-4. Weeks 5–8 per `Topic_3_Task_Breakdown.md` waves 18–29.
-
-## Things you can do yourself any time (saves time)
-- `gh repo create topic3-gcs --private --source=. --push` in the repo, then branch protection, invite B/C, fix CODEOWNERS handles.
-- `brew install --cask basictex`, then `cd report && latexmk -pdf main.tex`; send errors to Claude.
-- Verify `UNVERIFIED` citations in `report/refs.bib`.
-
-## Human to-dos so far (details in docs/review_queue.md)
-- GitHub repo + remote + branch protection + CI check; replace `@B_HANDLE`/`@C_HANDLE`.
-- Kick-off decisions (§13 Q1–Q4), TBDs in `docs/plan.md`.
-- Freeze `docs/schema.md` (EPS policy), confirm the slit rule and the GCS edge-intersection constraint.
-- Verify every citation flagged `UNVERIFIED` and every `\todoA/B/C` in the report.
-- Install LaTeX (or rely on CI) to compile the report for the first time.
+## Human to-dos (details in docs/review_queue.md and migration_status.md)
+- Review/merge PR #12; agree the collision convention and the report merge rule (a/b/c).
+- Run E1 and the final Week 5 timing script on the timing machine.
+- Install LaTeX (or use CI) for the first compile; verify every `UNVERIFIED` citation and every `\todoA/B/C`.
+- Contribution % and AI-use declaration signed by all three.
