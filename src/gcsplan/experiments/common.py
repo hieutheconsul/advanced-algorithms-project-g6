@@ -48,9 +48,11 @@ def import_plugins(modules: list[str] | None) -> None:
 
 
 def build_instance(inst_spec: dict):
-    """Instance from a run spec's ``instance`` entry (``{family,size,seed,params}`` or ``{trap}``)."""
-    from gcsplan.instances import generate, load_trap
+    """Instance from a run spec's ``instance`` entry (``{family,size,seed,params}``, ``{trap}`` or ``{team}``)."""
+    from gcsplan.instances import generate, load_team, load_trap
 
     if "trap" in inst_spec:
         return load_trap(inst_spec["trap"])
+    if "team" in inst_spec:
+        return load_team(inst_spec["team"])
     return generate(inst_spec["family"], int(inst_spec["size"]), int(inst_spec["seed"]), **(inst_spec.get("params") or {}))

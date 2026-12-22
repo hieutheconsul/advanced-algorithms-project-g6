@@ -55,6 +55,14 @@ Run on the official timing machine (this Mac), plugged in, nothing else running.
 .venv/bin/python analysis/tables.py e1 results/e1/runs.jsonl --out report/tables/e1_partial.tex
 ```
 
+## 6b. E1-lite (reduced E1 for the 24/12 deadline, incl. the team's maps M01–M04)
+```bash
+.venv/bin/python -m pytest -q tests/test_team_maps.py                       # M01–M04 load; L* matches the team repo
+.venv/bin/python experiments/run.py experiments/configs/e1_lite.yaml --dry-run   # 6,305 runs, ~1–1.5 h
+./scripts/run_e1.sh experiments/configs/e1_lite.yaml                          # same out file as full E1 (resume-compatible)
+.venv/bin/python scripts/progress.py experiments/configs/e1_lite.yaml
+```
+
 ## 7. Week 5: E2 scaling, E3 profiling, paper reproduction
 PRM* (dev run took ~10 min; final run: set `method_seeds: {start: 0, count: 50}` and `out: results/e2/prm_final.jsonl` in the config):
 ```bash

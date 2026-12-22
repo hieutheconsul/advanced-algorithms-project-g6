@@ -121,8 +121,11 @@ def _instance_specs(entries: Iterable[dict]) -> Iterator[dict]:
         if "trap" in e:
             yield {"trap": str(e["trap"])}
             continue
+        if "team" in e:
+            yield {"team": str(e["team"])}
+            continue
         if "family" not in e or "size" not in e:
-            raise ValueError(f"instance entry needs 'trap' or 'family'+'size': {e!r}")
+            raise ValueError(f"instance entry needs 'trap', 'team' or 'family'+'size': {e!r}")
         seeds = e.get("seeds", [e["seed"]] if "seed" in e else None)
         if seeds is None:
             raise ValueError(f"instance entry needs 'seeds': {e!r}")
@@ -211,10 +214,10 @@ def _base_row(spec: dict, env_info: dict | None = None, cfg_hash: str | None = N
     inst = spec["instance"]
     return {
         "run_id": spec["run_id"],
-        "family": "trap" if "trap" in inst else inst["family"],
+        "family": "trap" if "trap" in inst else ("team" if "team" in inst else inst["family"]),
         "size": inst.get("size"),
         "instance_seed": inst.get("seed"),
-        "instance_name": inst.get("trap"),
+        "instance_name": inst.get("trap") or inst.get("team"),
         "instance": inst,
         "instance_hash": None,
         "method": spec["method"],
