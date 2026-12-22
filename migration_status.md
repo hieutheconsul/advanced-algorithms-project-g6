@@ -24,7 +24,7 @@ Bối cảnh và các quyết định: `docs/HANDOVER.md`, README §1.
 | `src/visibility_graph.py` | Hiếu | ✅ Đã đăng ký thành `vg_hieu` và có cross-check · ⚠️ chưa có slit rule |
 | `src/fpp.py` | Thư | ✅ Đã đăng ký thành `fpp_thu` · ⚠️ chỉ chính xác trên map có obstacle song song với trục |
 | `src/prm_star.py` (prototype 62 dòng, `gamma=35` cố định, `random.Random`) | Toàn | ✅ **Đã bỏ (22/12).** Thay bằng PRM\* của `gcsplan` (γ = 1.1·γ\*, kd-tree, union-find): `gcsplan.prm.solve_map(map_dict, seed)` cho `run_single.py`, `src/visualization.py` (sửa 1 dòng import) và `tests/test_team_prm.py`; số liệu report lấy từ runner (method `prmstar`) |
-| `experiments/analyze.py` (placeholder 7 dòng, "TODO (Toàn)") | Toàn | ❌ **Vẫn là placeholder**, chưa nối với `analysis/tables.py` và `analysis/stats.py` |
+| `experiments/analyze.py` (placeholder 7 dòng, "TODO (Toàn)") | Toàn | ✅ **Đã bỏ (22/12).** Phân tích kết quả dùng `analysis/tables.py` (bảng milestone/E1, gap so với L\*) và `analysis/stats.py` (median/IQR, Wilcoxon, Holm) |
 | `experiments/benchmark_visibility.py` (30 lần lặp, median/Q1/Q3) | Hiếu | ⚠️ Vẫn chạy riêng, chưa dùng runner (dù `vg_hieu` đã chạy được qua runner) |
 | `src/geometry.py` (quy ước va chạm) | Hiếu | ⚠️ Khác với slit rule của `gcsplan`; nhóm chưa quyết định |
 | `instances/M01–M04` | Hiếu | ❌ Runner chưa đọc được; là HANDOVER §4 bước 3 |
@@ -36,5 +36,5 @@ Bối cảnh và các quyết định: `docs/HANDOVER.md`, README §1.
 ## 3. Tóm lại
 
 - **Đã xong:** chuyển code (giữ lịch sử commit), khung thí nghiệm chung, đăng ký `vg_hieu` / `fpp_thu` kèm cross-check, README, HANDOVER.
-- **Còn thiếu, làm được ngay vì là phần của Toàn:** ~~nâng `src/prm_star.py`~~ (xong 22/12), nâng `experiments/analyze.py`; viết lại `urgent-plan.md` thành plan thống nhất của nhóm; cập nhật `docs/project/Topic_3_Progress.md`.
+- **Còn thiếu, làm được ngay vì là phần của Toàn:** ~~nâng `src/prm_star.py`~~ và ~~`experiments/analyze.py`~~ (xong 22/12); viết lại `urgent-plan.md` thành plan thống nhất của nhóm; cập nhật `docs/project/Topic_3_Progress.md`.
 - **Cần nhóm đồng ý:** quy ước va chạm (slit rule), đưa M01–M04 vào runner, gộp hai bản tái lập FPP, port report sang LaTeX.
