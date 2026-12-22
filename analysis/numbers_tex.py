@@ -545,9 +545,9 @@ def _load_jsonl(path: Path) -> list[dict] | None:
 
 def _rel(p: Path, root: Path) -> str:
     try:
-        return str(p.resolve().relative_to(root.resolve()))
+        return p.resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
-        return str(p)
+        return p.as_posix()
 
 
 def build(paths: dict[str, Path], root: Path = ROOT) -> Macros:
