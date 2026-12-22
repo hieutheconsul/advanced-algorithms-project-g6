@@ -23,6 +23,9 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# `pytest` (unlike `python -m pytest`) does not consistently add the repo root.
+# The team `src.*` package and `scripts/` folder both live at repository root.
+pythonpath = ["."]
 
 [tool.setuptools.package-data]
 "gcsplan.instances" = ["traps/*.json"]
