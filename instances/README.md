@@ -1,8 +1,11 @@
 # Shared benchmark maps — frozen input contract
 
-All **four** JSON files M01–M04 use the same `instances/schema.json` contract.
+Two datasets now use the original `instances/schema.json` contract:
 
-## Maps
+- **Primary 30-map benchmark:** [`benchmark30/`](benchmark30/README.md) — 10 simple, 10 cluttered, 10 narrow-passage maps; all obstacles are axis-aligned rectangles with positive clearance. These JSON files are committed and generated through Toàn's registered `gcsplan` framework.
+- **Original case studies:** M01–M04 below — retained for visualization and regression tests. They are not substitutes for the 30-map benchmark.
+
+## Original M01–M04 maps
 
 | ID | Start → Goal | Obstacles | What it tests |
 |---|---|---:|---|
@@ -68,7 +71,7 @@ The numbers above are **illustrative**, not experimental measurements. On failur
 python -m pytest -q tests/test_geometry.py
 python -m src.visualization --all
 python -m src.visualization --all --method visibility
-python -m experiments.run --map instances/M04_complex_maze.json --method visibility
+python -m experiments.run_single --map instances/M04_complex_maze.json --method visibility
 ```
 
-Figures appear under `results/figures/`. PRM* should use multiple documented random seeds for fair statistics; failures must remain in the dataset. The paper reproduction's safe-box scaling study is **separate** from these four shared-map comparisons.
+Figures appear under `results/figures/`. PRM* should use multiple documented random seeds for fair statistics; failures must remain in the dataset. The paper reproduction's 25/100/400 safe-box scaling study is **separate** from the 30-map comparison. Generate/check the fixed inputs with `python scripts/generate_benchmark30.py --check`; see `benchmark30/README.md`.

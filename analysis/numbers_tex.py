@@ -220,7 +220,12 @@ def _loglog_slope(x: Iterable[float], y: Iterable[float]) -> dict | None:
     from scipy.stats import linregress
 
     r = linregress(xa, ya)
-    return {"slope": float(r.slope), "se": float(r.stderr), "n_points": int(len(xa)),
+    # A perfect power law has zero residuals to floating-point precision, but
+    # scipy may report ~1e-8 stderr on some platforms due to 1-rvalue**2
+    # cancellation. Check the actual residuals instead of trusting that value.
+    fitted = r.intercept + r.slope * xa
+    se = 0.0 if np.allclose(ya, fitted, rtol=0.0, atol=1e-12) else float(r.stderr)
+    return {"slope": float(r.slope), "se": se, "n_points": int(len(xa)),
             "fit_range": [float(10 ** xa.min()), float(10 ** xa.max())]}
 
 

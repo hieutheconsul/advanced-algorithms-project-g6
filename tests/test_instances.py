@@ -23,7 +23,8 @@ SEEDS = list(range(0, 100, 7))  # tuning seeds only (Plan §2.4)
 # registry and determinism (all families)
 # --------------------------------------------------------------------------- #
 def test_registry():
-    assert set(FAMILIES) == {"random_convex", "random_nonconvex", "maze"}
+    assert {"random_convex", "random_nonconvex", "maze",
+            "rect_simple", "rect_cluttered", "rect_narrow"} <= set(FAMILIES)
     with pytest.raises(KeyError):
         generate("nope", 10, 0)
 
