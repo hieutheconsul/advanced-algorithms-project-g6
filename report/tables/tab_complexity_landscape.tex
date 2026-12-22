@@ -1,0 +1,23 @@
+% =====================================================================
+% tab_complexity_landscape.tex: complexity landscape (report §3).
+% HAND-WRITTEN, NOT GENERATED (no numbers from results/; Plan §9.1.2).
+% Owner: A (drafted in task W2-R1). Plan refs: §9.1.3 (03_problem), §2.3 row 1.
+% Entries marked UNVERIFIED in refs.bib must be checked before submission (Plan §12).
+% =====================================================================
+\begin{table}[t]
+\centering
+\caption{Complexity landscape of shortest-path problems related to this work.}
+\label{tab:complexity}
+\small
+\begin{tabular}{@{}p{0.40\columnwidth}p{0.30\columnwidth}p{0.22\columnwidth}@{}}
+\toprule
+Problem & Complexity & Reference \\
+\midrule
+2D ESP among polygons (\cref{def:esp}) & in P, $O(n \log n)$ & \cite{hershberger1999optimal} \\
+\quad via the visibility graph & $O(n^2 \log n)$ & \cite{lee1978proximity}, \cite[Ch.~15]{deberg2008computational} \\
+3D ESP among polyhedra & NP-hard & \cite{canny1987new} \\
+Generalised mover's problem & PSPACE-hard & \cite{reif1979complexity} \\
+SPP in GCS (\cref{def:spp-gcs}) & NP-hard & \cite[Thm~1]{marcucci2024shortest} \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,25 @@
+# W5-B5: Euclidean relaxation tightness (Marcucci et al., SIAM J. Optim. 2024, Sec. 9.2, Fig. 5).
+#   .venv/bin/python analysis/repro.py run experiments/configs/repro_tightness.yaml
+# 100 region graphs = 50 tuning maps (2 families x 5 sizes x 5 seeds) x {CDT, HM}.
+# Each run: relaxation with and without the two-cycle rows, and the MICP (SCIP, 1 thread,
+# gap 1e-6, time limit 120 s). delta = (OPT - LB)/OPT. A MICP that is not 'optimal' is censored.
+timeout_s: 400
+tracemalloc: false
+out: results/repro/tightness.jsonl
+plugins: [analysis.repro]
+
+instances:
+  - {family: random_convex, size: 20, seeds: {start: 0, count: 5}}
+  - {family: random_convex, size: 30, seeds: {start: 0, count: 5}}
+  - {family: random_convex, size: 40, seeds: {start: 0, count: 5}}
+  - {family: random_convex, size: 50, seeds: {start: 0, count: 5}}
+  - {family: random_convex, size: 60, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 20, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 30, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 40, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 50, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 60, seeds: {start: 0, count: 5}}
+
+methods:
+  - {name: repro_tightness, params: {kind: cdt, time_limit_s: 120}}
+  - {name: repro_tightness, params: {kind: hm, time_limit_s: 120}}

@@ -1,11 +1,60 @@
+# Python
 __pycache__/
 *.py[cod]
-.venv/
+*.egg-info/
+.eggs/
+build/
+dist/
 .pytest_cache/
-.env
-.DS_Store
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.lprof
+*.prof
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Results (raw data is regenerable; env.json and small summaries stay tracked)
+results/**/*.jsonl
+results/oracle_cache/
+
+# Licences (MOSEK licence is personal, never commit)
+*.lic
+
+# LaTeX
 *.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
 *.log
 *.out
 *.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.run.xml
+*-blx.bib
+report/build/
+
+# PDFs (only generated report figures are tracked)
+*.pdf
+!report/figures/*.pdf
+
+# Media
+media/video/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# --- from the team repo ---
+.env
 *.mp4

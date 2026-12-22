@@ -1,29 +1,24 @@
-"""Run a single map/method and print validated JSON result."""
-import argparse
-import json
-from src.geometry import load_map, free_segment, length
-from src import visibility_graph, prm_star, fpp
+#!/usr/bin/env python
+"""Run an experiment config: one JSON line per run on stdout (W2-C6).
 
-ALGORITHMS = {
-    "visibility": visibility_graph.solve,
-    "prm_star": prm_star.solve,
-    "fpp": fpp.solve,
-}
+Usage::
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--map", default="instances/M01_simple.json")
-    parser.add_argument("--method", choices=ALGORITHMS.keys(), default="visibility")
-    parser.add_argument("--seed", type=int, default=42)
-    args = parser.parse_args()
-    instance = load_map(args.map)
-    result = ALGORITHMS[args.method](instance, seed=args.seed)
-    if result["success"]:
-        path = result["path"]
-        assert path[0] == instance["start"] and path[-1] == instance["goal"], "invalid endpoints"
-        assert all(free_segment(instance, a, b) for a, b in zip(path, path[1:])), "invalid path"
-        assert abs(length(path)-result["path_length"]) < 1e-8, "invalid path length"
-    print(json.dumps({"map": instance["name"], "method": args.method, **result}, ensure_ascii=False, indent=2))
+    .venv/bin/python experiments/run.py experiments/configs/smoke.yaml
+    .venv/bin/python experiments/run.py experiments/configs/smoke.yaml --dry-run
+    .venv/bin/python experiments/run.py CONFIG --out results/x.jsonl --timeout 30 --fail-on-error
+
+The logic lives in :mod:`gcsplan.experiments.runner`; methods are registered in
+:mod:`gcsplan.methods`.
+"""
+
+import sys
+from pathlib import Path
+
+_SRC = Path(__file__).resolve().parents[1] / "src"
+if str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+
+from gcsplan.experiments.runner import main  # noqa: E402
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

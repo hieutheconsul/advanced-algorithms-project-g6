@@ -1,0 +1,38 @@
+% =====================================================================
+% macros.tex: notation macros, theorem environments, \todoA/B/C.
+% Owner: A. Changes by PR only (Plan §9.1.1, §9.1.2).
+% Every macro defined here must also appear in the notation table
+% in sections/A_appendix.tex (Plan §9.1.4 item 7).
+% =====================================================================
+
+% --- Theorem environments (amsthm) -----------------------------------
+% Statements from a paper carry the source in the optional argument,
+% e.g. \begin{theorem}[{\cite[Thm 1]{marcucci2024shortest}}].
+% Our own results are labelled "(this work)".
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+% proof environment comes from amsthm.
+
+% --- Notation macros (never type these symbols by hand) --------------
+\newcommand{\Lstar}{L^{\ast}}                         % optimal path length
+\newcommand{\Lgcs}{L_{\mathrm{GCS}}}                  % GCS path length
+\newcommand{\Lprm}{L_{\mathrm{PRM}^{\ast}}}           % PRM* path length
+\newcommand{\LB}{\mathrm{LB}}                         % lower bound (relaxation)
+\newcommand{\UB}{\mathrm{UB}}                         % upper bound (rounded)
+\newcommand{\drelax}{\delta_{\mathrm{relax}}}         % (UB-LB)/LB
+\newcommand{\dopt}{\delta_{\mathrm{opt}}}             % (UB-OPT)/OPT
+\newcommand{\Xfree}{\mathcal{X}_{\mathrm{free}}}      % free space
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}    % norm, e.g. \norm{x}_2
+
+% --- Colour-coded to-do notes per owner (Plan §9.1.2) ---------------
+% grep -c todo must return 0 before submission.
+\newcommand{\todoA}[1]{\todo[inline,color=blue!20]{\textbf{A:} #1}}
+\newcommand{\todoB}[1]{\todo[inline,color=green!20]{\textbf{B:} #1}}
+\newcommand{\todoC}[1]{\todo[inline,color=orange!25]{\textbf{C:} #1}}

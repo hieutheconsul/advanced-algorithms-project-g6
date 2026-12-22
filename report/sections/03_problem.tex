@@ -1,0 +1,163 @@
+% =====================================================================
+% 03_problem.tex: Problem definition and complexity
+% Owner: A (§4.1 definition, complexity), B (GCS reformulation)
+% Plan refs: §9.1.3 (03_problem row), §4.1, §4.4, §9.1.5 items 4, 5, 12
+% Target length: 1.5 pages
+% The Input/Output/Objective definition below is FROZEN (W1-Rep).
+% Status: HYBRID draft (W2-R1 A part, W2-R2 B part; W4-R1 path-safe GCS model + MICP); owners must review.
+% =====================================================================
+\section{Problem Definition}
+\label{sec:problem}
+
+\subsection{Euclidean Shortest Path among Polygons}
+\label{sec:problem-esp}
+
+\begin{definition}[Euclidean shortest path among polygons]
+\label{def:esp}
+\emph{Input:} a bounded workspace $W \subset \mathbb{R}^2$, a set $\mathcal{O} = \{P_1, \dots, P_m\}$ of pairwise disjoint open polygonal obstacles with $n$ vertices in total, a start $s$ and a goal $g$, both in the free space $\Xfree = W \setminus \bigcup_{i=1}^{m} P_i$.
+\emph{Output:} a polygonal path $\tau \colon [0,1] \to \Xfree$ with $\tau(0) = s$ and $\tau(1) = g$, or the answer ``infeasible'' if no such path exists.
+\emph{Objective:} minimise the Euclidean length $L(\tau)$ of the path.
+We write $\Lstar$ for the optimal length.
+\end{definition}
+
+Paths may touch obstacle boundaries but may not cross obstacle interiors, because the obstacles are open sets.
+
+\begin{remark}[Slit rule, modelling choice of this work]
+\label{rem:slit-rule}
+Two open obstacles may touch along a common edge, or an obstacle may be flush with the boundary of $W$.
+The common edge is then a zero-width ``slit'' that belongs to $W \setminus \bigcup_i P_i$ but has no free space on either side.
+We forbid paths that slide along such a slit: a path must lie in the closure of the interior of the free space, and from now on $\Xfree$ denotes this closed set.
+Without the rule, walls built from touching rectangles would leak, and a goal enclosed by four touching rectangles would be reachable.
+Two obstacles that touch at a single point (a pinch point) stay passable.
+All three methods use the same segment test, so they solve the same problem.
+\end{remark}
+\todoA{Team decision pending (docs/review\_queue.md, ``Slit rule''): confirm \cref{rem:slit-rule}, the pinch-point convention and the wording ``closure of the interior''.}
+
+The problem is solvable in polynomial time.
+
+\begin{theorem}[{\cite{hershberger1999optimal}}]
+\label{thm:esp-in-p}
+The Euclidean shortest path among polygons (\cref{def:esp}) is in P.
+It can be computed in $O(n \log n)$ time and $O(n \log n)$ space by the continuous Dijkstra method.
+\end{theorem}
+
+A simpler route, which we implement, builds the visibility graph in $O(n^2 \log n)$ time with a rotational sweep~\cite{lee1978proximity}, \cite[Ch.~15]{deberg2008computational} and runs a graph search on it.
+\todoA{Verify the space bound in \cref{thm:esp-in-p} against \cite{hershberger1999optimal} and the attribution of the $O(n^2 \log n)$ sweep to \cite{lee1978proximity} (Plan §12).}
+
+\subsection{Shortest Paths in Graphs of Convex Sets}
+\label{sec:problem-gcs}
+
+The second method reformulates the problem over a decomposition of $\Xfree$ into convex regions.
+A \emph{graph of convex sets} (GCS) is a directed graph $G = (V, E)$ in which every vertex $v \in V$ carries a non-empty compact convex set $X_v \subset \mathbb{R}^d$ and a point $x_v \in X_v$ that is a decision variable.
+Every edge $e = (u, v) \in E$ carries a convex cost function of its endpoints; in our setting it is the Euclidean distance
+\begin{equation}
+\label{eq:gcs-edge-cost}
+\ell_e(x_u, x_v) = \norm{x_v - x_u}_2 .
+\end{equation}
+
+\begin{definition}[Shortest-path problem in a GCS~\cite{marcucci2024shortest}]
+\label{def:spp-gcs}
+\emph{Input:} a GCS $G = (V, E)$ with convex sets $\{X_v\}_{v \in V}$, convex edge costs $\{\ell_e\}_{e \in E}$, a source $s \in V$ and a target $t \in V$.
+\emph{Output:} a path $p = (s = v_0, v_1, \dots, v_K = t)$ in $G$ that visits each vertex at most once, together with points $x_{v_k} \in X_{v_k}$ for $k = 0, \dots, K$.
+\emph{Objective:} minimise $\sum_{k=1}^{K} \ell_{(v_{k-1}, v_k)}(x_{v_{k-1}}, x_{v_k})$.
+\end{definition}
+
+The framework of \cite{marcucci2024shortest} also allows a convex constraint $(x_u, x_v) \in \mathcal{X}_e$ on the two endpoints of every edge, and our planning model uses one.
+\todoB{Verify that \cite{marcucci2024shortest} states edge constraints $(x_u, x_v) \in \mathcal{X}_e$ as part of the GCS definition (section number), so that \cref{thm:gcs-np-hard} and \cref{lem:perspective-cone} apply unchanged to \cref{def:gcs-planning}.}
+
+\begin{definition}[Path-safe GCS for planning (this work)]
+\label{def:gcs-planning}
+Let $\mathcal{R} = \{X_1, \dots, X_K\}$ be closed convex polygons $X_v = \{x : A_v x \leq b_v\} \subseteq \Xfree$, which we call the \emph{cover}.
+Two regions are \emph{adjacent} if they share a boundary segment of positive length or overlap with positive area; regions that meet in a single point are not adjacent.
+The GCS has one vertex per region and the directed edges $u \to v$ and $v \to u$ for every adjacent pair, a source vertex $s$ with $X_s = \{s\}$ and an edge $s \to v$ for \emph{every} region with $s \in X_v$, and a target vertex $t$ with $X_t = \{g\}$ and an edge $v \to t$ for every region with $g \in X_v$.
+The edge cost is \cref{eq:gcs-edge-cost}, and every region--region edge $e = (u, v)$ carries the edge constraint
+\begin{equation}
+\label{eq:gcs-edge-constraint}
+x_v \in X_u, \quad \text{that is,} \quad x_v \in X_u \cap X_v .
+\end{equation}
+We write $\mathrm{OPT}$ for the optimal value of \cref{def:spp-gcs} on this graph, and $\mathrm{OPT} = \infty$ if no $s$--$t$ path exists.
+\end{definition}
+
+\begin{remark}[Every segment lies in one region]
+\label{rem:gcs-collision-free}
+Let $(s = v_0, v_1, \dots, v_k, v_{k+1} = t)$ be a path with feasible points.
+The segment of the region--region edge $(v_{i-1}, v_i)$ runs from $x_{v_{i-1}} \in X_{v_{i-1}}$ to $x_{v_i} \in X_{v_{i-1}}$ by \cref{eq:gcs-edge-constraint}, so it lies in the convex set $X_{v_{i-1}}$.
+The first segment runs from $s$ to $x_{v_1}$, and both points lie in $X_{v_1}$; the last segment runs from $x_{v_k}$ to $g$, and both points lie in $X_{v_k}$.
+Hence the polyline $s, x_{v_1}, \dots, x_{v_k}, g$ lies in $\bigcup_v X_v \subseteq \Xfree$ and is collision-free, and its length is the GCS cost.
+Without \cref{eq:gcs-edge-constraint}, the segment from $x_u \in X_u$ to $x_v \in X_v$ need not lie in $X_u \cup X_v$, because the union of two convex regions is in general not convex: the segment can cut an obstacle corner, and the optimum can drop \emph{below} $\Lstar$ even on an exact partition (we observed this on a CDT instance during development).
+\end{remark}
+\todoB{Confirm \cref{def:gcs-planning} against \texttt{gcs/graph.py} and \texttt{gcs/relaxation.py} (\texttt{edge\_intersection=True} is the default), and update Plan §4.4 to the path-safe model (docs/review\_queue.md, Week~3, ``GCS model'').}
+
+The problem is a joint discrete choice (the region sequence) and continuous choice (the points $x_v$).
+\todoB{Decision still open (docs/review\_queue.md): keep the perspective MICP here in \cref{sec:problem-gcs} or move it to \cref{sec:algorithms}. Consider a macro for $\mathrm{OPT}$ in macros.tex.}
+
+\paragraph{Perspective MICP}
+Following \cite[Sec.~5]{marcucci2024shortest}, every edge $e = (u, v)$ gets a binary variable $y_e$, which is $1$ if the path uses $e$, and two vectors $z_e, z'_e \in \mathbb{R}^d$, which stand for the products $y_e x_u$ and $y_e x_v$.
+Let $E^{\mathrm{in}}_v$ and $E^{\mathrm{out}}_v$ be the edges that enter and leave $v$, and let $E_{\mathcal{R}} \subseteq E$ be the region--region edges.
+Every set is an H-polytope $X_v = \{x : A_v x \leq b_v\}$; the singletons $X_s$ and $X_t$ are H-polytopes too.
+The MICP is
+\begin{align}
+\min_{y, z, z'} \quad & \sum_{e \in E} \norm{z'_e - z_e}_2 \label{eq:micp-cost} \\
+\text{s.t.} \quad
+& \textstyle\sum_{e \in E^{\mathrm{out}}_s} y_e = \sum_{e \in E^{\mathrm{in}}_t} y_e = 1, \quad \sum_{e \in E^{\mathrm{in}}_s} y_e = \sum_{e \in E^{\mathrm{out}}_t} y_e = 0, \nonumber \\
+& \textstyle\sum_{e \in E^{\mathrm{in}}_v} y_e = \sum_{e \in E^{\mathrm{out}}_v} y_e \leq 1 \quad \forall v \in V \setminus \{s, t\}, \label{eq:micp-flow} \\
+& \textstyle\sum_{e \in E^{\mathrm{in}}_v} z'_e = \sum_{e \in E^{\mathrm{out}}_v} z_e \quad \forall v \in V \setminus \{s, t\}, \label{eq:micp-spatial} \\
+& A_u z_e \leq b_u y_e, \quad A_v z'_e \leq b_v y_e, \quad y_e \geq 0 \quad \forall e = (u, v) \in E, \label{eq:micp-cone} \\
+& A_u z'_e \leq b_u y_e \quad \forall e = (u, v) \in E_{\mathcal{R}}, \label{eq:micp-edge} \\
+& y_{uv} + y_{vu} \leq 1 \quad \forall (u, v) \in E_{\mathcal{R}}, \label{eq:micp-2cycle} \\
+& y_e \in \{0, 1\} \quad \forall e \in E. \label{eq:micp-binary}
+\end{align}
+Constraint \cref{eq:micp-flow} makes the edges with $y_e = 1$ an $s$--$t$ path (possibly with vertex-disjoint cycles, which do not lower the cost); its upper bound $1$ is the \emph{degree cap}.
+Constraint \cref{eq:micp-spatial} says that the path enters and leaves each visited vertex at the same point $x_v$.
+Constraint \cref{eq:micp-cone} is the perspective cone of $X_u$ and $X_v$ (\cref{lem:perspective-cone}): it gives $z_e = y_e x_u$ with $x_u \in X_u$ when $y_e = 1$, and $z_e = 0$ when $y_e = 0$.
+Constraint \cref{eq:micp-edge} is the perspective of the edge constraint \cref{eq:gcs-edge-constraint}: the point $z'_e / y_e$ at which the path enters $v$ also lies in $X_u$.
+Constraint \cref{eq:micp-2cycle} is the \emph{2-cycle cut}.
+The source and target edges fix $z_e = y_e s$ and $z'_e = y_e g$, which is \cref{eq:micp-cone} for the singletons.
+The cost is the perspective of the Euclidean norm, which equals the norm itself because the norm is positively homogeneous.
+The degree cap and the 2-cycle cut are redundant for binary $y$, because a simple path satisfies both, but they tighten the continuous relaxation that branch and bound works on.
+Our MICP uses all of \cref{eq:micp-flow}--\cref{eq:micp-binary}; our relaxation (\cref{def:gcs-relaxation}) uses the degree cap but, by default, not the 2-cycle cut.
+\todoB{Check \cref{eq:micp-cost}--\cref{eq:micp-binary} against \cite[Sec.~5]{marcucci2024shortest} (section number, whether the paper uses the same degree constraints and 2-cycle cuts, and how it treats cycles in graphs that are not acyclic). The defaults (degree cap on in both, 2-cycle cut only in the MICP) are those of \texttt{gcs/relaxation.py} and \texttt{gcs/micp.py}; report them with the E5 gaps.}
+\begin{definition}[Convex relaxation]
+\label{def:gcs-relaxation}
+The convex relaxation replaces \cref{eq:micp-binary} by $0 \leq y_e \leq 1$ (in our default configuration it also omits the 2-cycle cut \cref{eq:micp-2cycle}).
+It is a second-order cone program (SOCP), and we write $\LB$ for its optimal value.
+\end{definition}
+
+\begin{theorem}[{\cite[Thm~1]{marcucci2024shortest}}]
+\label{thm:gcs-np-hard}
+The shortest-path problem in a GCS (\cref{def:spp-gcs}) is NP-hard.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+The reduction is from the Hamiltonian path problem between two given vertices $s$ and $t$ of a directed graph $G = (V, E)$, which is NP-complete.
+Keep the graph $G$, and set $X_s = \{0\}$, $X_t = \{1\}$ and $X_v = [0, 1]$ for every other vertex, with the squared Euclidean edge cost $\ell_e(x_u, x_v) = (x_v - x_u)^2$.
+Consider any $s$--$t$ path with $K$ edges and increments $d_k = x_{v_k} - x_{v_{k-1}}$.
+The increments sum to $x_t - x_s = 1$, so by the Cauchy--Schwarz inequality the cost is $\sum_{k=1}^{K} d_k^2 \geq \frac{1}{K} \bigl(\sum_{k=1}^{K} d_k\bigr)^2 = \frac{1}{K}$, with equality for equally spaced points $x_{v_k} = k / K$.
+The optimal cost of a fixed path is therefore exactly $1/K$, so the optimal cost of the instance decreases as the path gets longer.
+A path that visits each vertex at most once has $K \leq |V| - 1$ edges, so the optimum equals $1 / (|V| - 1)$ if and only if $G$ has a Hamiltonian $s$--$t$ path.
+\end{proof}
+\todoB{W3: write the full proof (Plan §2.2 T2) and check this sketch against \cite[Sec.~3]{marcucci2024shortest}, in particular the exact variant of Hamiltonian path used and the requirement that paths visit each vertex at most once.}
+
+\begin{remark}[{\cite[Thm~2]{marcucci2024shortest}}]
+\label{rem:gcs-np-hard-dag}
+The squared cost in the reduction is not essential.
+The problem stays NP-hard with the Euclidean edge cost \cref{eq:gcs-edge-cost}, even when $G$ is acyclic and the sets $X_v$ are pairwise disjoint.
+\end{remark}
+
+This gives the central contrast of the project.
+The \emph{geometric} 2D problem of \cref{def:esp} is in P (\cref{thm:esp-in-p}), but the \emph{decomposition-based formulation} of \cref{def:spp-gcs} belongs to an NP-hard problem class (\cref{thm:gcs-np-hard}), and it is the convex relaxation of \cref{sec:algorithms} that makes it tractable in practice.
+
+\subsection{Complexity Landscape}
+\label{sec:problem-complexity}
+
+\Cref{tab:complexity} places our problem among related shortest-path and motion-planning problems.
+The polynomial bound of \cref{thm:esp-in-p} depends on the dimension, and the problem becomes hard as soon as the dimension or the number of degrees of freedom grows.
+
+\begin{theorem}[{\cite{canny1987new}, \cite{reif1979complexity}}]
+\label{thm:contrast}
+The Euclidean shortest path among polyhedral obstacles in $\mathbb{R}^3$ is NP-hard~\cite{canny1987new}.
+The generalised mover's problem is PSPACE-hard~\cite{reif1979complexity}.
+\end{theorem}
+\todoA{Verify \cref{thm:contrast} against the primary sources, in particular the exact problem and reduction used by \cite{canny1987new} (Plan §12, §9.1.5 item 12).}
+
+\input{tables/tab_complexity_landscape.tex}

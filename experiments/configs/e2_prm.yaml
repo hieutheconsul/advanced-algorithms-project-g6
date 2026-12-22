@@ -1,0 +1,37 @@
+# E2 for PRM* (W5-C4, Plan W5-C#4, docs/plan.md §7): roadmap build time and collision checks
+# vs the number of samples n, fixed-size mode (no time budget), radius variant, gamma = 1.1 gamma*.
+# Theory: candidate pairs ~ n * pi r(n)^2 * n / mu ~ n log n, so collision checks and build time
+# grow like n log n (a fitted log-log slope slightly above 1 on a finite range).
+#
+# Run (resumable; every run in a fresh single-thread child):
+#   .venv/bin/python experiments/run.py experiments/configs/e2_prm.yaml
+#   .venv/bin/python analysis/plots.py e2_prm results/e2/prm.jsonl      # -> report/figures/e2_prm_loglog.pdf
+#
+# DEV vs FINAL (HYBRID card: the final run is on the official timing machine, docs/plan.md §5):
+#   * DEV (this file as committed): TUNING seeds only (Global rule 3): maps 0-4, method seeds 0-9.
+#   * FINAL: on the official machine, idle, set `method_seeds: {start: 0, count: 50}` (Plan:
+#     50 seeds per n), `out: results/e2/prm_final.jsonl`, and re-run both commands above
+#     (plots.py e2_prm results/e2/prm_final.jsonl). E2 is a scaling study, not a comparative
+#     claim, so tuning-range seeds are fine; switch instances/seeds to >= 1000 only if the
+#     team decides E2 numbers must also come from reporting seeds.
+# n = 2^8 ... 2^15: n = 2^15 takes ~5-6 s per run on the dev machine (fits easily in timeout_s).
+
+timeout_s: 120
+tracemalloc: false          # timing run: tracemalloc inflates pure-Python timings
+out: results/e2/prm.jsonl
+resume: true
+
+instances:
+  - {family: random_nonconvex, size: 100, seeds: {start: 0, count: 5}}
+
+method_seeds: {start: 0, count: 10}
+
+methods:
+  - {name: prmstar, params: {mode: radius, n_samples: 256}}
+  - {name: prmstar, params: {mode: radius, n_samples: 512}}
+  - {name: prmstar, params: {mode: radius, n_samples: 1024}}
+  - {name: prmstar, params: {mode: radius, n_samples: 2048}}
+  - {name: prmstar, params: {mode: radius, n_samples: 4096}}
+  - {name: prmstar, params: {mode: radius, n_samples: 8192}}
+  - {name: prmstar, params: {mode: radius, n_samples: 16384}}
+  - {name: prmstar, params: {mode: radius, n_samples: 32768}}
