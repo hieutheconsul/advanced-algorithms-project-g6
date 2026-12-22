@@ -84,7 +84,7 @@ Everything in this repo, with history. Files/folders that exist in both repos an
 | `analysis/numbers_tex.py` | All numbers quoted in the report | `analysis/numbers_tex.py --out report/tables/numbers.tex` |
 | `analysis/fig_vg.py`, `fig_gcs.py`, `profile_{vg,gcs,prm}.py`, `repro.py` | E2/E3 figures, profiles, paper reproduction | see `docs/REPRODUCE.md` §7 |
 
-After the merge every script must run from the team repo root (all paths are repo-relative); `.venv` is recreated there (`docs/REPRODUCE.md` §0). Team scripts (`experiments/analyze.py`, `benchmark_visibility.py`, `reproduce_fpp.py`, `visualize_visibility.py`, `src/visualization.py`) stay unchanged.
+After the merge every script must run from the team repo root (all paths are repo-relative); `.venv` is recreated there (`docs/REPRODUCE.md` §0). Team scripts (`benchmark_visibility.py`, `reproduce_fpp.py`, `visualize_visibility.py`, `src/visualization.py`) stay unchanged. (22/12: the old placeholders `src/prm_star.py` and `experiments/analyze.py` were removed; PRM* = `gcsplan.prm`, analysis = `analysis/`.)
 
 ---
 

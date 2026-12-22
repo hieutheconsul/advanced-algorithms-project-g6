@@ -32,7 +32,8 @@ src/gcsplan/            # common package: geometry, instances, visgraph, decomp,
 src/*.py                # team modules: geometry.py, visibility_graph.py (Hiếu), fpp.py (Thư), visualization.py
                         # (PRM* is gcsplan.prm; the old prototype src/prm_star.py was removed on 22/12)
 experiments/run.py      # common runner (CONFIG.yaml); experiments/configs/*.yaml (e1 frozen, e2_*, milestone, repro_*)
-experiments/run_single.py, benchmark_visibility.py, reproduce_fpp.py, analyze.py, visualize_visibility.py   # team scripts
+experiments/run_single.py, benchmark_visibility.py, reproduce_fpp.py, visualize_visibility.py   # team scripts
+                        # (result analysis = analysis/tables.py + analysis/stats.py; the placeholder experiments/analyze.py was removed on 22/12)
 instances/              # M01–M04 shared maps, schema.json, README
 analysis/  scripts/     # statistics, tables, figures, profiles; run_e1.sh, progress.py, verify_freeze.sh, ...
 tests/                  # common + team tests (team tests renamed test_team_*.py where names clashed)
