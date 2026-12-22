@@ -30,7 +30,7 @@ Bối cảnh và các quyết định: `docs/HANDOVER.md`, README §1.
 | `instances/M01–M04` | Hiếu | ❌ Runner chưa đọc được; là HANDOVER §4 bước 3 |
 | `experiments/reproduce_fpp.py` (VII-B) và `analysis/repro.py` | Thư / Toàn | ⚠️ Đang có **hai bản tái lập FPP song song**, cần chọn một hoặc gộp lại |
 | `results/visibility_summary.csv`, `fpp_scaling.csv`, `paper_repro.csv` | Hiếu / Thư | ⚠️ Sinh từ script cũ, chưa chạy lại qua runner chung |
-| `report/sections/*.md` (6 file: 01–05, 07) | Hiếu / Thư | ❌ **Chưa port vào LaTeX**; các file `.tex` cũng chưa từng compile |
+| `report/sections/*.md` (6 file: 01–05, 07) | Hiếu / Thư | ⏸ **Để sau (22/12).** Từ giờ nội dung report mới viết bằng LaTeX (`report/sections/*.tex`, README §8). Port 6 file markdown sang LaTeX làm sau; cần quyết định trước: ở các section trùng (problem formulation, VG, phân tích GCS) lấy bản nào làm chính — (a) gộp, văn của tác giả nhóm làm thân bài + chứng minh/số liệu từ LaTeX; (b) LaTeX của Toàn làm chính; (c) giữ cả hai, ghi rõ tác giả. Các file `.tex` chưa từng compile |
 | `video/script.md` | Cả nhóm | ❌ Chưa động tới |
 
 ## 3. Tóm lại
