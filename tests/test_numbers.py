@@ -281,7 +281,7 @@ def test_sources_are_traceable(results_root: Path, tmp_path: Path):
     out = tmp_path / "n.tex"
     nt.main(["--root", str(results_root), "--out", str(out), "--git-hash", "x"])
     parsed = _parse(out.read_text(encoding="utf-8"))
-    assert parsed["EtwoVgNaiveSlope"][1] == "results/e2/vg_slopes.json: methods.vg_naive.fit_per_n_median.slope"
+    assert parsed["EtwoVgNaiveSlope"][1].replace("\\", "/") == "results/e2/vg_slopes.json: methods.vg_naive.fit_per_n_median.slope"
     assert parsed["ReproTightMedian"][1].startswith("results/repro/summary.json: tightness.by.all.on.median")
 
 

@@ -499,6 +499,10 @@ def test_kill_and_restart_leaves_no_duplicates(plugin_dir, tmp_path, sig):
     import signal
     import time
 
+    # SIGKILL is POSIX-only; Windows supports SIGTERM but not SIGKILL.
+    if not hasattr(signal, sig):
+        pytest.skip(f"{sig} is unavailable on this platform")
+
     out = tmp_path / "runs.jsonl"
     n = 8
     cfg_path = _write_cfg(tmp_path / "cfg.yaml", out, n)
