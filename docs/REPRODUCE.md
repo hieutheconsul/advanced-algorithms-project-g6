@@ -112,6 +112,11 @@ after the `e1-frozen-v2` tag.
 ./scripts/run_week5_timing.sh vg prm         # or a subset
 ```
 
+## Map comparison with the team repo
+```bash
+.venv/bin/python scripts/compare_maps.py --g6 ~/source/advanced-algorithms-project-g6   # -> docs/map_comparison.md
+```
+
 ## Before tagging an E1 freeze
 ```bash
 ./scripts/verify_freeze.sh      # tests, milestone table, Drake cross-check, E1 dry-run, numbers.tex (~10 min)
