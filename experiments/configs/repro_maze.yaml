@@ -1,0 +1,29 @@
+# W5-B4: maze reproduction (Marcucci et al., Science Robotics 2023, Sec. 7.2, Fig. 5).
+#   .venv/bin/python analysis/repro.py run experiments/configs/repro_maze.yaml
+# Tuning seeds only (Global rule 3); seed 4 echoes the paper's seed-4 maze, but our generator
+# differs, so it is a different maze. Two maze variants:
+#   maze_loops: our random-DFS maze with 100 random interior walls removed (the paper's recipe,
+#               family registered by the plugin analysis.repro);
+#   maze:       our perfect maze (E1 family). Its walls all touch the border, so the free space is
+#               simply connected and every region graph is a tree: delta_relax = 0 by construction.
+# GCS: randomised rounding as in the paper (N = 10 paths, M = 100 trials), rounding seed 0.
+# L* (vg_sweep) gives delta_opt = (UB - L*)/L*.
+timeout_s: 900
+tracemalloc: false
+out: results/repro/maze.jsonl
+plugins: [analysis.repro]
+method_seeds: [0]
+
+instances:
+  - {family: maze_loops, size: 50, seeds: [0, 1, 2, 3, 4]}
+  - {family: maze, size: 50, seeds: [0, 1, 2, 3, 4]}
+
+methods:
+  - {name: vg_sweep}
+  - {name: gcs, params: {kind: cdt, rounding: random, max_paths: 10, max_trials: 100}}
+  - {name: gcs, params: {kind: hm, rounding: random, max_paths: 10, max_trials: 100}}
+  - {name: gcs, params: {kind: trapezoid, rounding: random, max_paths: 10, max_trials: 100}}
+  # boxes: grid of 150 cells per side (h = 1/3, the middle third of each corridor is free) and
+  # 500 (h = 1/10, corridors 0.8 wide)
+  - {name: gcs, params: {kind: boxes, rounding: random, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 150}}}
+  - {name: gcs, params: {kind: boxes, rounding: random, max_paths: 10, max_trials: 100, decomp_kw: {n_cells: 500}}}

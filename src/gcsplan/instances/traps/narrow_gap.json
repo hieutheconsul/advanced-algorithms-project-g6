@@ -1,0 +1,1 @@
+{"bounds":[0.0,0.0,100.0,100.0],"family":"trap","goal":[90.0,20.0],"meta":{"feasible":true,"gap_width":1.0,"trap":"narrow_gap"},"name":"trap_narrow_gap","obstacles":[[[48.0,0.0],[52.0,0.0],[52.0,49.5],[48.0,49.5]],[[48.0,50.5],[52.0,50.5],[52.0,100.0],[48.0,100.0]]],"params":{"gap":1.0,"wall":4.0},"schema":1,"seed":null,"start":[10.0,80.0]}

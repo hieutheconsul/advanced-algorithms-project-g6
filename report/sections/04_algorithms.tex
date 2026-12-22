@@ -1,0 +1,378 @@
+% =====================================================================
+% 04_algorithms.tex: Algorithms
+% Owner: A (a), B (b), C (c); B creates the file, A and C add their own subsection stubs
+% Plan refs: §9.1.3 (04_algorithms row), §2.3, §4.2--§4.5
+% Target length: 2.5 pages
+% Status: HYBRID draft (W3-R1, W4-R1 for (b): trapezoid, boxes, MICP, mixed rounding): pseudocode and data-structure paragraphs
+% drafted by an agent; each owner must check them against their code.
+% =====================================================================
+\section{Algorithms}
+\label{sec:algorithms}
+
+\todoA{Statement of which code is our own and which libraries serve only as infrastructure (Plan §9.1.3, Global rule 8).}
+\todoA{The six-point paragraphs (Point 1--6) appear both here and in \cref{sec:analysis}; decide where each point lives and delete the duplicates (Plan §9.1.3 puts all six points in 05\_analysis).}
+
+All three methods share one geometry kernel: an orientation predicate with a relative tolerance and a segment test that decides whether a segment lies in $\Xfree$ (\cref{rem:slit-rule}).
+Every algorithm below calls this kernel and never re-implements a geometric test.
+
+% --- (a) owner A ---
+\subsection{(a) Visibility Graph and A*}
+\label{sec:algorithms-visgraph}
+
+\begin{definition}[Visibility graph]
+\label{def:visgraph}
+Let $V$ be the set of obstacle vertices together with $s$ and $g$.
+The visibility graph $G_{\mathrm{vis}} = (V, E_{\mathrm{vis}})$ has an edge $\{u, v\}$ whenever the closed segment $\overline{uv}$ lies in $\Xfree$ (under the slit rule of \cref{rem:slit-rule}), with weight $w(u, v) = \norm{u - v}_2$.
+\end{definition}
+
+The method builds $G_{\mathrm{vis}}$ with the rotational sweep of \cref{alg:visible-vertices}, which is the \textsc{VisibleVertices} procedure of \cite[Sec.~15.2]{deberg2008computational} written for a counterclockwise sweep, and then runs A* (\cref{alg:astar}) from $s$ to $g$.
+\Cref{lem:bend} shows that this returns $\Lstar$.
+
+\begin{algorithm}[t]
+\caption{Rotational sweep (after \cite[Sec.~15.2]{deberg2008computational}).}
+\label{alg:visible-vertices}
+\begin{algorithmic}[1]
+\Function{VisibilityGraph}{$\mathcal{O}, s, g$}
+  \State $V \gets$ vertices of $\mathcal{O}$ $\cup \{s, g\}$; \quad $E_{\mathrm{vis}} \gets \emptyset$
+  \For{each $p \in V$}
+    \For{each $w \in$ \Call{VisibleVertices}{$p, V, \mathcal{O}$}}
+      \State $E_{\mathrm{vis}} \gets E_{\mathrm{vis}} \cup \{\{p, w\}\}$ with weight $\norm{p - w}_2$
+    \EndFor
+  \EndFor
+  \State \Return $(V, E_{\mathrm{vis}})$
+\EndFunction
+\Statex
+\Function{VisibleVertices}{$p, V, \mathcal{O}$}
+  \State Sort $V \setminus \{p\}$ by the counterclockwise angle of $\overrightarrow{pw}$ from the positive $x$-axis, ties by distance to $p$; call the result $w_1, \dots, w_k$
+  \State $\rho \gets$ the half-line from $p$ in the direction of the positive $x$-axis
+  \State $T \gets$ balanced search tree of the obstacle edges not incident to $p$ that $\rho$ properly intersects, ordered by distance from $p$ along $\rho$
+  \State $\mathcal{W} \gets \emptyset$
+  \For{$i \gets 1$ \textbf{to} $k$}
+    \If{\Call{Visible}{$p, w_i, i, T$}}
+      \State $\mathcal{W} \gets \mathcal{W} \cup \{w_i\}$
+    \EndIf
+    \State Delete from $T$ the edges incident to $w_i$ that lie on the clockwise side of $\overrightarrow{p w_i}$
+    \State Insert into $T$ the edges incident to $w_i$ that lie on the counterclockwise side of $\overrightarrow{p w_i}$
+  \EndFor
+  \State \Return $\mathcal{W}$
+\EndFunction
+\Statex
+\Function{Visible}{$p, w_i, i, T$}
+  \If{$\overline{p w_i}$ enters the interior of an obstacle locally at $w_i$, or slides along a slit}
+    \State \Return \textbf{false} \Comment{diagonals, \cref{rem:slit-rule}}
+  \ElsIf{$i = 1$ \textbf{or} $w_{i-1} \notin \overline{p w_i}$}
+    \State $e \gets$ the edge of $T$ closest to $p$ (leftmost leaf)
+    \State \Return \textbf{not} ($e$ exists \textbf{and} $\overline{p w_i}$ intersects $e$ properly)
+  \ElsIf{$w_{i-1}$ is not visible}
+    \State \Return \textbf{false}
+  \Else
+    \State \Return \textbf{not} (some edge of $T$ intersects $\overline{w_{i-1} w_i}$)
+  \EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\todoA{Check \cref{alg:visible-vertices} against \texttt{sweep.py}: de Berg sweeps clockwise and inserts the edges on the clockwise side; this draft mirrors it for a counterclockwise (\texttt{atan2}) sweep. Check also the order of delete and insert at $w_i$ and the collinear rule ($w_{i-1}$) against W3-A2.}
+
+\begin{algorithm}[t]
+\caption{A* with a binary heap and lazy deletion~\cite{hart1968formal}.}
+\label{alg:astar}
+\begin{algorithmic}[1]
+\Function{AStar}{$G = (V, E, w), s, g, h$}
+  \State $d(v) \gets \infty$ for all $v \in V$; \quad $d(s) \gets 0$; \quad $\pi \gets$ empty parent map
+  \State $Q \gets$ binary min-heap holding $(h(s), 0, s)$
+  \While{$Q \neq \emptyset$}
+    \State $(f, d_u, u) \gets$ \Call{PopMin}{$Q$}
+    \If{$d_u > d(u)$}
+      \State \textbf{continue} \Comment{stale entry}
+    \EndIf
+    \If{$u = g$}
+      \State \Return the path $s \leadsto g$ read from $\pi$, and its length $d(g)$
+    \EndIf
+    \For{each edge $(u, v) \in E$}
+      \If{$d(u) + w(u, v) < d(v)$}
+        \State $d(v) \gets d(u) + w(u, v)$; \quad $\pi(v) \gets u$
+        \State \Call{Push}{$Q, (d(v) + h(v), d(v), v)$}
+      \EndIf
+    \EndFor
+  \EndWhile
+  \State \Return \textsc{infeasible} \Comment{open set empty: certificate, \cref{cor:vg-infeasible}}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Data structures}
+The sweep keeps the status $T$ in a balanced search tree (\texttt{sortedcontainers.SortedList}), so every insertion, deletion and minimum query costs $O(\log n)$.
+The order of $T$ is the order in which the \emph{current} ray $\overrightarrow{p w_i}$ meets the edges.
+Edges of disjoint polygons do not cross, so this order never changes while two edges are both in $T$ (\cref{lem:sweep-invariant}).
+The comparator must therefore evaluate both edges on the current ray, and not compare distances that were stored at different angles.
+\todoA{Check that \texttt{sweep.py} keys the status by the distance on the current ray (or an equivalent comparator); keys stored at insertion time are not comparable across angles.}
+The angular order is one sort of $O(n)$ vertices per centre $p$.
+The graph is stored as adjacency lists, which take $O(|V| + |E_{\mathrm{vis}}|) = O(n^2)$ space.
+A* keeps the open set in a binary heap (\texttt{heapq}) with lazy deletion: a vertex is pushed again whenever its tentative distance improves, and stale entries are skipped when they are popped.
+The heuristic is $h(v) = \norm{v - g}_2$.
+
+\paragraph{Point 1: Formal definition and complexity class}
+\todoA{§3.2 point 1 (formal definition and complexity class): ESP among polygons is in P (Lee 1978; Hershberger--Suri 1999) (Plan §2.3 row 1).}
+\paragraph{Point 2: Correctness}
+\todoA{§3.2 point 2 (pseudocode, invariants, termination, guarantee type): sweep invariant (BST holds edges cut by the ray, ordered by distance); A* with consistent heuristic: exact, complete (Plan §2.3 row 2).}
+\paragraph{Point 3: Time and space complexity}
+\todoA{§3.2 point 3 (time/space tied to the data structures): sort + balanced BST: O(n\^{}2 log n) time, O(n\^{}2) space; A* with binary heap: O((V+E) log V) (Plan §2.3 row 3).}
+\paragraph{Point 4: Empirical validation}
+\todoA{§3.2 point 4 (log--log runtime vs size, plus profiling): slope of naive vs sweep construction against n (E2, E3) (Plan §2.3 row 4).}
+\paragraph{Point 5: Design choices and ablation}
+\todoA{§3.2 point 5 (at least one design choice with parameter sensitivity): pruning to convex-vertex / supporting edges, on vs off (E4(iv)) (Plan §2.3 row 5).}
+\paragraph{Point 6: Optimality gap}
+\todoA{§3.2 point 6 (gap vs optimum or lower bound on small instances): it is the optimum; cross-check vs pyvisgraph / Polyanya (Plan §2.3 row 6).}
+
+% --- (b) owner B ---
+\subsection{(b) Decomposition and GCS}
+\label{sec:algorithms-gcs}
+The method has three stages.
+First, it covers $\Xfree$ with convex polygons.
+We implement four covers: the constrained Delaunay triangulation (CDT) of the free space, computed by the \texttt{triangle} library and only cited here; the Hertel--Mehlhorn merge of its triangles (\cref{alg:hertel-mehlhorn})~\cite{hertel1985fast}; the trapezoidal map (\cref{alg:trapezoid})~\cite[Ch.~6]{deberg2008computational}; and an axis-aligned box cover (\cref{alg:boxes}).
+The first three are exact partitions of $\Xfree$; the box cover is an under-cover whose boxes may overlap.
+Second, it solves the convex relaxation (\cref{def:gcs-relaxation}) of the perspective MICP on the path-safe GCS (\cref{def:gcs-planning}, \cref{alg:gcs-relaxation}), which gives the lower bound $\LB$.
+Third, it rounds the fractional flow to region sequences and solves the convex restriction \cref{eq:restriction} for each sequence (\cref{alg:round-restrict}), which gives a collision-free path and the upper bound $\UB$.
+For small instances, the MICP itself is solved by branch and bound and gives $\mathrm{OPT}$.
+\begin{algorithm}[t]
+\caption{Hertel--Mehlhorn merge of a triangulation~\cite{hertel1985fast}.}
+\label{alg:hertel-mehlhorn}
+\begin{algorithmic}[1]
+\Require triangulation $\mathcal{T}$ of $\Xfree$ (CDT); its diagonals $D$, the edges of $\mathcal{T}$ that are not on $\partial \Xfree$
+\Ensure convex regions $\mathcal{R}$ that tile $\Xfree$, and their adjacency graph
+\Function{HertelMehlhorn}{$\mathcal{T}, D$}
+  \State $\mathcal{R} \gets$ the triangles of $\mathcal{T}$, each a counterclockwise vertex list
+  \For{each diagonal $d = \overline{ab} \in D$, in a fixed order}
+    \State $R_1, R_2 \gets$ the current regions on the two sides of $d$
+    \State $Q \gets R_1 \cup R_2$ \Comment{remove $d$, splice the vertex lists}
+    \If{\Call{ConvexAt}{$Q, a$} \textbf{and} \Call{ConvexAt}{$Q, b$}}
+      \State $\mathcal{R} \gets (\mathcal{R} \setminus \{R_1, R_2\}) \cup \{Q\}$
+    \EndIf
+  \EndFor
+  \State Build the adjacency graph: $R \sim R'$ iff they share a boundary segment of positive length
+  \State \Return $\mathcal{R}$ and the adjacency graph
+\EndFunction
+\Statex
+\Function{ConvexAt}{$Q, a$}
+  \State \Return $\textsc{orient}(\mathrm{prev}_Q(a), a, \mathrm{next}_Q(a)) \geq 0$ \Comment{left turn or collinear}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\todoB{Check \cref{alg:hertel-mehlhorn} against \texttt{hertel\_mehlhorn.py} (diagonal order, tolerance in \textsc{orient}, adjacency through a single point at pinch points).}
+
+\begin{algorithm}[t]
+\caption{Trapezoidal map by a vertical slab sweep (\texttt{decomp/trapezoid.py}).}
+\label{alg:trapezoid}
+\begin{algorithmic}[1]
+\Require obstacles $\mathcal{O}$ (counterclockwise), box $W$, tolerance $\varepsilon$
+\Ensure interior-disjoint trapezoids that tile $\Xfree$, and their adjacency
+\Function{Trapezoids}{$\mathcal{O}, W$}
+  \State $B \gets$ the $x$-coordinates of all obstacle vertices and of the two vertical sides of $W$, sorted; snap values closer than $\varepsilon$ into one
+  \State $\mathcal{P} \gets \emptyset$
+  \For{each slab $[b_j, b_{j+1}]$ between consecutive values of $B$}
+    \State $S \gets$ the non-vertical obstacle edges that span the slab, sorted by height at the mid-line \Comment{no vertex lies inside a slab}
+    \State Walk up from the bottom of $W$ with an ``inside obstacle'' depth counter; every interval with depth $0$ and width $> \varepsilon$ is a trapezoid $(e_{\mathrm{lo}}, e_{\mathrm{hi}})$
+    \For{each such trapezoid}
+      \If{the previous slab has a trapezoid with the same pair $(e_{\mathrm{lo}}, e_{\mathrm{hi}})$}
+        \State extend that trapezoid to $b_{j+1}$ \Comment{merge: no vertical extension crosses it}
+      \Else
+        \State add a new trapezoid to $\mathcal{P}$
+      \EndIf
+    \EndFor
+  \EndFor
+  \State Adjacency: at every $b \in B$, intersect the vertical sides of the pieces ending and starting at $b$ with a two-pointer sweep; an overlap longer than $\varepsilon$ is an edge
+  \State \Return $\mathcal{P}$ and the adjacency
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+The merged pieces are exactly the trapezoids of the classical trapezoidal map, so there are at most $3n + 1$ of them~\cite[Lemma~6.2]{deberg2008computational}.
+Intervals not wider than $\varepsilon$ are dropped, which removes the zero-width seams between touching obstacles and so implements the slit rule (\cref{rem:slit-rule}); two pieces that meet in a single point are not adjacent.
+Optional extra cut lines, across which pieces are not merged, raise the number of regions for E4.
+\todoB{Check \cref{alg:trapezoid} against \texttt{trapezoid.py}; A reviews the vertical-ray degeneracies (docs/review\_queue.md, W4-B4). Cite the $O(n^2)$ cost of the slab version, or the $O(n \log n)$ expected cost of the randomised incremental construction \cite[Ch.~6]{deberg2008computational} if we only claim the output size.}
+
+\begin{algorithm}[t]
+\caption{Axis-aligned box cover (\texttt{decomp/boxes.py}).}
+\label{alg:boxes}
+\begin{algorithmic}[1]
+\Require instance, grid size $n_x \times n_y$, mode \textsc{maximal} or \textsc{partition}
+\Ensure boxes $\mathcal{B} \subseteq \Xfree$ whose union is the set of free cells, and their adjacency
+\Function{Boxes}{$\mathcal{O}, W, n_x, n_y$}
+  \State Split $W$ into $n_x \times n_y$ equal cells (nested for $n$ and $2n$)
+  \State $F[i, j] \gets$ \textbf{true} iff the interior of cell $(i, j)$ meets no obstacle interior \Comment{exact predicate, R-tree candidates}
+  \State $C \gets$ all \textbf{false}; \quad $\mathcal{B} \gets \emptyset$
+  \For{each cell $(i, j)$ in row-major order from the bottom left}
+    \If{$F[i, j]$ \textbf{and not} $C[i, j]$}
+      \State $b \gets$ the single cell $(i, j)$
+      \If{mode $=$ \textsc{maximal}}
+        \State \textbf{repeat} grow $b$ by one column right, one row up, one column left, one row down, each only if the new strip is all free \textbf{until} no growth \Comment{boxes may overlap}
+      \Else
+        \State grow $b$ right, then up, over free cells with $C = $ \textbf{false} only \Comment{interior-disjoint}
+      \EndIf
+      \State $C[b] \gets$ \textbf{true}; \quad $\mathcal{B} \gets \mathcal{B} \cup \{b\}$
+    \EndIf
+  \EndFor
+  \State Adjacency: positive-area overlap or a shared boundary segment longer than $\varepsilon$; corner contacts are not edges
+  \State \Return $\mathcal{B}$ and the adjacency
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+A prefix-sum table of $F$ answers ``is this strip all free?'' in $O(1)$.
+The cover is inner: free space that is not filled by whole cells is lost, so a passage narrower than a cell disappears, and a start or goal outside every box is reported as uncovered rather than attached to the nearest box (\cref{prop:under-cover}, \cref{prop:gcs-infeasible}).
+
+\begin{algorithm}[t]
+\caption{GCS convex relaxation (one SOCP) and MICP.}
+\label{alg:gcs-relaxation}
+\begin{algorithmic}[1]
+\Require regions $X_v = \{x : A_v x \leq b_v\}$, $v \in V$; directed edges $E_{\mathcal{R}}$ ($u \to v$ and $v \to u$ for every adjacency); start $s$, goal $g$; flag \textsc{relax}
+\Function{GCSProgram}{$\{(A_v, b_v)\}, E_{\mathcal{R}}, s, g$}
+  \State Add a source vertex $s$ with $X_s = \{s\}$ and a target vertex $t$ with $X_t = \{g\}$
+  \State Add the edges $s \to v$ for every region $v$ with $s \in X_v$, and $v \to t$ for every region $v$ with $g \in X_v$
+  \If{$s$ or $g$ lies in no region, or $t$ is not reachable from $s$ (BFS)}
+    \State \Return \textsc{disconnected} \Comment{infeasible relative to the cover, \cref{prop:gcs-infeasible}}
+  \EndIf
+  \State Variables: $y_e$, $z_e, z'_e \in \mathbb{R}^2$ for every $e \in E$; $y_e \in [0, 1]$ if \textsc{relax}, else $y_e \in \{0, 1\}$
+  \State Constraints: flow and degree cap \cref{eq:micp-flow}, spatial conservation \cref{eq:micp-spatial}, perspective cones \cref{eq:micp-cone}, edge constraint \cref{eq:micp-edge}; if not \textsc{relax}, also the 2-cycle cut \cref{eq:micp-2cycle}
+  \State Minimise $\sum_{e \in E} \norm{z'_e - z_e}_2$: interior-point SOCP solver if \textsc{relax}, mixed-integer SOCP solver otherwise
+  \State \Return the optimal value ($\LB$ if \textsc{relax}, $\mathrm{OPT}$ otherwise) and $(y, z, z')$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{MICP}
+The exact MICP (\texttt{gcs/micp.py}) builds the same program with binary $y$ and all of \cref{eq:micp-flow}--\cref{eq:micp-binary}.
+The degree cap and the 2-cycle cut do not change the MICP optimum, but they tighten the relaxation that branch and bound explores; which constraints are on is logged with every run, because it changes the E5 gaps.
+The solver is MOSEK if a licence is available and SCIP otherwise, with one thread, a time limit and a relative MIP gap of $10^{-6}$; on a time-out, the incumbent and the best dual bound are returned.
+The region sequence of the MICP solution is read from the edges with $y_e = 1$ and its waypoints from the entry points $z'_e$.
+\todoB{Confirm solver settings (time limit, MIP gap, MOSEK untested without licence) against \texttt{gcs/solvers.py} before E5.}
+
+\begin{algorithm}[t]
+\caption{Rounding (\textsc{mixed}) and convex restriction.}
+\label{alg:round-restrict}
+\begin{algorithmic}[1]
+\Require relaxed flow $y$ and $\LB$; number of paths $N$ ($10$); number of trials $M$ ($100$); generator $\mathrm{rng}$; tolerance $\varepsilon$ ($10^{-6}$)
+\Function{RoundAndRestrict}{$G, y, \LB, N, M, \mathrm{rng}$}
+  \State $\mathcal{C} \gets$ (\Call{GreedyPath}{$y$}) followed by up to $N$ paths of \Call{FlowDecomposition}{$y$} \Comment{deterministic}
+  \State $\UB \gets \infty$; \quad $\mathcal{S} \gets \emptyset$ \Comment{region sequences already restricted}
+  \For{each $P \in \mathcal{C}$}
+    \If{\Call{Try}{$P$}} \Return \EndIf
+  \EndFor
+  \State $j \gets 0$; \quad $r \gets 0$
+  \While{$r < N$ \textbf{and} $j < M$}
+    \State $j \gets j + 1$; \quad $P \gets$ \Call{RandomWalk}{$y, \mathrm{rng}$}
+    \If{$P \neq$ \textbf{nil} \textbf{and} $P \notin \mathcal{S}$}
+      \State $r \gets r + 1$
+      \If{\Call{Try}{$P$}} \Return \EndIf
+    \EndIf
+  \EndWhile
+  \State \Return $\UB$ and its path
+\EndFunction
+\Statex
+\Function{Try}{$P = (v_1, \dots, v_k)$}
+  \If{$P \in \mathcal{S}$} \Return \textbf{false} \EndIf
+  \State $\mathcal{S} \gets \mathcal{S} \cup \{P\}$
+  \State Solve the restriction \cref{eq:restriction}: $x_0 = s$, $x_k = g$, $x_i \in X_{v_i} \cap X_{v_{i+1}}$
+  \State If its value is below $\UB$, update $\UB$ and the best path
+  \State \Return $(\UB - \LB) / \LB < \varepsilon$ \Comment{early stop: certified optimal}
+\EndFunction
+\Statex
+\Function{RandomWalk}{$y, \mathrm{rng}$}
+  \State $p \gets (s)$; mark $s$ visited
+  \While{$p$ is not empty}
+    \State $u \gets$ last vertex of $p$
+    \If{$u = t$} \Return the regions of $p$ \EndIf
+    \State $C \gets \{e = (u, w) : y_e > 0,\ w \text{ not visited}\}$
+    \If{$C = \emptyset$}
+      \State remove $u$ from $p$ (it stays visited) \Comment{backtrack}
+    \Else
+      \State draw $e = (u, w) \in C$ with probability $y_e / \sum_{e' \in C} y_{e'}$; mark $w$ visited; append $w$ to $p$
+    \EndIf
+  \EndWhile
+  \State \Return \textbf{nil}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\textsc{GreedyPath} is a depth-first search that tries the out-edge with the largest $y_e$ first and backtracks, so it finds a path whenever $t$ is reachable.
+\textsc{FlowDecomposition} repeatedly takes the widest (maximum-bottleneck) $s$--$t$ path in the residual flow and subtracts its bottleneck.
+The deterministic candidates do not count towards $N$, so \textsc{mixed} is never worse than restricting them alone; the purely randomised variant of \cite[Sec.~4]{marcucci2023motion} skips them.
+The restriction is an SOCP; on the facets of an exact partition, each $x_i$ is parametrised as a point of the shared segment, which keeps the problem well conditioned.
+\todoB{Approve \textsc{mixed} as the default before the E1 freeze (docs/review\_queue.md, W4-B3); it changes $\UB$ relative to results/milestone\_w3. Check the section number in \cite{marcucci2023motion} and the default values $N$, $M$, $\varepsilon$ against \texttt{gcs/rounding.py} and \texttt{gcs/solve.py}.}
+
+\paragraph{Data structures}
+Each region is stored in H-form $(A_v, b_v)$, computed once from its counterclockwise vertex list, and the region graph is a directed edge list.
+The relaxation is built in \texttt{cvxpy} with one sparse matrix--vector constraint per constraint family, never a loop over edges, and is solved by an interior-point SOCP solver (Clarabel, one thread); model build, compile and solver time are logged separately, and a result that meets only Clarabel's reduced tolerances is accepted but flagged as inaccurate.
+The rounding keeps $y$ as an array indexed by edge and an out-edge list per vertex, so one random walk costs $O(|E|)$; one generator \texttt{numpy.random.Generator} is passed in, so a seed fixes all walks.
+\todoB{Data structure of the Hertel--Mehlhorn merge (vertex lists, or a DCEL) and its cost.}
+
+\paragraph{Point 1: Formal definition and complexity class}
+\todoB{§3.2 point 1 (formal definition and complexity class): SPP in GCS is NP-hard (marcucci2024shortest Thm 1); contrast 3D ESP NP-hard, motion planning PSPACE-hard (Plan §2.3 row 1).}
+\paragraph{Point 2: Correctness}
+\todoB{§3.2 point 2 (pseudocode, invariants, termination, guarantee type): relaxation $\le$ OPT $\le$ rounded; rounding terminates (bounded trials); no a-priori guarantee but a certified a-posteriori gap; complete relative to the cover (Plan §2.3 row 2).}
+\paragraph{Point 3: Time and space complexity}
+\todoB{§3.2 point 3 (time/space tied to the data structures): MICP size O($|$E$|$) binaries, O(d$|$E$|$) continuous vars; relaxation = one SOCP; CDT O(n log n) (Plan §2.3 row 3).}
+\paragraph{Point 4: Empirical validation}
+\todoB{§3.2 point 4 (log--log runtime vs size, plus profiling): solve time vs \#regions; profile split model build vs solver (E2, E3) (Plan §2.3 row 4).}
+\paragraph{Point 5: Design choices and ablation}
+\todoB{§3.2 point 5 (at least one design choice with parameter sensitivity): decomposition type x \#regions; rounding N paths, M trials; relaxation vs MICP (E4(i)(ii)) (Plan §2.3 row 5).}
+\paragraph{Point 6: Optimality gap}
+\todoB{§3.2 point 6 (gap vs optimum or lower bound on small instances): MICP exact (MOSEK/SCIP) vs relaxation (LB) vs rounded; gap vs L* (E5) (Plan §2.3 row 6).}
+
+% --- (c) owner C ---
+\subsection{(c) PRM*}
+\label{sec:algorithms-prm}
+
+PRM* (\cref{alg:prmstar}) samples $n$ points uniformly from $\Xfree$ and connects every pair of roadmap vertices whose distance is at most the radius $r(N) = \gamma (\log N / N)^{1/d}$, $N = n + 2$, $d = 2$, provided that the segment is free~\cite{karaman2011sampling}.
+The $k$-nearest variant instead connects every vertex to its $k(N) = \lceil k_{\mathrm{PRM}} \log N \rceil$ nearest neighbours.
+A union-find structure tracks the connected components while edges are added, so a disconnected query is answered without running a search.
+
+\begin{algorithm}[t]
+\caption{PRM* with a kd-tree and union-find~\cite{karaman2011sampling}.}
+\label{alg:prmstar}
+\begin{algorithmic}[1]
+\Require instance $(\mathcal{O}, s, g)$; number of samples $n$; mode \textsc{radius} or \textsc{knn}; $\gamma$ or $k_{\mathrm{PRM}}$; generator $\mathrm{rng}$
+\Function{PRMStar}{$\mathcal{O}, s, g, n$}
+  \State $S \gets$ \Call{SampleFree}{$n, \mathrm{rng}$} \Comment{rejection sampling in the bounding box}
+  \State $V \gets S \cup \{s, g\}$; \quad $N \gets |V|$; \quad $E \gets \emptyset$
+  \State $\mathcal{K} \gets$ kd-tree on $V$
+  \State $r \gets \gamma (\log N / N)^{1/2}$; \quad $k \gets \lceil k_{\mathrm{PRM}} \log N \rceil$
+  \State \Call{MakeSet}{$v$} for every $v \in V$
+  \For{each $v \in V$}
+    \If{mode $=$ \textsc{radius}}
+      \State $U \gets \{u \in V : \norm{u - v}_2 \leq r\}$ \Comment{\Call{Near}{$\mathcal{K}, v, r$}}
+    \Else
+      \State $U \gets$ the $k$ nearest neighbours of $v$ \Comment{\Call{Nearest}{$\mathcal{K}, v, k$}}
+    \EndIf
+    \For{each $u \in U \setminus \{v\}$ whose pair $\{u, v\}$ is not yet checked}
+      \If{\Call{SegmentFree}{$u, v$}}
+        \State $E \gets E \cup \{\{u, v\}\}$ with weight $\norm{u - v}_2$; \quad \Call{Union}{$u, v$}
+      \EndIf
+    \EndFor
+  \EndFor
+  \If{\Call{Find}{$s$} $\neq$ \Call{Find}{$g$}}
+    \State \Return \textsc{no path in roadmap} \Comment{early exit; not a certificate}
+  \EndIf
+  \State \Return \Call{AStar}{$(V, E, w), s, g, \norm{\cdot - g}_2$}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\todoC{Check \cref{alg:prmstar} against \texttt{prmstar.py} after W3-C1/C2 (radius via \texttt{query\_pairs}, $k$-nearest via \texttt{query}; whether the $k$-nearest relation is made symmetric).}
+
+\paragraph{Data structures}
+A \texttt{scipy.spatial.cKDTree} on the roadmap vertices answers the radius and $k$-nearest queries.
+Edge collision checks first query a \texttt{shapely.STRtree} of the obstacle bounding boxes and then call the shared segment test only on the obstacles found.
+Connectivity is kept in a union-find structure with path compression and union by rank, so a sequence of $m$ operations costs $O(m \, \alpha(N))$, where $\alpha$ is the inverse Ackermann function.
+The union-find only answers ``are $s$ and $g$ connected?''; it never skips a collision check inside one component, because PRM* needs all edges of the radius graph for asymptotic optimality.
+The roadmap is searched with the same A* (\cref{alg:astar}) as in (a).
+\todoC{Add a citation for the union-find bound (e.g.\ Tarjan 1975 or a textbook) to refs.bib, or drop the bound.}
+
+\paragraph{Point 1: Formal definition and complexity class}
+\todoC{§3.2 point 1 (formal definition and complexity class): same problem as (a); PRM* is an anytime approximation (Plan §2.3 row 1).}
+\paragraph{Point 2: Correctness}
+\todoC{§3.2 point 2 (pseudocode, invariants, termination, guarantee type): probabilistically complete (karaman2011sampling Thm 22), asymptotically optimal (Thm 34) (Plan §2.3 row 2).}
+\paragraph{Point 3: Time and space complexity}
+\todoC{§3.2 point 3 (time/space tied to the data structures): kd-tree O(log n) per query, O(n log n) total; union-find for connectivity (Plan §2.3 row 3).}
+\paragraph{Point 4: Empirical validation}
+\todoC{§3.2 point 4 (log--log runtime vs size, plus profiling): time vs \#samples; profile share spent in collision checks (E2, E3) (Plan §2.3 row 4).}
+\paragraph{Point 5: Design choices and ablation}
+\todoC{§3.2 point 5 (at least one design choice with parameter sensitivity): gamma multiplier; radius vs k-nearest (E4) (Plan §2.3 row 5).}
+\paragraph{Point 6: Optimality gap}
+\todoC{§3.2 point 6 (gap vs optimum or lower bound on small instances): cost / L* vs n (Plan §2.3 row 6).}

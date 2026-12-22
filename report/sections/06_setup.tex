@@ -1,0 +1,30 @@
+% =====================================================================
+% 06_setup.tex: Experimental setup
+% Owner: C
+% Plan refs: §9.1.3 (06_setup row), §2.4, §2.1 (M1, M5), W1-C#6
+% Target length: 1 page
+% =====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Instance Families}
+\label{sec:setup-instances}
+\todoC{Instance families (M1) with figures/fig\_instances.pdf (\textbackslash label\{fig:instances\}) (Plan §2.1, §9.1.3).}
+
+\subsection{Seeds, Budgets and Run Counts}
+\label{sec:setup-seeds}
+All randomness is driven by fixed seeds passed to \texttt{numpy.random.default\_rng}.
+Tuning instances use seeds 0--99 and reporting instances use seeds 1000 and above, so no parameter is tuned on a reported instance.
+\todoC{Copy the final seed split and budget text from docs/plan.md: PRM* 50--100 runs per instance, at least 30 GCS rounding seeds, 5--10 timing repeats for deterministic methods, equal time budget for all methods (Plan §2.4).}
+
+\subsection{Metrics}
+\label{sec:setup-metrics}
+\todoC{Metrics (M5): length, gap vs $\Lstar$, offline/online time, number of regions, success, peak memory (Plan §2.1, §2.4).}
+
+\subsection{Environment}
+\label{sec:setup-env}
+\todoC{tables/tab\_env.tex (\textbackslash label\{tab:env\}): hardware, OS, library and solver versions, commit hash; single-thread settings (Plan §2.4, §9.1.3).}
+
+\subsection{Statistical Protocol}
+\label{sec:setup-stats}
+\todoC{Median and IQR; Wilcoxon (paired) or Mann--Whitney (unpaired) with Holm correction; effect sizes (Plan §2.4, §9.1.6).}

@@ -2,93 +2,198 @@
 
 🔗 **Repository:** https://github.com/hieutheconsul/advanced-algorithms-project-g6
 
-Course project for **Advanced Algorithms (Graduate CS)** — partial reproduction of *Fast Path Planning Through Large Collections of Safe Boxes* (Marcucci et al., 2024), benchmarked against **Visibility Graph + A\*** and **PRM\*** on a shared suite of 2D polygonal environments (`M01`–`M04`).
+Course project for **Advanced Algorithms (Graduate CS)**, Topic 3: shortest collision-free paths for a point robot among 2D polygonal obstacles, comparing
+**(a) Visibility Graph + A\*** (exact optimum), **(b) Graphs of Convex Sets (GCS)** over convex decompositions (relaxation lower bound, randomised rounding, exact MICP on small maps) with a partial reproduction of **Fast Path Planning (FPP)** as the paper-reproduction part, and **(c) PRM\***.
 
-> **Status:** Starter / active development repository. Visibility Graph + A\* and PRM\* are educational prototypes, not validated research-grade algorithms. FPP raises `NotImplementedError` until implementation and validation are completed; no experimental results are claimed until verified.
+> **Status (22/12):** the common experiment framework and the `gcsplan` package (GCS, VG sweep, PRM\*, decompositions, cross-checks, ~2,900 tests) were merged from Toàn's repo with full history; see [`docs/HANDOVER.md`](docs/HANDOVER.md). Team modules in `src/*.py` (geometry, visibility graph, FPP, PRM\* prototype, visualization) are kept unchanged and still work as before.
 
 ---
 
-## 1. Repository Structure
+## 1. Why this experiment framework (decision of 22/12)
+
+The course brief requires experiments that meet a common standard (Plan §2.4 / brief §3.3):
+fixed seeds with separate tuning and reporting seeds, **≥ 30 instances**, PRM\* with **50–100 runs**, **median + IQR**,
+**Wilcoxon / Mann–Whitney with Holm correction**, equal time budgets, and hardware, library/solver versions and the git commit
+recorded with every result. The single-map runner could not meet this without rebuilding it, so the team now uses one
+framework for all methods:
+
+- **Runner:** `experiments/run.py CONFIG.yaml` (fresh process per run, timeouts, resume, one JSONL row per run with environment + git hash).
+- **Methods:** registered in `src/gcsplan/methods.py` (`vg_sweep`, `vg_naive`, `gcs`, `gcs_micp`, `prmstar`, …); the team's VG and FPP are registered as further methods and used as cross-checks.
+- **Benchmark:** generated map families (E1: 273 maps = 3 families × 3 sizes × 30 seeds + 3 traps) for statistics; **M01–M04** stay as illustration maps and for path overlays.
+- **Statistics & tables:** `analysis/stats.py`, `analysis/tables.py`, generated report numbers `analysis/numbers_tex.py`.
+- **Report:** LaTeX in `report/` (`main.tex`, IEEEtran); markdown drafts in `report/sections/*.md` are ported into it.
+
+Every command to reproduce a result is in [`docs/REPRODUCE.md`](docs/REPRODUCE.md).
+
+## 2. Repository structure
 
 ```text
-advanced-algorithms-project-g6/
-├── docs/
-│   └── fpp_scope.md            # FPP reproduction scope & small-scale §VII-B validation (Thư)
-├── instances/                  # 4 shared 2D polygonal benchmark maps M01–M04 (.json), schema & rules
-├── src/                        # Core algorithm implementations & shared utilities
-│   ├── geometry.py             # Shared collision checking & map validation policy
-│   ├── visibility_graph.py     # Visibility Graph + A* (Hiếu)
-│   ├── fpp.py                  # Fast Path Planning — Offline + Polygonal Phase (Thư)
-│   ├── prm_star.py             # PRM* (Toàn)
-│   └── visualization.py        # Map and shortest-path rendering utilities
-├── experiments/                # Unified runners & statistical benchmark scripts
-│   ├── run.py                  # Single-run executor for any algorithm on a given map
-│   ├── benchmark_visibility.py # Repeated-run benchmark (30 runs) for median / Q1 / Q3 stats
-│   ├── reproduce_fpp.py        # FPP §VII-B small-scale scaling study (K = 25, 100, 400)
-│   └── analyze.py              # Result aggregation & gap analysis
-├── results/                    # Raw experiment outputs (.csv, incl. fpp_scaling.csv) and generated plots
-├── tests/                      # Unit tests (geometry, collision policy, VisGraph, FPP, PRM*)
-├── report/
-│   ├── sections/               # Report sections (.md / PDF), numbered by section order
-│   └── figures/                # Final figures and charts (incl. fpp_M01_M04_paths.png, fpp_scaling.png)
-└── requirements.txt            # Python dependencies (numpy, scipy, Shapely, matplotlib, pytest)
+src/gcsplan/            # common package: geometry, instances, visgraph, decomp, gcs, prm, crosscheck, methods, experiments
+src/*.py                # team modules: geometry.py, visibility_graph.py (Hiếu), fpp.py (Thư), prm_star.py, visualization.py
+experiments/run.py      # common runner (CONFIG.yaml); experiments/configs/*.yaml (e1 frozen, e2_*, milestone, repro_*)
+experiments/run_single.py, benchmark_visibility.py, reproduce_fpp.py, analyze.py, visualize_visibility.py   # team scripts
+instances/              # M01–M04 shared maps, schema.json, README
+analysis/  scripts/     # statistics, tables, figures, profiles; run_e1.sh, progress.py, verify_freeze.sh, ...
+tests/                  # common + team tests (team tests renamed test_team_*.py where names clashed)
+report/                 # LaTeX report (main.tex, sections/*.tex) + markdown drafts (sections/*.md), figures/, tables/
+results/  crosscheck/   # results (raw JSONL git-ignored), cross-check tables (pyvisgraph, OMPL, Drake)
+docs/                   # HANDOVER, REPRODUCE, WORKLOG, review_queue, plan, meetings/, project/ (plans), fpp_scope.md
 ```
 
----
+**Ownership** (unchanged; code and report sections per member):
 
-## 2. Team Ownership & Branches
-
-| Member | Branch | Main Responsibility | Supporting Responsibility |
+| Member | Branch | Main responsibility | Supporting responsibility |
 | :--- | :--- | :--- | :--- |
 | **Hiếu** | `hieu` | `src/geometry.py`, `src/visibility_graph.py`, `instances/` | Report integration, video editing, submission |
 | **Thư** | `thu` | `src/fpp.py`, `experiments/reproduce_fpp.py` | Partial FPP reproduction and theoretical analysis |
-| **Toàn** | `toan` | `src/prm_star.py`, `experiments/run.py`, `experiments/analyze.py` | Git setup, experiments, results, README |
+| **Toàn** | `toan` | `src/gcsplan/` (GCS, VG sweep, PRM\*, decompositions), common runner, experiments/statistics | Git setup, experiments, results, README |
 
-* `main`: Protected shared branch containing reviewed and merged code — **do not code or push unfinished features directly to `main`**.
+## 3. Setup (Python 3.12)
 
----
+Python **3.12** is required on every OS. Core code runs natively on macOS, Linux and Windows.
+Drake and OMPL cross-checks (`requirements-extra.txt`) run only on macOS, Linux or WSL2.
 
-## 3. Setup & Quick Start
+> Before your first commit: `git config user.email` must be the email of your GitHub account,
+> and on Windows/WSL2 also run `git config --global core.autocrlf input`.
 
-### Environment Setup
+#### macOS / Linux
+
 ```bash
-python -m venv .venv
-# macOS / Linux:
-source .venv/bin/activate
-# Windows:
-.venv\Scripts\activate
-
+git clone git@github.com:hieutheconsul/advanced-algorithms-project-g6.git
+cd advanced-algorithms-project-g6
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+pip install -e .
+python -c "import gcsplan; print(gcsplan.__version__)"
+pytest -q
 ```
 
-### Run Available Baselines & Tests
-```bash
-# Single run on a specific map
-python -m experiments.run --map instances/M01_simple.json --method visibility
-python -m experiments.run --map instances/M01_simple.json --method prm_star --seed 42
+Optional extras (Drake, OMPL, ...):
 
-# Statistical benchmark (30 repeated runs for median, Q1, Q3)
+```bash
+pip install -r requirements-extra.txt
+```
+
+With [uv](https://docs.astral.sh/uv/) instead of pip (uv downloads Python 3.12 if needed):
+
+```bash
+uv venv --python 3.12 .venv
+. .venv/bin/activate
+uv pip install -r requirements.txt
+uv pip install -e .
+```
+
+#### Windows (native, core code only)
+
+Install Python 3.12 from python.org (tick "Add python.exe to PATH"), then in PowerShell:
+
+```powershell
+git config --global core.autocrlf input
+git clone git@github.com:hieutheconsul/advanced-algorithms-project-g6.git advanced-algorithms-project-g6
+cd advanced-algorithms-project-g6
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+pip install -e .
+python -c "import gcsplan; print(gcsplan.__version__)"
+pytest -q
+```
+
+If `triangle` fails to install on Windows, record it in `docs/env_check.md` right away and use WSL2.
+Do **not** install `requirements-extra.txt` natively on Windows; use WSL2 for that.
+
+#### Windows: WSL2 (for Drake / OMPL cross-checks)
+
+1. In an **administrator** PowerShell, install Ubuntu 24.04 and reboot when asked:
+
+   ```powershell
+   wsl --install -d Ubuntu-24.04
+   ```
+
+2. Open the "Ubuntu 24.04" terminal, create your Linux user, then install Python 3.12
+   (Ubuntu 24.04 ships 3.12; the deadsnakes PPA is the fallback if `python3.12-venv` is missing):
+
+   ```bash
+   sudo apt update
+   sudo apt install -y git build-essential software-properties-common
+   sudo apt install -y python3.12 python3.12-venv python3.12-dev || {
+     sudo add-apt-repository -y ppa:deadsnakes/ppa && sudo apt update &&
+     sudo apt install -y python3.12 python3.12-venv python3.12-dev; }
+   python3.12 --version
+   ```
+
+3. Clone **inside the Linux home directory** (`~/`), never under `/mnt/c/...` (about 10x slower I/O
+   and broken line endings):
+
+   ```bash
+   git config --global core.autocrlf input
+   git config --global user.email "<your GitHub email>"
+   git config --global user.name "<your GitHub username>"
+   mkdir -p ~/source && cd ~/source
+   git clone git@github.com:hieutheconsul/advanced-algorithms-project-g6.git advanced-algorithms-project-g6
+   cd advanced-algorithms-project-g6
+   ```
+
+4. Create the environment and install core + extras:
+
+   ```bash
+   python3.12 -m venv .venv
+   . .venv/bin/activate
+   python -m pip install --upgrade pip
+   pip install -r requirements.txt
+   pip install -e .
+   pip install -r requirements-extra.txt
+   python -c "import pydrake, ompl; print('drake + ompl OK')"
+   pytest -q
+   ```
+
+5. Fill in your row in `docs/env_check.md`.
+
+#### Solvers and licences
+
+- **Clarabel** (SOCP) and **SCIP** via PySCIPOpt (MISOCP) are installed from `requirements.txt` and
+  need no licence; CI uses only these.
+- **MOSEK** (preferred exact MISOCP solver): each member requests a personal academic licence at
+  <https://www.mosek.com/products/academic-licenses/> and places it at `~/mosek/mosek.lic`.
+  Never commit `*.lic` files (they are git-ignored).
+
+#### Reported timings
+
+All reported timings run single-threaded on the designated timing machine:
+
+```bash
+export OMP_NUM_THREADS=1
+```
+
+
+## 4. Quick start
+
+```bash
+# common framework
+.venv/bin/python -m pytest -q                                            # all tests (common + team)
+.venv/bin/python experiments/run.py experiments/configs/smoke.yaml       # small end-to-end run
+.venv/bin/python experiments/run.py experiments/configs/e1.yaml --dry-run
+./scripts/run_e1.sh                                                       # E1 on the timing machine (resumable)
+.venv/bin/python scripts/progress.py                                      # progress / ETA
+
+# team scripts (unchanged behaviour)
+python -m experiments.run_single --map instances/M01_simple.json --method visibility
+python -m experiments.run_single --map instances/M01_simple.json --method prm_star --seed 42
 python -m experiments.benchmark_visibility
-
-# Run unit test suite
-python -m pytest -q
-python -m pytest -q tests/test_geometry.py
-```
-
-### Visualization
-```bash
-# Render all shared maps
-python -m src.visualization --all
-
-# Render Visibility Graph shortest paths on all maps
 python -m src.visualization --all --method visibility
 ```
 
----
+## 5. Experiments
 
-## 4. Common Interface & Environment Contract
+E1 (main comparison, frozen at tag `e1-frozen-v2`, decisions in `docs/meetings/g4_e1_freeze.md`), E2 scaling, E3 profiling and the paper
+reproduction are described in `docs/REPRODUCE.md`; open decisions and checks are in `docs/review_queue.md`.
 
-All algorithms share the exact same maps in `instances/`, collision checker in `src/geometry.py`, and runner entry point in `experiments/run.py`:
+## 6. Team interface (`solve`) and environment contract
+
+All algorithms share the exact same maps in `instances/`, collision checker in `src/geometry.py`, and single-run entry point in `experiments/run_single.py`:
 
 * **Function signature:** Each method exports:
   ```python
@@ -106,7 +211,7 @@ All algorithms share the exact same maps in `instances/`, collision checker in `
 
 ---
 
-## 5. Shared Benchmark Maps & Experimental Protocol
+## 7. Shared maps M01–M04 and protocol
 
 ### Shared Maps (`instances/`)
 * `M01_simple`: Single central obstacle sanity check.
@@ -127,10 +232,10 @@ All algorithms share the exact same maps in `instances/`, collision checker in `
 
 ---
 
-## 6. Collaboration & Git Workflow
+## 8. Collaboration & Git workflow
 
 1. **Personal Branches & PRs:** Work on your personal branch (`hieu`, `thu`, `toan`) and open short Pull Requests into `main` for review. Every member must contribute their own Git commits.
-2. **Shared Module Changes:** Notify the entire team **before** modifying `src/geometry.py`, `experiments/run.py`, or any JSON map in `instances/`, as changes affect all three algorithms.
+2. **Shared Module Changes:** Notify the entire team **before** modifying `src/geometry.py`, `experiments/run.py` (common runner), `src/gcsplan/`, or any JSON map in `instances/`, as changes affect all three algorithms.
 3. **Report Organization:**
    * Place drafted report sections (numbered sequentially) in `report/sections/`.
    * Save all final report plots/charts in `report/figures/`.
@@ -138,7 +243,7 @@ All algorithms share the exact same maps in `instances/`, collision checker in `
 
 ---
 
-## 7. Deliverables & Academic Integrity
+## 9. Deliverables & academic integrity
 
 * **Deliverables:** PDF report, 15–20 minute presentation video (at least 5 minutes per member), runnable source code / README / unit tests, raw experimental data, team contribution declaration, and AI-use statement.
 * **Deadline Check:** Course instructions require submission via LMS at least **2 days before the final exam** — verify the official LMS due date (the group's internal target of 24 December may differ from the effective deadline).

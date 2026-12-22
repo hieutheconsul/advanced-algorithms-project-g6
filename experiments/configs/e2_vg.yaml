@@ -1,0 +1,36 @@
+# E2 scaling of the visibility-graph build (W5-A2, Plan W5-A#2, W5-Pit).
+#   random_nonconvex, n = 2^4 ... 2^11 total obstacle vertices, TUNING instance seeds 0-4
+#   (Global rule 3 / W5-Pit: tuning seeds for size sweeps; reporting seeds >= 1000 are E1 only).
+#   Methods: vg_naive (O(n^3) pair tests) and vg_sweep (Lee's rotational sweep, use_cache off).
+#   Both are deterministic: `repeats: 7` timing repetitions per map, median taken in the analysis.
+#   Timed quantity: metrics.offline_time_s (graph build, time.perf_counter inside the child);
+#   A* (online_time_s) is logged but not part of the fit.
+#
+# Run (dev):   .venv/bin/python experiments/run.py experiments/configs/e2_vg.yaml
+# Dry run:     .venv/bin/python experiments/run.py experiments/configs/e2_vg.yaml --dry-run
+# Fit + plot:  .venv/bin/python analysis/fig_vg.py
+#
+# Timeout: one wall-clock cap per run (child start-up + instance generation + build + A*).
+# 120 s caps the naive build at the largest size; capped runs are kept as status "timeout"
+# rows (censored, Global rule 6), drawn hollow and excluded from the fit, never dropped.
+# Each run is a fresh subprocess with OMP/MKL/OPENBLAS_NUM_THREADS=1 (runner default).
+# Final numbers: re-run on the official timing machine (HYBRID human step); delete or move
+# results/e2/vg.jsonl first, since finished run_ids are skipped on resume.
+
+timeout_s: 120
+tracemalloc: false          # timing run: tracemalloc inflates pure-Python timings
+out: results/e2/vg.jsonl
+
+instances:
+  - {family: random_nonconvex, size: 16, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 32, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 64, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 128, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 256, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 512, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 1024, seeds: {start: 0, count: 5}}
+  - {family: random_nonconvex, size: 2048, seeds: {start: 0, count: 5}}
+
+methods:
+  - {name: vg_naive, repeats: 7}
+  - {name: vg_sweep, repeats: 7}
