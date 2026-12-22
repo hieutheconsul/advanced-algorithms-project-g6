@@ -1,0 +1,17 @@
+# Deterministic 30-map input protocol (10 simple + 10 cluttered + 10 narrow).
+# This QA run covers ONLY Hiếu's VG and Thư's FPP, before Toàn fixes one GCS
+# decomposition and one PRM* time/seed budget in the final four-method config.
+# Generate the corresponding fixed JSON files:
+#    python scripts/generate_benchmark30.py --check
+# Number of run specs: 30 * 2 = 60.
+timeout_s: 120
+tracemalloc: false
+resume: true
+out: results/benchmark30/qa.jsonl
+instances:
+  - {family: rect_simple, size: 1, seeds: {start: 1000, count: 10}}
+  - {family: rect_cluttered, size: 4, seeds: {start: 1000, count: 10}}
+  - {family: rect_narrow, size: 3, seeds: {start: 1000, count: 10}}
+methods:
+  - {name: vg_hieu}
+  - {name: fpp_thu}

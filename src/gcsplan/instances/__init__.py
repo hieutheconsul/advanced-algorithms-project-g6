@@ -7,6 +7,9 @@ family:
   (exact), in the box [0, 100]^2.
 * ``maze``: number of cells per side (``size x size`` grid, unit cells, box
   [0, size]^2).
+* ``rect_simple`` / ``rect_cluttered`` / ``rect_narrow``: fixed axis-aligned
+  rectangular-obstacle layouts; size = 1 / 4 / 3 obstacle rectangles.
+  These 30-map families were added without changing historic generators.
 """
 
 from __future__ import annotations
@@ -15,7 +18,7 @@ from typing import Callable
 
 from gcsplan.geometry.types import Instance
 
-from . import maze, random_convex, random_nonconvex
+from . import axis_rectangles, maze, random_convex, random_nonconvex
 from .io import load_dir, load_instance, save_instance
 from .trap_maps import TRAP_NAMES, load_trap
 
@@ -23,6 +26,9 @@ FAMILIES: dict[str, Callable[..., Instance]] = {
     "random_convex": random_convex.generate,
     "random_nonconvex": random_nonconvex.generate,
     "maze": maze.generate,
+    "rect_simple": axis_rectangles.generate_simple,
+    "rect_cluttered": axis_rectangles.generate_cluttered,
+    "rect_narrow": axis_rectangles.generate_narrow,
 }
 
 
