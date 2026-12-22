@@ -1,0 +1,4 @@
+P,K_boxes,seed,n_vertices,paper_vertices,n_edges,paper_edges,path_length,offline_time_s,online_time_s
+5,25,0,42,38,150,127,6.6418,0.02602,0.03301
+10,100,0,221,179,1059,708,14.2914,0.02533,0.01997
+20,400,0,840,804,3951,3583,29.0532,0.09377,0.04817
