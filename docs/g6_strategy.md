@@ -19,7 +19,7 @@ Highest team grade by the internal deadline 24/12, within the urgent plan's scop
 8. **24/12.** Clean re-run from README, link checks, no new features.
 
 ## Open questions (decisions for you / the team)
-- Is 24/12 the real LMS deadline (course rule: ≥2 days before the exam)?
+- ~~Is 24/12 the real LMS deadline?~~ **Decided: yes, 24/12; Toàn aims to finish everything on 22/12.** Phases 1–7 are compressed into today; phase 8 stays as tomorrow's buffer.
 - Will Hiếu and Thư accept reused components (VG sweep, FPP-lite, GCS theory), and who owns them in the contribution table?
 - Add the extended benchmark (phase 3) to the team plan, or keep only M01–M04?
 - Keep markdown → PDF (pandoc) for the report, as the team does now?
