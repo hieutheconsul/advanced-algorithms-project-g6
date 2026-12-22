@@ -131,3 +131,103 @@ def test_restriction_on_micp_sequence_is_exact():
     mic = solve_gcs_program(g, relax=False, solver="SCIP")
     seq = greedy_path(g, np.round(mic.y))
     assert abs(solve_restriction(g, seq).UB - L) < 1e-6
+
+
+# --------------------------------------------------------------------------- #
+# G4 amendment decision 9: direct Clarabel restriction == cvxpy reference
+# --------------------------------------------------------------------------- #
+DIRECT_CASES = [
+    ("cdt", {}), ("hm", {}), ("trapezoid", {}), ("boxes", {"n_cells": 16}), ("boxes", {"n_cells": 32}),
+    ("cdt", {"max_area": 20}),
+]
+
+
+def _direct_case_graphs(kind, kw, seeds=range(4)):
+    for fam in ("random_convex", "random_nonconvex"):
+        for seed in seeds:
+            inst = generate(fam, 20 + seed, seed)
+            g = build_gcs_graph(decompose(inst, kind=kind, **kw), inst.start, inst.goal)
+            if g.reachable():
+                yield g, seed
+
+
+@pytest.mark.parametrize("kind,kw", DIRECT_CASES, ids=[f"{k}-{'-'.join(f'{a}{b}' for a, b in kw.items()) or 'plain'}"
+                                                       for k, kw in DIRECT_CASES])
+def test_direct_matches_cvxpy(kind, kw):
+    if kind not in available_kinds():
+        pytest.skip(f"decomposition {kind!r} not available")
+    from gcsplan.gcs.rounding import random_path
+
+    n = n_overlap = 0
+    for g, seed in _direct_case_graphs(kind, kw):
+        rel = solve_relaxation(g)
+        rng = np.random.default_rng(seed)
+        cands = candidate_paths(g, rel.y) + [random_path(g, rel.y, rng) for _ in range(3)]
+        for seq in cands:
+            ref = solve_restriction(g, seq, method="cvxpy")
+            new = solve_restriction(g, seq)  # default: direct Clarabel
+            assert new.status == ref.status == "optimal"
+            assert abs(new.UB - ref.UB) <= 1e-8 * ref.UB
+            scale = max(1.0, float(np.abs(ref.waypoints).max()))
+            assert np.abs(new.waypoints - ref.waypoints).max() <= 1e-8 * scale
+            assert new.regions == ref.regions
+            n += 1
+            n_overlap += sum(g.facet(g.edge_id(a, b)) is None for a, b in zip(seq, seq[1:]))
+    assert n > 0
+    if kind == "boxes":
+        assert n_overlap > 0  # the overlap (H-form) branch is exercised
+
+
+def test_conic_data_layout_matches_cvxpy():
+    """The assembled data are cvxpy's own canonical data (why the solutions coincide)."""
+    import gcsplan.gcs.restriction as R
+
+    inst = generate("random_nonconvex", 24, 3)
+    for kind, kw in (("cdt", {}), ("boxes", {"n_cells": 16}), ("trapezoid", {})):
+        if kind not in available_kinds():
+            continue
+        g = build_gcs_graph(decompose(inst, kind=kind, **kw), inst.start, inst.goal)
+        seq = candidate_paths(g, solve_relaxation(g).y)[0]
+        if len(seq) < 2:
+            continue
+        edges = [g.edge_id(a, b) for a, b in zip(seq, seq[1:])]
+        d = R.restriction_conic_data(g, seq, edges)
+        # rebuild the reference model and let cvxpy canonicalise it
+        k = len(seq)
+        x = cp.Variable((k - 1, 2), name="x")
+        cons = []
+        for i, e in enumerate(edges):
+            f = g.facet(e)
+            if f is not None:
+                lam = cp.Variable(name=f"lam{i}")
+                cons += [x[i] == f[0] + lam * (f[1] - f[0]), lam >= 0, lam <= 1]
+            else:
+                Ru, Rv = g.region(seq[i]), g.region(seq[i + 1])
+                cons += [Ru.A @ x[i] <= Ru.b, Rv.A @ x[i] <= Rv.b]
+        pts = cp.vstack([g.start.reshape(1, 2), x, g.goal.reshape(1, 2)])
+        prob = cp.Problem(cp.Minimize(cp.sum(cp.norm(pts[1:] - pts[:-1], 2, axis=1))), cons)
+        data, _, _ = prob.get_problem_data("CLARABEL")
+        assert (data["dims"].zero, data["dims"].nonneg, list(data["dims"].soc)) == (d.n_zero, d.n_nonneg, [3] * k)
+        np.testing.assert_array_equal(data["c"], d.q)
+        np.testing.assert_array_equal(data["b"], d.b)
+        assert (abs(sp_csc(data["A"]) - d.A)).max() == 0
+
+
+def sp_csc(a):
+    import scipy.sparse as sp
+
+    return sp.csc_matrix(a)
+
+
+def test_restriction_method_and_settings_validation():
+    inst = generate("random_nonconvex", 24, 3)
+    g = build_gcs_graph(decompose(inst), inst.start, inst.goal)
+    seq = candidate_paths(g, solve_relaxation(g).y)[0]
+    assert len(seq) >= 3
+    with pytest.raises(ValueError):
+        solve_restriction(g, seq, method="mosek")
+    with pytest.raises(TypeError):
+        solve_restriction(g, seq, solver_opts={"no_such_setting": 1})
+    loose = solve_restriction(g, seq, solver_opts={"tol_gap_abs": 1e-6, "tol_gap_rel": 1e-6})
+    assert loose.status in ("optimal", "optimal_inaccurate")
+    assert loose.UB == pytest.approx(solve_restriction(g, seq).UB, rel=1e-5)

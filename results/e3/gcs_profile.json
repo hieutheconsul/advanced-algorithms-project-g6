@@ -1,6 +1,6 @@
 {
  "generated_by": "analysis/profile_gcs.py",
- "git": "bd073e5",
+ "git": "4058419",
  "timing": "DEV",
  "instance": {
   "family": "random_nonconvex",
@@ -12,6 +12,14 @@
   "max_paths": 10,
   "max_trials": 100,
   "seed": 0
+ },
+ "restriction_method": "clarabel",
+ "relax_solver_options": {
+  "tol_gap_abs": 1e-08,
+  "tol_gap_rel": 1e-08,
+  "tol_feas": 1e-08,
+  "max_threads": 1,
+  "static_regularization_constant": 1e-07
  },
  "stages": [
   "decomposition",
@@ -34,138 +42,141 @@
    "n_edges": 172,
    "relaxation_status": "optimal",
    "n_candidates": 3,
+   "LB": 93.68628183700996,
+   "UB": 95.8052614947376,
+   "online_s": 0.02768225100589916,
    "n_restrictions": 3,
    "stage_time_s": {
-    "decomposition": 0.004634875000192551,
-    "region_graph": 0.0003203749984095339,
-    "attach": 5.820899968966842e-05,
-    "model_build": 0.002813833998516202,
-    "compile": 0.002888202667236328,
-    "solve": 0.021750164,
-    "cvxpy_other": 0.0013662950404659986,
-    "rounding": 0.003136291001283098,
-    "restriction_cvxpy": 0.01905066399667691,
-    "restriction_solve": 0.00101508
+    "decomposition": 0.003523333987686783,
+    "region_graph": 0.00024220799969043583,
+    "attach": 4.25000034738332e-05,
+    "model_build": 0.0021499159920495003,
+    "compile": 0.0022928714752197266,
+    "solve": 0.018609999,
+    "cvxpy_other": 0.0010600968913424998,
+    "rounding": 0.0024189579853555188,
+    "restriction_cvxpy": 0.0004575809877536744,
+    "restriction_solve": 0.0007409189999999999
    },
    "stage_share": {
-    "decomposition": 0.08126513723432893,
-    "region_graph": 0.005617264373066603,
-    "attach": 0.0010206019251559958,
-    "model_build": 0.04933608911449391,
-    "compile": 0.050640025050031394,
-    "solve": 0.38135441889063465,
-    "cvxpy_other": 0.023955803330497513,
-    "rounding": 0.05498985811170171,
-    "restriction_cvxpy": 0.3340229939385036,
-    "restriction_solve": 0.017797808031585666
+    "decomposition": 0.11171574495909999,
+    "region_graph": 0.0076797848898325725,
+    "attach": 0.0013475644277370431,
+    "model_build": 0.06816823709891334,
+    "compile": 0.07270098317242285,
+    "solve": 0.5900746024188517,
+    "cvxpy_other": 0.03361291162263825,
+    "rounding": 0.07669885804274167,
+    "restriction_cvxpy": 0.01450870144717229,
+    "restriction_solve": 0.023492611920590278
    },
-   "stage_sum_s": 0.05703398970247029,
-   "wall_s": 0.05717858299976797,
-   "coverage": 0.9974711983104187,
+   "stage_sum_s": 0.03153838332257197,
+   "wall_s": 0.031450708003831096,
+   "coverage": 1.0027877057244687,
    "repeats": 3,
    "cprofile": {
-    "total_s": 0.11581132600000002,
-    "wall_s": 0.11586466600056156,
+    "total_s": 0.04542376700000004,
+    "wall_s": 0.045469417003914714,
     "entry_cumtime_s": {
-     "decomposition": 0.008424833000000001,
-     "region_graph": 0.000704291,
-     "attach": 9.6834e-05,
-     "model_build": 0.007310166000000001,
-     "compile": 0.050830166,
-     "solve": 0.024696959,
-     "restriction": 0.060584582000000005
+     "decomposition": 0.0065359580000000006,
+     "region_graph": 0.000546667,
+     "attach": 6.9416e-05,
+     "model_build": 0.005626,
+     "compile": 0.006601625000000001,
+     "solve": 0.019393291,
+     "restriction": 0.001510749
     },
     "note": "compile/solve here sum ALL cvxpy calls (relaxation + restriction SOCPs)",
     "top_tottime": [
      {
       "function": "~:0(<method 'solve' of 'builtins.DefaultSolver' objects>)",
       "ncalls": 4,
-      "tottime_s": 0.021710583000000002,
-      "cumtime_s": 0.021710583000000002
-     },
-     {
-      "function": "performance_utils.py:74(_compute_once)",
-      "ncalls": 13605,
-      "tottime_s": 0.004974885,
-      "cumtime_s": 0.021801656000000003
+      "tottime_s": 0.018394333000000002,
+      "cumtime_s": 0.018394333000000002
      },
      {
       "function": "rounding.py:67(random_path)",
       "ncalls": 100,
-      "tottime_s": 0.003293264,
-      "cumtime_s": 0.005000204
-     },
-     {
-      "function": "~:0(<built-in method builtins.isinstance>)",
-      "ncalls": 31795,
-      "tottime_s": 0.00320849,
-      "cumtime_s": 0.006779979
-     },
-     {
-      "function": "performance_utils.py:48(_cache_key)",
-      "ncalls": 13605,
-      "tottime_s": 0.002821769,
-      "cumtime_s": 0.006591015
+      "tottime_s": 0.002615258,
+      "cumtime_s": 0.003970165
      },
      {
       "function": "clarabel_conif.py:228(new_solver)",
-      "ncalls": 4,
-      "tottime_s": 0.002155082,
-      "cumtime_s": 0.002208958
-     },
-     {
-      "function": "atom.py:43(__init__)",
-      "ncalls": 1554,
-      "tottime_s": 0.0018525820000000002,
-      "cumtime_s": 0.006727004000000001
-     },
-     {
-      "function": "~:0(<built-in method _abc._abc_instancecheck>)",
-      "ncalls": 16161,
-      "tottime_s": 0.001741279,
-      "cumtime_s": 0.001904426
-     },
-     {
-      "function": "leaf.py:100(__init__)",
-      "ncalls": 830,
-      "tottime_s": 0.0017146300000000002,
-      "cumtime_s": 0.003369378
-     },
-     {
-      "function": "~:0(<built-in method builtins.getattr>)",
-      "ncalls": 31648,
-      "tottime_s": 0.0016979780000000002,
-      "cumtime_s": 0.001698145
-     },
-     {
-      "function": "<frozen abc>:117(__instancecheck__)",
-      "ncalls": 16161,
-      "tottime_s": 0.001667938,
-      "cumtime_s": 0.003572364
+      "ncalls": 1,
+      "tottime_s": 0.001518667,
+      "cumtime_s": 0.001531084
      },
      {
       "function": "numeric.py:2320(isclose)",
       "ncalls": 234,
-      "tottime_s": 0.001361914,
-      "cumtime_s": 0.002920461
+      "tottime_s": 0.0010577800000000001,
+      "cumtime_s": 0.002252617
      },
      {
       "function": "region.py:70(from_vertices)",
       "ncalls": 78,
-      "tottime_s": 0.001357626,
-      "cumtime_s": 0.006901789
+      "tottime_s": 0.001057477,
+      "cumtime_s": 0.005355207000000001
      },
      {
-      "function": "scopes.py:49(dpp_scope_active)",
-      "ncalls": 13917,
-      "tottime_s": 0.001233013,
-      "cumtime_s": 0.0019558590000000003
+      "function": "performance_utils.py:74(_compute_once)",
+      "ncalls": 1891,
+      "tottime_s": 0.00054586,
+      "cumtime_s": 0.002446372
      },
      {
-      "function": "scopes.py:73(quad_form_dpp_scope_active)",
-      "ncalls": 13605,
-      "tottime_s": 0.00119319,
-      "cumtime_s": 0.001852998
+      "function": "relaxation.py:143(_stacked_cone)",
+      "ncalls": 3,
+      "tottime_s": 0.0005288690000000001,
+      "cumtime_s": 0.001610543
+     },
+     {
+      "function": "numeric.py:1226(roll)",
+      "ncalls": 312,
+      "tottime_s": 0.000524129,
+      "cumtime_s": 0.000782173
+     },
+     {
+      "function": "~:0(<built-in method builtins.isinstance>)",
+      "ncalls": 6753,
+      "tottime_s": 0.000509395,
+      "cumtime_s": 0.0009571610000000001
+     },
+     {
+      "function": "~:0(<method 'reduce' of 'numpy.ufunc' objects>)",
+      "ncalls": 1588,
+      "tottime_s": 0.000473128,
+      "cumtime_s": 0.000473128
+     },
+     {
+      "function": "_sputils.py:263(get_index_dtype)",
+      "ncalls": 212,
+      "tottime_s": 0.000460585,
+      "cumtime_s": 0.000738626
+     },
+     {
+      "function": "~:0(<built-in method builtins.len>)",
+      "ncalls": 10858,
+      "tottime_s": 0.00043230700000000005,
+      "cumtime_s": 0.00043472400000000005
+     },
+     {
+      "function": "~:0(<method 'append' of 'list' objects>)",
+      "ncalls": 7201,
+      "tottime_s": 0.000351416,
+      "cumtime_s": 0.000351416
+     },
+     {
+      "function": "performance_utils.py:48(_cache_key)",
+      "ncalls": 1891,
+      "tottime_s": 0.000328231,
+      "cumtime_s": 0.0007385950000000001
+     },
+     {
+      "function": "fromnumeric.py:86(_wrapreduction_any_all)",
+      "ncalls": 792,
+      "tottime_s": 0.000307853,
+      "cumtime_s": 0.000760424
      }
     ]
    }
@@ -178,140 +189,143 @@
    },
    "n_regions": 643,
    "n_edges": 1808,
-   "relaxation_status": "optimal_inaccurate",
-   "n_candidates": 19,
-   "n_restrictions": 19,
+   "relaxation_status": "optimal",
+   "n_candidates": 18,
+   "LB": 95.55219475776371,
+   "UB": 96.14666858511191,
+   "online_s": 0.47330191599030513,
+   "n_restrictions": 18,
    "stage_time_s": {
-    "decomposition": 0.0323539589990105,
-    "region_graph": 0.0025473330024397,
-    "attach": 6.995900184847414e-05,
-    "model_build": 0.011182541002199287,
-    "compile": 0.008584737777709961,
-    "solve": 0.502585044,
-    "cvxpy_other": 0.011861676220124462,
-    "rounding": 0.013504127993655857,
-    "restriction_cvxpy": 0.7730273339988214,
-    "restriction_solve": 0.051773625000000004
+    "decomposition": 0.024827500004903413,
+    "region_graph": 0.0018562909972388297,
+    "attach": 4.295799590181559e-05,
+    "model_build": 0.007630374995642342,
+    "compile": 0.005509853363037109,
+    "solve": 0.40776204,
+    "cvxpy_other": 0.008191856634164274,
+    "rounding": 0.007883001017034985,
+    "restriction_cvxpy": 0.00585960197712955,
+    "restriction_solve": 0.030487688
    },
    "stage_share": {
-    "decomposition": 0.02298698481160999,
-    "region_graph": 0.0018098404908958774,
-    "attach": 4.9704783052221e-05,
-    "model_build": 0.007945021509751637,
-    "compile": 0.00609932271082833,
-    "solve": 0.3570788592927273,
-    "cvxpy_other": 0.008427536522518788,
-    "rounding": 0.009594472969867403,
-    "restriction_cvxpy": 0.549223901351106,
-    "restriction_solve": 0.036784355557642555
+    "decomposition": 0.049649919335045575,
+    "region_graph": 0.0037122021249451917,
+    "attach": 8.590720092232903e-05,
+    "model_build": 0.015259188518979715,
+    "compile": 0.01101857919519458,
+    "solve": 0.8154406359840977,
+    "cvxpy_other": 0.01638203689498283,
+    "rounding": 0.015764388864628734,
+    "restriction_cvxpy": 0.011718004851172994,
+    "restriction_solve": 0.06096913703003041
    },
-   "stage_sum_s": 1.4074903369958096,
-   "wall_s": 1.4176069589993858,
-   "coverage": 0.992863591745686,
+   "stage_sum_s": 0.5000511649850523,
+   "wall_s": 0.49989324998750817,
+   "coverage": 1.0003158974391995,
    "repeats": 3,
    "cprofile": {
-    "total_s": 2.9107940850000014,
-    "wall_s": 2.911440332998609,
+    "total_s": 0.5467804300000008,
+    "wall_s": 0.5472965000080876,
     "entry_cumtime_s": {
-     "decomposition": 0.059065375,
-     "region_graph": 0.004999458,
-     "attach": 0.00011412500000000001,
-     "model_build": 0.021297958000000002,
-     "compile": 1.61829846,
-     "solve": 0.566931543,
-     "restriction": 2.252261459
+     "decomposition": 0.046583625000000004,
+     "region_graph": 0.003924459,
+     "attach": 6.4459e-05,
+     "model_build": 0.016894209,
+     "compile": 0.00979325,
+     "solve": 0.414071375,
+     "restriction": 0.039492835000000004
     },
     "note": "compile/solve here sum ALL cvxpy calls (relaxation + restriction SOCPs)",
     "top_tottime": [
      {
       "function": "~:0(<method 'solve' of 'builtins.DefaultSolver' objects>)",
-      "ncalls": 20,
-      "tottime_s": 0.5351411690000001,
-      "cumtime_s": 0.5351411690000001
+      "ncalls": 19,
+      "tottime_s": 0.42647912600000004,
+      "cumtime_s": 0.42647912600000004
      },
      {
-      "function": "performance_utils.py:74(_compute_once)",
-      "ncalls": 467286,
-      "tottime_s": 0.174245382,
-      "cumtime_s": 0.7399854610000001
+      "function": "clarabel_conif.py:228(new_solver)",
+      "ncalls": 1,
+      "tottime_s": 0.015787999,
+      "cumtime_s": 0.015841333000000003
      },
      {
-      "function": "~:0(<built-in method builtins.isinstance>)",
-      "ncalls": 1007763,
-      "tottime_s": 0.09814307700000001,
-      "cumtime_s": 0.22248287300000003
+      "function": "numeric.py:2320(isclose)",
+      "ncalls": 1929,
+      "tottime_s": 0.008616051000000001,
+      "cumtime_s": 0.018151115000000002
      },
      {
-      "function": "performance_utils.py:48(_cache_key)",
-      "ncalls": 467286,
-      "tottime_s": 0.093503714,
-      "cumtime_s": 0.21717556400000002
+      "function": "region.py:70(from_vertices)",
+      "ncalls": 643,
+      "tottime_s": 0.008463774,
+      "cumtime_s": 0.042775457
      },
      {
-      "function": "leaf.py:100(__init__)",
-      "ncalls": 29366,
-      "tottime_s": 0.062279230000000005,
-      "cumtime_s": 0.13077744500000002
+      "function": "rounding.py:67(random_path)",
+      "ncalls": 10,
+      "tottime_s": 0.005016455,
+      "cumtime_s": 0.007497332000000001
      },
      {
-      "function": "atom.py:43(__init__)",
-      "ncalls": 54536,
-      "tottime_s": 0.060108931000000004,
-      "cumtime_s": 0.21486464500000002
+      "function": "relaxation.py:143(_stacked_cone)",
+      "ncalls": 3,
+      "tottime_s": 0.004997517,
+      "cumtime_s": 0.011567041
      },
      {
-      "function": "<frozen abc>:117(__instancecheck__)",
-      "ncalls": 548179,
-      "tottime_s": 0.05610874800000001,
-      "cumtime_s": 0.12434221300000001
+      "function": "numeric.py:1226(roll)",
+      "ncalls": 2572,
+      "tottime_s": 0.004155301,
+      "cumtime_s": 0.006229679
      },
      {
-      "function": "~:0(<built-in method builtins.getattr>)",
-      "ncalls": 1060894,
-      "tottime_s": 0.055863813000000005,
-      "cumtime_s": 0.055863897
+      "function": "restriction.py:358(_solve_clarabel)",
+      "ncalls": 18,
+      "tottime_s": 0.0038718320000000004,
+      "cumtime_s": 0.038645625
      },
      {
-      "function": "~:0(<built-in method _abc._abc_instancecheck>)",
-      "ncalls": 548179,
-      "tottime_s": 0.05408057300000001,
-      "cumtime_s": 0.06823346500000001
+      "function": "restriction.py:131(flow_paths)",
+      "ncalls": 1,
+      "tottime_s": 0.0030208440000000004,
+      "cumtime_s": 0.0055142920000000005
      },
      {
-      "function": "expression.py:635(is_scalar)",
-      "ncalls": 112658,
-      "tottime_s": 0.041816311,
-      "cumtime_s": 0.075492378
+      "function": "~:0(<method 'reduce' of 'numpy.ufunc' objects>)",
+      "ncalls": 9735,
+      "tottime_s": 0.0028481260000000003,
+      "cumtime_s": 0.0028481260000000003
      },
      {
-      "function": "scopes.py:49(dpp_scope_active)",
-      "ncalls": 475710,
-      "tottime_s": 0.040406170000000005,
-      "cumtime_s": 0.063786483
+      "function": "~:0(<built-in method numpy.array>)",
+      "ncalls": 12653,
+      "tottime_s": 0.002670973,
+      "cumtime_s": 0.002670973
      },
      {
-      "function": "expression.py:344(is_constant)",
-      "ncalls": 63025,
-      "tottime_s": 0.039689999000000004,
-      "cumtime_s": 0.119531436
+      "function": "~:0(<method 'append' of 'list' objects>)",
+      "ncalls": 54456,
+      "tottime_s": 0.002411157,
+      "cumtime_s": 0.002411157
      },
      {
-      "function": "scopes.py:73(quad_form_dpp_scope_active)",
-      "ncalls": 467286,
-      "tottime_s": 0.039198016,
-      "cumtime_s": 0.06093011
+      "function": "fromnumeric.py:86(_wrapreduction_any_all)",
+      "ncalls": 6439,
+      "tottime_s": 0.0024068450000000003,
+      "cumtime_s": 0.00599981
      },
      {
-      "function": "converters.py:198(convert_expr)",
-      "ncalls": 35789,
-      "tottime_s": 0.036977670000000004,
-      "cumtime_s": 0.18700828600000002
+      "function": "restriction.py:273(restriction_conic_data)",
+      "ncalls": 18,
+      "tottime_s": 0.0017124240000000002,
+      "cumtime_s": 0.005158333
      },
      {
-      "function": "expression.py:725(cast)",
-      "ncalls": 192623,
-      "tottime_s": 0.034866365,
-      "cumtime_s": 0.208024796
+      "function": "numeric.py:323(full)",
+      "ncalls": 5458,
+      "tottime_s": 0.0016552070000000001,
+      "cumtime_s": 0.002972403
      }
     ]
    }
@@ -324,147 +338,150 @@
    },
    "n_regions": 2532,
    "n_edges": 7390,
-   "relaxation_status": "optimal_inaccurate",
-   "n_candidates": 19,
-   "n_restrictions": 19,
+   "relaxation_status": "optimal",
+   "n_candidates": 18,
+   "LB": 95.79587313432647,
+   "UB": 96.56842374236163,
+   "online_s": 2.6117891669855453,
+   "n_restrictions": 18,
    "stage_time_s": {
-    "decomposition": 0.1271772920008516,
-    "region_graph": 0.009877625001536217,
-    "attach": 9.254200267605484e-05,
-    "model_build": 0.036534375001792796,
-    "compile": 0.02401280403137207,
-    "solve": 2.5930081659999997,
-    "cvxpy_other": 0.04454351091124398,
-    "rounding": 0.07618062501569511,
-    "restriction_cvxpy": 2.612158880993228,
-    "restriction_solve": 0.176099173
+    "decomposition": 0.10307137500785757,
+    "region_graph": 0.007719542001723312,
+    "attach": 6.537498848047107e-05,
+    "model_build": 0.027145875006681308,
+    "compile": 0.016655921936035156,
+    "solve": 2.354249127,
+    "cvxpy_other": 0.032692087622044674,
+    "rounding": 0.05647708500328008,
+    "restriction_cvxpy": 0.01712633000984075,
+    "restriction_solve": 0.10843596800000001
    },
    "stage_share": {
-    "decomposition": 0.022313038726817034,
-    "region_graph": 0.0017330124405131847,
-    "attach": 1.6236336354403506e-05,
-    "model_build": 0.00640989371176106,
-    "compile": 0.0042130054655345655,
-    "solve": 0.4549388551733228,
-    "cvxpy_other": 0.007815082931505795,
-    "rounding": 0.013365760580882232,
-    "restriction_cvxpy": 0.45829881541911316,
-    "restriction_solve": 0.030896299214195733
+    "decomposition": 0.037843262954028255,
+    "region_graph": 0.002834275353691657,
+    "attach": 2.400281241512914e-05,
+    "model_build": 0.009966768037359642,
+    "compile": 0.006115319927759712,
+    "solve": 0.8643764455995718,
+    "cvxpy_other": 0.01200309269477441,
+    "rounding": 0.020735894699116995,
+    "restriction_cvxpy": 0.006288033025177554,
+    "restriction_solve": 0.03981290489610487
    },
-   "stage_sum_s": 5.699684993958396,
-   "wall_s": 5.70322808399942,
-   "coverage": 0.9993787570847877,
+   "stage_sum_s": 2.7236386865759434,
+   "wall_s": 2.7205354580073617,
+   "coverage": 1.001140668304634,
    "repeats": 3,
    "cprofile": {
-    "total_s": 10.54792481700001,
-    "wall_s": 10.550553374996525,
+    "total_s": 2.8821510479999994,
+    "wall_s": 2.8841815420018975,
     "entry_cumtime_s": {
-     "decomposition": 0.23668712500000003,
-     "region_graph": 0.020142958000000002,
-     "attach": 0.00012170900000000001,
-     "model_build": 0.073349042,
-     "compile": 5.275084626,
-     "solve": 2.80955954,
-     "restriction": 7.358284629000001
+     "decomposition": 0.179758667,
+     "region_graph": 0.015715916,
+     "attach": 7.754200000000001e-05,
+     "model_build": 0.054590167,
+     "compile": 0.019743375,
+     "solve": 2.371387833,
+     "restriction": 0.133350251
     },
     "note": "compile/solve here sum ALL cvxpy calls (relaxation + restriction SOCPs)",
     "top_tottime": [
      {
       "function": "~:0(<method 'solve' of 'builtins.DefaultSolver' objects>)",
-      "ncalls": 20,
-      "tottime_s": 2.692956167,
-      "cumtime_s": 2.692956167
+      "ncalls": 19,
+      "tottime_s": 2.404672418,
+      "cumtime_s": 2.404672418
      },
      {
-      "function": "performance_utils.py:74(_compute_once)",
-      "ncalls": 1488646,
-      "tottime_s": 0.553491087,
-      "cumtime_s": 2.386569982
+      "function": "clarabel_conif.py:228(new_solver)",
+      "ncalls": 1,
+      "tottime_s": 0.06700441600000001,
+      "cumtime_s": 0.067184625
      },
      {
-      "function": "~:0(<built-in method builtins.isinstance>)",
-      "ncalls": 3218904,
-      "tottime_s": 0.313091399,
-      "cumtime_s": 0.676883271
+      "function": "rounding.py:67(random_path)",
+      "ncalls": 10,
+      "tottime_s": 0.043026739,
+      "cumtime_s": 0.06376825
      },
      {
-      "function": "performance_utils.py:48(_cache_key)",
-      "ncalls": 1488646,
-      "tottime_s": 0.301881443,
-      "cumtime_s": 0.697769402
+      "function": "numeric.py:2320(isclose)",
+      "ncalls": 7596,
+      "tottime_s": 0.034266198000000005,
+      "cumtime_s": 0.071216598
      },
      {
-      "function": "atom.py:43(__init__)",
-      "ncalls": 174158,
-      "tottime_s": 0.19184304100000002,
-      "cumtime_s": 0.739453553
+      "function": "region.py:70(from_vertices)",
+      "ncalls": 2532,
+      "tottime_s": 0.033128211000000005,
+      "cumtime_s": 0.167286878
      },
      {
-      "function": "leaf.py:100(__init__)",
-      "ncalls": 93780,
-      "tottime_s": 0.18446230200000002,
-      "cumtime_s": 0.349944109
+      "function": "relaxation.py:143(_stacked_cone)",
+      "ncalls": 3,
+      "tottime_s": 0.020091892,
+      "cumtime_s": 0.045236043000000004
      },
      {
-      "function": "<frozen abc>:117(__instancecheck__)",
-      "ncalls": 1746971,
-      "tottime_s": 0.17866868400000002,
-      "cumtime_s": 0.363793872
+      "function": "numeric.py:1226(roll)",
+      "ncalls": 10128,
+      "tottime_s": 0.016323047,
+      "cumtime_s": 0.024343855
      },
      {
-      "function": "~:0(<built-in method builtins.getattr>)",
-      "ncalls": 3382862,
-      "tottime_s": 0.17851350700000002,
-      "cumtime_s": 0.178513632
+      "function": "restriction.py:131(flow_paths)",
+      "ncalls": 1,
+      "tottime_s": 0.015247788000000002,
+      "cumtime_s": 0.028074
      },
      {
-      "function": "~:0(<built-in method _abc._abc_instancecheck>)",
-      "ncalls": 1746971,
-      "tottime_s": 0.171748524,
-      "cumtime_s": 0.18512518800000002
+      "function": "restriction.py:358(_solve_clarabel)",
+      "ncalls": 18,
+      "tottime_s": 0.013184086000000001,
+      "cumtime_s": 0.12994333500000002
      },
      {
-      "function": "expression.py:635(is_scalar)",
-      "ncalls": 361106,
-      "tottime_s": 0.144870529,
-      "cumtime_s": 0.27539224500000004
+      "function": "~:0(<method 'reduce' of 'numpy.ufunc' objects>)",
+      "ncalls": 41364,
+      "tottime_s": 0.011896948000000001,
+      "cumtime_s": 0.011896948000000001
      },
      {
-      "function": "expression.py:344(is_constant)",
-      "ncalls": 201049,
-      "tottime_s": 0.135582815,
-      "cumtime_s": 0.385491532
+      "function": "~:0(<built-in method numpy.array>)",
+      "ncalls": 46996,
+      "tottime_s": 0.009828645,
+      "cumtime_s": 0.009828645
      },
      {
-      "function": "scopes.py:49(dpp_scope_active)",
-      "ncalls": 1515474,
-      "tottime_s": 0.129232014,
-      "cumtime_s": 0.20406906400000002
+      "function": "~:0(<method 'append' of 'list' objects>)",
+      "ncalls": 223483,
+      "tottime_s": 0.009512766,
+      "cumtime_s": 0.009512766
      },
      {
-      "function": "scopes.py:73(quad_form_dpp_scope_active)",
-      "ncalls": 1488646,
-      "tottime_s": 0.125611642,
-      "cumtime_s": 0.19518512300000002
+      "function": "fromnumeric.py:86(_wrapreduction_any_all)",
+      "ncalls": 25330,
+      "tottime_s": 0.009295902,
+      "cumtime_s": 0.023163162
      },
      {
-      "function": "subexpr_cache.py:107(expr_key)",
-      "ncalls": 120826,
-      "tottime_s": 0.121500748,
-      "cumtime_s": 0.42152337900000003
+      "function": "numeric.py:323(full)",
+      "ncalls": 22204,
+      "tottime_s": 0.006706799,
+      "cumtime_s": 0.011998902
      },
      {
-      "function": "affine_atom.py:56(<genexpr>)",
-      "ncalls": 200707,
-      "tottime_s": 0.118630408,
-      "cumtime_s": 0.21689185100000002
+      "function": "restriction.py:88(greedy_path)",
+      "ncalls": 1,
+      "tottime_s": 0.006573466,
+      "cumtime_s": 0.007906458
      }
     ]
    }
   }
  ],
  "env": {
-  "timestamp": "2026-12-21T15:27:25.895937+00:00",
+  "timestamp": "2026-12-22T02:08:22.013496+00:00",
   "os": {
    "platform": "macOS-27.3-arm64-arm-64bit",
    "system": "Darwin",
@@ -501,7 +518,7 @@
    "SCS"
   ],
   "git": {
-   "commit": "bd073e575acbe8aa35716bd2d1ed2e4c12573e3c",
+   "commit": "4058419d7eb14967636ee3ebf16196f62aaf2185",
    "dirty": true
   },
   "threads": {

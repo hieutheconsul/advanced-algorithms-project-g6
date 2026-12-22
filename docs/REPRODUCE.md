@@ -84,10 +84,37 @@ Visibility graph scaling and sweep profile (dev run ~1.5 h, naive at n=2^11 ~85 
 .venv/bin/python analysis/profile_vg.py      # -> results/e3/vg_profile.json, report/figures/e3_vg.pdf
 ```
 
+### 7.1 G4 amendment: vectorised restriction and Clarabel accuracy (2026-12-22)
+Decisions 9 and 10 of `docs/meetings/g4_e1_freeze.md`. Regression tests (direct Clarabel restriction
+identical to the cvxpy reference; relaxation `optimal` on a ~160-region refined CDT):
+```bash
+.venv/bin/python -m pytest -q tests/test_gcs_restriction.py tests/test_gcs_relaxation.py
+```
+Relaxation accuracy on the E2 CDT sizes (seeds 0–2, all `max_area` values of `e2_gcs.yaml`; ~5 min) and on
+the E2 box grids (~10 min, includes SCIP references):
+```bash
+OMP_NUM_THREADS=1 .venv/bin/python scripts/check_clarabel.py                 # -> results/e2/clarabel_check.json
+OMP_NUM_THREADS=1 .venv/bin/python scripts/check_clarabel.py --kind boxes --out results/e2/clarabel_check_boxes.json
+```
+Before/after timing of the GCS pipeline at 3 sizes (before = cvxpy restriction + Clarabel default
+regularisation; after = defaults):
+```bash
+OMP_NUM_THREADS=1 .venv/bin/python analysis/profile_gcs.py --restriction-method cvxpy --relax-static-reg default \
+    --out results/e3/gcs_profile_before.json --no-plot
+OMP_NUM_THREADS=1 .venv/bin/python analysis/profile_gcs.py   # -> results/e3/gcs_profile.json, report/figures/e3_gcs.pdf
+```
+After these changes E2 (`e2_gcs.yaml`) and E3 must be re-run before `analysis/numbers_tex.py`; E1 runs only
+after the `e1-frozen-v2` tag.
+
 **Final Week 5 timings (idle machine):** one script re-runs all timing steps above (archives old dev results first):
 ```bash
 ./scripts/run_week5_timing.sh                # all: vg gcs prm repro  (several hours)
 ./scripts/run_week5_timing.sh vg prm         # or a subset
+```
+
+## Before tagging an E1 freeze
+```bash
+./scripts/verify_freeze.sh      # tests, milestone table, Drake cross-check, E1 dry-run, numbers.tex (~10 min)
 ```
 
 ## Report

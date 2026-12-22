@@ -1,0 +1,914 @@
+{
+ "generated_by": "scripts/check_clarabel.py",
+ "git": "4058419",
+ "timing": "DEV",
+ "config": "experiments/configs/e2_gcs.yaml",
+ "kind": "boxes",
+ "knob": "n_cells",
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "max_areas": [
+  12,
+  24,
+  32,
+  48,
+  64
+ ],
+ "adopted": "static_reg",
+ "variants": {
+  "before": {
+   "normalize": false,
+   "static_reg": null,
+   "solver_options": {
+    "tol_gap_abs": 1e-08,
+    "tol_gap_rel": 1e-08,
+    "tol_feas": 1e-08,
+    "max_threads": 1
+   }
+  },
+  "normalize": {
+   "normalize": true,
+   "static_reg": null,
+   "solver_options": {
+    "tol_gap_abs": 1e-08,
+    "tol_gap_rel": 1e-08,
+    "tol_feas": 1e-08,
+    "max_threads": 1
+   }
+  },
+  "static_reg": {
+   "normalize": false,
+   "static_reg": 1e-07,
+   "solver_options": {
+    "tol_gap_abs": 1e-08,
+    "tol_gap_rel": 1e-08,
+    "tol_feas": 1e-08,
+    "max_threads": 1,
+    "static_regularization_constant": 1e-07
+   }
+  },
+  "normalize+reg": {
+   "normalize": true,
+   "static_reg": 1e-07,
+   "solver_options": {
+    "tol_gap_abs": 1e-08,
+    "tol_gap_rel": 1e-08,
+    "tol_feas": 1e-08,
+    "max_threads": 1,
+    "static_regularization_constant": 1e-07
+   }
+  }
+ },
+ "references": {
+  "tight": {
+   "tol_gap_abs": 1e-10,
+   "tol_gap_rel": 1e-10,
+   "tol_feas": 1e-10,
+   "max_threads": 1,
+   "static_regularization_constant": 1e-07
+  },
+  "scip": {
+   "max_regions": 30
+  }
+ },
+ "constraints_on": {
+  "edge_intersection": true,
+  "degree_cap": true,
+  "cycle_cuts": true,
+  "two_cycle_cut": false
+ },
+ "clarabel": {
+  "version": "0.11.1",
+  "tol": 1e-08,
+  "static_reg": 1e-07
+ },
+ "rows": [
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 0
+   },
+   "kind": "boxes",
+   "max_area": 12,
+   "n_regions": 18,
+   "n_edges": 63,
+   "L_star": 95.80526149410011,
+   "runs": {
+    "before": {
+     "status": "optimal",
+     "LB": 190.1846164189706,
+     "solve_time_s": 0.007597748,
+     "wall_time_s": 0.017531707999296486,
+     "reason": null,
+     "lb_excess": 0.9851166152360282
+    },
+    "normalize": {
+     "status": "optimal",
+     "LB": 190.18461652576025,
+     "solve_time_s": 0.005888585,
+     "wall_time_s": 0.010779291988001205,
+     "reason": null,
+     "lb_excess": 0.9851166163506816
+    },
+    "static_reg": {
+     "status": "optimal",
+     "LB": 190.18461641715874,
+     "solve_time_s": 0.008317666,
+     "wall_time_s": 0.012831707994337194,
+     "reason": null,
+     "lb_excess": 0.9851166152171164
+    },
+    "normalize+reg": {
+     "status": "optimal",
+     "LB": 190.18461653667143,
+     "solve_time_s": 0.006478915,
+     "wall_time_s": 0.010967249996610917,
+     "reason": null,
+     "lb_excess": 0.9851166164645707
+    },
+    "tight": {
+     "status": "optimal",
+     "LB": 190.18461646723924,
+     "solve_time_s": 0.008443458,
+     "wall_time_s": 0.012798124997061677,
+     "reason": null,
+     "lb_excess": 0.9851166157398485
+    },
+    "scip": {
+     "status": "optimal",
+     "LB": 190.1846371176726,
+     "solve_time_s": 0.7318,
+     "wall_time_s": 0.7718090410053264,
+     "reason": null,
+     "lb_excess": 0.9851168312857699
+    }
+   }
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 0
+   },
+   "kind": "boxes",
+   "max_area": 24,
+   "n_regions": 46,
+   "n_edges": 325,
+   "L_star": 95.80526149410011,
+   "runs": {
+    "before": {
+     "status": "optimal_inaccurate",
+     "LB": 93.24140252419504,
+     "solve_time_s": 0.107626752,
+     "wall_time_s": 0.11675379201187752,
+     "reason": null,
+     "lb_excess": -0.02676114996109016
+    },
+    "normalize": {
+     "status": "optimal_inaccurate",
+     "LB": 93.24140252720849,
+     "solve_time_s": 0.105870707,
+     "wall_time_s": 0.11461008300830144,
+     "reason": null,
+     "lb_excess": -0.026761149929636206
+    },
+    "static_reg": {
+     "status": "optimal",
+     "LB": 93.2414025204668,
+     "solve_time_s": 0.11927675,
+     "wall_time_s": 0.12778279201302212,
+     "reason": null,
+     "lb_excess": -0.02676115000000485
+    },
+    "normalize+reg": {
+     "status": "optimal",
+     "LB": 93.24140252066113,
+     "solve_time_s": 0.119798917,
+     "wall_time_s": 0.12819454100099392,
+     "reason": null,
+     "lb_excess": -0.026761149997976578
+    },
+    "tight": {
+     "status": "optimal",
+     "LB": 93.24140252012205,
+     "solve_time_s": 0.130698921,
+     "wall_time_s": 0.13899574999231845,
+     "reason": null,
+     "lb_excess": -0.02676115000360335
+    }
+   }
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 0
+   },
+   "kind": "boxes",
+   "max_area": 32,
+   "n_regions": 56,
+   "n_edges": 460,
+   "L_star": 95.80526149410011,
+   "runs": {
+    "before": {
+     "status": "optimal_inaccurate",
+     "LB": 93.24140259500524,
+     "solve_time_s": 0.167467749,
+     "wall_time_s": 0.1780831659998512,
+     "reason": null,
+     "lb_excess": -0.026761149221984592
+    },
+    "normalize": {
+     "status": "optimal_inaccurate",
+     "LB": 93.24140253123319,
+     "solve_time_s": 0.208034207,
+     "wall_time_s": 0.21880904199497309,
+     "reason": null,
+     "lb_excess": -0.026761149887627043
+    },
+    "static_reg": {
+     "status": "optimal",
+     "LB": 93.24140252056705,
+     "solve_time_s": 0.191862129,
+     "wall_time_s": 0.20262266699864995,
+     "reason": null,
+     "lb_excess": -0.026761149998958525
+    },
+    "normalize+reg": {
+     "status": "optimal",
+     "LB": 93.24140252069965,
+     "solve_time_s": 0.226234669,
+     "wall_time_s": 0.2369639999960782,
+     "reason": null,
+     "lb_excess": -0.02676114999757445
+    },
+    "tight": {
+     "status": "optimal",
+     "LB": 93.24140252012583,
+     "solve_time_s": 0.211920041,
+     "wall_time_s": 0.22228958300547674,
+     "reason": null,
+     "lb_excess": -0.026761150003563893
+    }
+   }
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 0
+   },
+   "kind": "boxes",
+   "max_area": 48,
+   "n_regions": 87,
+   "n_edges": 1003,
+   "L_star": 95.80526149410011,
+   "runs": {
+    "before": {
+     "status": "optimal",
+     "LB": 93.24140252137497,
+     "solve_time_s": 0.796194,
+     "wall_time_s": 0.8167620419990271,
+     "reason": null,
+     "lb_excess": -0.02676114999052563
+    },
+    "normalize": {
+     "status": "optimal_inaccurate",
+     "LB": 93.241402688384,
+     "solve_time_s": 0.750673124,
+     "wall_time_s": 0.7710387090046424,
+     "reason": null,
+     "lb_excess": -0.026761148247312037
+    },
+    "static_reg": {
+     "status": "optimal",
+     "LB": 93.24140252134896,
+     "solve_time_s": 0.832405293,
+     "wall_time_s": 0.8521658329991624,
+     "reason": null,
+     "lb_excess": -0.026761149990797078
+    },
+    "normalize+reg": {
+     "status": "optimal",
+     "LB": 93.24140252050182,
+     "solve_time_s": 0.897314374,
+     "wall_time_s": 0.917896833998384,
+     "reason": null,
+     "lb_excess": -0.026761149999639362
+    },
+    "tight": {
+     "status": "optimal",
+     "LB": 93.24140252012468,
+     "solve_time_s": 0.924600208,
+     "wall_time_s": 0.9445010409981478,
+     "reason": null,
+     "lb_excess": -0.026761150003575908
+    }
+   }
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 0
+   },
+   "kind": "boxes",
+   "max_area": 64,
+   "n_regions": 111,
+   "n_edges": 1565,
+   "L_star": 95.80526149410011,
+   "runs": {
+    "before": {
+     "status": "optimal",
+     "LB": 93.24140252144117,
+     "solve_time_s": 3.508873084,
+     "wall_time_s": 3.541153708996717,
+     "reason": null,
+     "lb_excess": -0.02676114998983456
+    },
+    "normalize": {
+     "status": "optimal_inaccurate",
+     "LB": 93.2414025595286,
+     "solve_time_s": 2.719128834,
+     "wall_time_s": 2.751277792005567,
+     "reason": null,
+     "lb_excess": -0.026761149592284147
+    },
+    "static_reg": {
+     "status": "optimal",
+     "LB": 93.24140252142396,
+     "solve_time_s": 3.642743331,
+     "wall_time_s": 3.673463917002664,
+     "reason": null,
+     "lb_excess": -0.02676114999001419
+    },
+    "normalize+reg": {
+     "status": "optimal",
+     "LB": 93.24140252021796,
+     "solve_time_s": 3.134723584,
+     "wall_time_s": 3.1665990829933435,
+     "reason": null,
+     "lb_excess": -0.026761150002602267
+    },
+    "tight": {
+     "status": "optimal",
+     "LB": 93.24140252013922,
+     "solve_time_s": 3.943862539,
+     "wall_time_s": 3.9749176250043092,
+     "reason": null,
+     "lb_excess": -0.026761150003424168
+    }
+   }
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 1
+   },
+   "kind": "boxes",
+   "max_area": 12,
+   "n_regions": 19,
+   "L_star": 72.3619777696403,
+   "runs": {},
+   "disconnected": true
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 1
+   },
+   "kind": "boxes",
+   "max_area": 24,
+   "n_regions": 38,
+   "L_star": 72.3619777696403,
+   "runs": {},
+   "disconnected": true
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 1
+   },
+   "kind": "boxes",
+   "max_area": 32,
+   "n_regions": 53,
+   "L_star": 72.3619777696403,
+   "runs": {},
+   "disconnected": true
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 1
+   },
+   "kind": "boxes",
+   "max_area": 48,
+   "n_regions": 78,
+   "L_star": 72.3619777696403,
+   "runs": {},
+   "disconnected": true
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 1
+   },
+   "kind": "boxes",
+   "max_area": 64,
+   "n_regions": 105,
+   "n_edges": 1193,
+   "L_star": 72.3619777696403,
+   "runs": {
+    "before": {
+     "status": "optimal_inaccurate",
+     "LB": 71.88964409605393,
+     "solve_time_s": 1.6525993749999999,
+     "wall_time_s": 1.6754559580003843,
+     "reason": null,
+     "lb_excess": -0.0065273737416357055
+    },
+    "normalize": {
+     "status": "optimal_inaccurate",
+     "LB": 71.88964411363901,
+     "solve_time_s": 1.457655002,
+     "wall_time_s": 1.480986499998835,
+     "reason": null,
+     "lb_excess": -0.006527373498620236
+    },
+    "static_reg": {
+     "status": "optimal",
+     "LB": 71.88964409563951,
+     "solve_time_s": 1.835596961,
+     "wall_time_s": 1.858109125008923,
+     "reason": null,
+     "lb_excess": -0.006527373747362704
+    },
+    "normalize+reg": {
+     "status": "optimal",
+     "LB": 71.88964409564387,
+     "solve_time_s": 1.644066918,
+     "wall_time_s": 1.6677367500087712,
+     "reason": null,
+     "lb_excess": -0.006527373747302414
+    },
+    "tight": {
+     "status": "optimal",
+     "LB": 71.88964409563147,
+     "solve_time_s": 1.8966687530000002,
+     "wall_time_s": 1.9195489999983693,
+     "reason": null,
+     "lb_excess": -0.006527373747473858
+    }
+   }
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 2
+   },
+   "kind": "boxes",
+   "max_area": 12,
+   "n_regions": 20,
+   "L_star": 77.35095643323396,
+   "runs": {},
+   "disconnected": true
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 2
+   },
+   "kind": "boxes",
+   "max_area": 24,
+   "n_regions": 41,
+   "n_edges": 266,
+   "L_star": 77.35095643323396,
+   "runs": {
+    "before": {
+     "status": "optimal",
+     "LB": 95.61765984055248,
+     "solve_time_s": 0.087228461,
+     "wall_time_s": 0.0949360410013469,
+     "reason": null,
+     "lb_excess": 0.23615355581395497
+    },
+    "normalize": {
+     "status": "optimal",
+     "LB": 95.61765998128311,
+     "solve_time_s": 0.105403047,
+     "wall_time_s": 0.11321374999533873,
+     "reason": null,
+     "lb_excess": 0.23615355763333307
+    },
+    "static_reg": {
+     "status": "optimal",
+     "LB": 95.61765983986592,
+     "solve_time_s": 0.0895605,
+     "wall_time_s": 0.09697916700679343,
+     "reason": null,
+     "lb_excess": 0.23615355580507913
+    },
+    "normalize+reg": {
+     "status": "optimal",
+     "LB": 95.61765998088177,
+     "solve_time_s": 0.114926127,
+     "wall_time_s": 0.12250991699693259,
+     "reason": null,
+     "lb_excess": 0.23615355762814447
+    },
+    "tight": {
+     "status": "optimal",
+     "LB": 95.61765989011252,
+     "solve_time_s": 0.092615749,
+     "wall_time_s": 0.0998903750005411,
+     "reason": null,
+     "lb_excess": 0.2361535564546716
+    }
+   }
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 2
+   },
+   "kind": "boxes",
+   "max_area": 32,
+   "n_regions": 56,
+   "n_edges": 440,
+   "L_star": 77.35095643323396,
+   "runs": {
+    "before": {
+     "status": "optimal_inaccurate",
+     "LB": 81.31471000172911,
+     "solve_time_s": 0.327456334,
+     "wall_time_s": 0.3376332500047283,
+     "reason": null,
+     "lb_excess": 0.05124375639642533
+    },
+    "normalize": {
+     "status": "optimal_inaccurate",
+     "LB": 81.3147244953537,
+     "solve_time_s": 0.254810208,
+     "wall_time_s": 0.26518866600235924,
+     "reason": null,
+     "lb_excess": 0.051243943771284786
+    },
+    "static_reg": {
+     "status": "optimal",
+     "LB": 81.31472474684355,
+     "solve_time_s": 0.375548207,
+     "wall_time_s": 0.385470291992533,
+     "reason": null,
+     "lb_excess": 0.05124394702256781
+    },
+    "normalize+reg": {
+     "status": "optimal",
+     "LB": 81.31472504534848,
+     "solve_time_s": 0.307079375,
+     "wall_time_s": 0.31741095799952745,
+     "reason": null,
+     "lb_excess": 0.05124395088166591
+    },
+    "tight": {
+     "status": "optimal",
+     "LB": 81.31472505184207,
+     "solve_time_s": 0.413996672,
+     "wall_time_s": 0.4241161249956349,
+     "reason": null,
+     "lb_excess": 0.05124395096561566
+    }
+   }
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 2
+   },
+   "kind": "boxes",
+   "max_area": 48,
+   "n_regions": 81,
+   "n_edges": 745,
+   "L_star": 77.35095643323396,
+   "runs": {
+    "before": {
+     "status": "optimal_inaccurate",
+     "LB": 77.82997996640117,
+     "solve_time_s": 0.984602625,
+     "wall_time_s": 1.0053968749998603,
+     "reason": null,
+     "lb_excess": 0.006192858566405453
+    },
+    "normalize": {
+     "status": "optimal_inaccurate",
+     "LB": 77.8299822616362,
+     "solve_time_s": 0.740066453,
+     "wall_time_s": 0.7551858750084648,
+     "reason": null,
+     "lb_excess": 0.006192888239406807
+    },
+    "static_reg": {
+     "status": "optimal",
+     "LB": 77.82998272198105,
+     "solve_time_s": 1.07268875,
+     "wall_time_s": 1.0875448750011856,
+     "reason": null,
+     "lb_excess": 0.006192894190785709
+    },
+    "normalize+reg": {
+     "status": "optimal",
+     "LB": 77.8299827362036,
+     "solve_time_s": 0.874918415,
+     "wall_time_s": 0.8905037920048926,
+     "reason": null,
+     "lb_excess": 0.006192894374656095
+    },
+    "tight": {
+     "status": "optimal",
+     "LB": 77.82998275008916,
+     "solve_time_s": 1.205828038,
+     "wall_time_s": 1.220789708007942,
+     "reason": null,
+     "lb_excess": 0.006192894554169766
+    }
+   }
+  },
+  {
+   "instance": {
+    "family": "random_nonconvex",
+    "size": 60,
+    "seed": 2
+   },
+   "kind": "boxes",
+   "max_area": 64,
+   "n_regions": 117,
+   "n_edges": 1366,
+   "L_star": 77.35095643323396,
+   "runs": {
+    "before": {
+     "status": "optimal_inaccurate",
+     "LB": 75.79713263562329,
+     "solve_time_s": 1.746512165,
+     "wall_time_s": 1.7739940419996856,
+     "reason": null,
+     "lb_excess": -0.02008797136143843
+    },
+    "normalize": {
+     "status": "optimal_inaccurate",
+     "LB": 75.79713265993429,
+     "solve_time_s": 1.5150602480000002,
+     "wall_time_s": 1.54457816699869,
+     "reason": null,
+     "lb_excess": -0.02008797104714359
+    },
+    "static_reg": {
+     "status": "optimal",
+     "LB": 75.79713263398111,
+     "solve_time_s": 1.8012283340000002,
+     "wall_time_s": 1.8269873750105035,
+     "reason": null,
+     "lb_excess": -0.020087971382668653
+    },
+    "normalize+reg": {
+     "status": "optimal",
+     "LB": 75.79713263513949,
+     "solve_time_s": 1.610578335,
+     "wall_time_s": 1.6376994579914026,
+     "reason": null,
+     "lb_excess": -0.02008797136769297
+    },
+    "tight": {
+     "status": "optimal",
+     "LB": 75.79713263393181,
+     "solve_time_s": 1.982568498,
+     "wall_time_s": 2.0082929159980267,
+     "reason": null,
+     "lb_excess": -0.020087971383305977
+    }
+   }
+  }
+ ],
+ "summary": {
+  "before": {
+   "n": 10,
+   "status_counts": {
+    "optimal": 4,
+    "optimal_inaccurate": 6
+   },
+   "status_by_max_area": {
+    "12": {
+     "optimal": 1
+    },
+    "24": {
+     "optimal_inaccurate": 1,
+     "optimal": 1
+    },
+    "32": {
+     "optimal_inaccurate": 2
+    },
+    "48": {
+     "optimal": 1,
+     "optimal_inaccurate": 1
+    },
+    "64": {
+     "optimal": 1,
+     "optimal_inaccurate": 2
+    }
+   },
+   "max_lb_excess": 0.9851166152360282,
+   "n_lb_above_Lstar_1e-9": 4,
+   "n_lb_above_Lstar_1e-7": 4,
+   "max_rel_diff_vs_tight": 1.8508471810341547e-07,
+   "total_solve_time_s": 9.386158293
+  },
+  "normalize": {
+   "n": 10,
+   "status_counts": {
+    "optimal": 2,
+    "optimal_inaccurate": 8
+   },
+   "status_by_max_area": {
+    "12": {
+     "optimal": 1
+    },
+    "24": {
+     "optimal_inaccurate": 1,
+     "optimal": 1
+    },
+    "32": {
+     "optimal_inaccurate": 2
+    },
+    "48": {
+     "optimal_inaccurate": 2
+    },
+    "64": {
+     "optimal_inaccurate": 3
+    }
+   },
+   "max_lb_excess": 0.9851166163506816,
+   "n_lb_above_Lstar_1e-9": 4,
+   "n_lb_above_Lstar_1e-7": 4,
+   "max_rel_diff_vs_tight": 6.843635925097655e-09,
+   "total_solve_time_s": 7.8625904150000006
+  },
+  "normalize+reg": {
+   "n": 10,
+   "status_counts": {
+    "optimal": 10
+   },
+   "status_by_max_area": {
+    "12": {
+     "optimal": 1
+    },
+    "24": {
+     "optimal": 2
+    },
+    "32": {
+     "optimal": 2
+    },
+    "48": {
+     "optimal": 2
+    },
+    "64": {
+     "optimal": 3
+    }
+   },
+   "max_lb_excess": 0.9851166164645707,
+   "n_lb_above_Lstar_1e-9": 4,
+   "n_lb_above_Lstar_1e-7": 4,
+   "max_rel_diff_vs_tight": 9.492937624923067e-10,
+   "total_solve_time_s": 8.936119629
+  },
+  "scip": {
+   "n": 1,
+   "status_counts": {
+    "optimal": 1
+   },
+   "status_by_max_area": {
+    "12": {
+     "optimal": 1
+    }
+   },
+   "max_lb_excess": 0.9851168312857699,
+   "n_lb_above_Lstar_1e-9": 1,
+   "n_lb_above_Lstar_1e-7": 1,
+   "max_rel_diff_vs_tight": 1.0858098693672421e-07,
+   "total_solve_time_s": 0.7318
+  },
+  "static_reg": {
+   "n": 10,
+   "status_counts": {
+    "optimal": 10
+   },
+   "status_by_max_area": {
+    "12": {
+     "optimal": 1
+    },
+    "24": {
+     "optimal": 2
+    },
+    "32": {
+     "optimal": 2
+    },
+    "48": {
+     "optimal": 2
+    },
+    "64": {
+     "optimal": 3
+    }
+   },
+   "max_lb_excess": 0.9851166152171164,
+   "n_lb_above_Lstar_1e-9": 4,
+   "n_lb_above_Lstar_1e-7": 4,
+   "max_rel_diff_vs_tight": 3.750839989232894e-09,
+   "total_solve_time_s": 9.969227921
+  },
+  "tight": {
+   "n": 10,
+   "status_counts": {
+    "optimal": 10
+   },
+   "status_by_max_area": {
+    "12": {
+     "optimal": 1
+    },
+    "24": {
+     "optimal": 2
+    },
+    "32": {
+     "optimal": 2
+    },
+    "48": {
+     "optimal": 2
+    },
+    "64": {
+     "optimal": 3
+    }
+   },
+   "max_lb_excess": 0.9851166157398485,
+   "n_lb_above_Lstar_1e-9": 4,
+   "n_lb_above_Lstar_1e-7": 4,
+   "max_rel_diff_vs_tight": 0.0,
+   "total_solve_time_s": 10.811202877
+  }
+ },
+ "env": {
+  "timestamp": "2026-12-22T02:06:29.023224+00:00",
+  "os": {
+   "platform": "macOS-27.3-arm64-arm-64bit",
+   "system": "Darwin",
+   "release": "27.3.0",
+   "machine": "arm64"
+  },
+  "cpu": {
+   "brand": "Apple M5 Max",
+   "count": 18
+  },
+  "python": {
+   "version": "3.12.15",
+   "implementation": "CPython"
+  },
+  "libraries": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "shapely": "2.2.0",
+   "networkx": "3.7",
+   "cvxpy": "1.10.0",
+   "clarabel": "0.11.1",
+   "pyscipopt": "6.3.0",
+   "triangle": "20250106",
+   "matplotlib": "3.11.2",
+   "pandas": "3.1.2"
+  },
+  "cvxpy_solvers": [
+   "CLARABEL",
+   "HIGHS",
+   "MOSEK",
+   "OSQP",
+   "SCIP",
+   "SCIPY",
+   "SCS"
+  ],
+  "git": {
+   "commit": "4058419d7eb14967636ee3ebf16196f62aaf2185",
+   "dirty": true
+  },
+  "threads": {
+   "OMP_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": null,
+   "OPENBLAS_NUM_THREADS": null
+  }
+ }
+}

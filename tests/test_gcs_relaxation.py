@@ -118,3 +118,35 @@ def test_micp_equals_optimum_on_cdt(fam, size, seed):
     assert res.status == "optimal"
     assert lb <= res.LB + 1e-6
     assert abs(res.LB - L) <= 1e-5 * max(1.0, L)
+
+
+# --------------------------------------------------------------------------- #
+# G4 amendment decision 10: Clarabel accuracy on larger graphs
+# --------------------------------------------------------------------------- #
+def test_clarabel_settings_on_refined_cdt():
+    """~160-region refined CDT (an E2 size): optimal with the adopted Clarabel settings, LB <= L*."""
+    from gcsplan.gcs.solvers import CLARABEL_STATIC_REG, clarabel_opts
+
+    inst = generate("random_nonconvex", 60, 0)
+    g = build_gcs_graph(decompose(inst, kind="cdt", max_area=100), inst.start, inst.goal)
+    assert g.n_regions > 150
+    res = solve_relaxation(g)
+    assert res.status == "optimal"
+    assert res.solver_options["static_regularization_constant"] == CLARABEL_STATIC_REG
+    assert clarabel_opts(static_reg=None).get("static_regularization_constant") is None
+    L, _, _ = shortest_path_naive(inst)
+    assert res.LB <= L * (1 + 1e-8)
+
+
+def test_normalized_frame_gives_same_solution():
+    inst = generate("random_nonconvex", 30, 4)
+    g = _graph(inst)
+    a = solve_relaxation(g)
+    b = solve_relaxation(g, normalize=True)
+    assert b.constraints_on["normalize"] and not a.constraints_on["normalize"]
+    assert b.LB == pytest.approx(a.LB, rel=1e-5)
+    # z, zp are mapped back to map coordinates: singleton rows are y * start / y * goal
+    se, te = g.source_edges, g.target_edges
+    np.testing.assert_allclose(b.z[se], b.y[se, None] * g.start, atol=1e-5)
+    np.testing.assert_allclose(b.zp[te], b.y[te, None] * g.goal, atol=1e-5)
+    np.testing.assert_allclose(b.y, a.y, atol=1e-4)

@@ -30,9 +30,20 @@ MICP (mixed-integer SOCP)
 Convex relaxation / restriction (SOCP)
     Clarabel, single thread (``max_threads=1``). :func:`clarabel_opts` sets the
     tolerances explicitly (defaults = Clarabel's own 1e-8) so they are logged.
-    ``optimal_inaccurate`` (Clarabel hit only its *reduced* tolerances, e.g.
-    on the refined CDT with ~2.4k regions) is kept as a feasible result but
-    flagged with ``SolveInfo.inaccurate = True``.
+    ``optimal_inaccurate`` (Clarabel hit only its *reduced* tolerances) is kept
+    as a feasible result but flagged with ``SolveInfo.inaccurate = True``.
+
+    Relaxation accuracy (G4 amendment decision 10, 2026-12-22): with
+    Clarabel's defaults the relaxation stalled just above ``tol_feas`` (dual
+    residual ~1.4e-8 vs 1e-8, final step length 0) and ended
+    ``optimal_inaccurate`` on most CDT maps from ~150 regions, with
+    ``solver_error`` on some ~5k-region maps. Raising the static KKT
+    regularisation from 1e-8 to :data:`CLARABEL_STATIC_REG` = 1e-7 removes
+    these on the E2 CDT sizes at unchanged tolerances (iterative refinement
+    compensates the larger shift) and keeps ``LB <= L*`` within ~1e-9
+    relative; coordinate normalisation, ``max_iter``, equilibration and
+    dynamic-regularisation changes did not help (see
+    ``scripts/check_clarabel.py`` and ``results/e2/clarabel_check.json``).
 
 Statuses returned in ``SolveInfo.status``: cvxpy's (``optimal``,
 ``optimal_inaccurate``, ``infeasible`` ...) plus ``time_limit`` and
@@ -57,6 +68,9 @@ MIP_GAP = 1e-6
 DEFAULT_TIME_LIMIT_S = 600.0
 # Clarabel's own defaults, written out so every result row can log them
 CLARABEL_TOL = 1e-8
+# Clarabel's default static regularisation is 1e-8; 1e-7 removes the relaxation's
+# optimal_inaccurate / solver_error statuses (module docstring, scripts/check_clarabel.py)
+CLARABEL_STATIC_REG = 1e-7
 
 
 # --------------------------------------------------------------------------- #
@@ -148,9 +162,14 @@ def micp_solver_opts(solver: str, time_limit_s: float = DEFAULT_TIME_LIMIT_S, mi
 
 
 def clarabel_opts(tol: float = CLARABEL_TOL, *, time_limit_s: float | None = None, max_iter: int | None = None,
-                  threads: int = 1) -> dict[str, Any]:
-    """Clarabel settings for the relaxation (single thread, explicit tolerances)."""
+                  threads: int = 1, static_reg: float | None = CLARABEL_STATIC_REG) -> dict[str, Any]:
+    """Clarabel settings for the relaxation (single thread, explicit tolerances).
+
+    ``static_reg`` sets ``static_regularization_constant`` (``None`` keeps
+    Clarabel's default 1e-8, the pre-amendment behaviour)."""
     opts: dict[str, Any] = {"tol_gap_abs": tol, "tol_gap_rel": tol, "tol_feas": tol, "max_threads": int(threads)}
+    if static_reg is not None:
+        opts["static_regularization_constant"] = float(static_reg)
     if time_limit_s is not None:
         opts["time_limit"] = float(time_limit_s)
     if max_iter is not None:

@@ -22,7 +22,7 @@ import numpy as np
 from ..decomp import decompose
 from .graph import attach, build_region_graph
 from .relaxation import solve_relaxation
-from .restriction import best_restriction, candidate_paths, greedy_path, solve_restriction
+from .restriction import DEFAULT_METHOD, best_restriction, candidate_paths, greedy_path, solve_restriction
 from .rounding import GAP_TOL, MAX_TRIALS, randomized_rounding
 
 ROUNDINGS = ("mixed", "random", "flow", "greedy")
@@ -69,7 +69,9 @@ def solve_gcs(
     ``default_rng(seed)`` with ``seed`` defaulting to ``0``; the global
     ``np.random`` is never used. Extra keys: ``certified_optimal`` (gap below
     the tolerance), ``n_trials``, ``rounding_seed`` (``None`` when an ``rng`` was
-    passed).
+    passed), ``relax_solver_options`` (solver settings of the relaxation, e.g.
+    :func:`~gcsplan.gcs.solvers.clarabel_opts`) and ``restriction_method``
+    (``"clarabel"`` direct or ``"cvxpy"``, see :mod:`gcsplan.gcs.restriction`).
     """
     if rounding not in ROUNDINGS:
         raise ValueError(f"unknown rounding {rounding!r}; use one of {ROUNDINGS}")
@@ -99,6 +101,8 @@ def solve_gcs(
         "status": rel.status,
         "reason": rel.reason,
         "constraints_on": rel.constraints_on,
+        "relax_solver_options": dict(rel.solver_options),
+        "restriction_method": (restriction_kw or {}).get("method", DEFAULT_METHOD),
         "rounding": rounding,
         "n_candidates": 0,
         "n_trials": 0,

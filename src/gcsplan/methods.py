@@ -238,6 +238,8 @@ def gcs(instance: Any, params: dict, rng: Any) -> dict:
         "gap_relax": _length_or_none(r.get("gap")) if feasible else None,
         "certified_optimal": bool(r.get("certified_optimal")),
         "n_trials": r.get("n_trials"),
+        "relax_solver_options": r.get("relax_solver_options"),
+        "restriction_method": r.get("restriction_method"),
         "status": r.get("status"),
         "reason": r.get("reason"),
         "kind": r.get("kind", kind),

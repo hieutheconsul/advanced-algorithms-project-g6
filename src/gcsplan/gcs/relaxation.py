@@ -39,6 +39,20 @@ Cost: ``sum_e ||z'_e - z_e||_2`` (an SOCP).
 
 ``relax=True`` gives ``y in [0, 1]`` (continuous), ``relax=False`` boolean
 ``y`` (the MICP; needs a mixed-integer SOCP solver such as MOSEK or SCIP).
+
+Coordinate normalisation (``normalize=True``, **off** by default; studied for
+G4 amendment decision 10 and kept as an option): the program is built in
+the frame ``x' = (x - c) / L`` with ``c`` the centre and ``L`` the longer side
+of the bounding box of all regions, so the map lies in ``[-1/2, 1/2]^2``.
+Normals ``A`` are unchanged, ``b' = (b - A c) / L``, start/goal are mapped
+the same way, and the solution is mapped back (``LB = L * value``,
+``z = L z' + y c``). The feasible set and the optimum are the same up to this
+affine map; only the solver's conditioning changes. Measured with
+``scripts/check_clarabel.py``: on its own it does **not** remove Clarabel's
+``optimal_inaccurate`` statuses, and since Clarabel's tolerances then apply in
+unit-map units, the LB error grows to ~1e-7..1e-6 relative (LB above L* on
+tight maps), so the adopted fix is the Clarabel setting in
+:func:`~gcsplan.gcs.solvers.clarabel_opts` instead.
 """
 
 from __future__ import annotations
@@ -67,6 +81,21 @@ class GCSProgram:
     relax: bool
     constraints_on: dict
     build_time_s: float
+    center: np.ndarray = field(default_factory=lambda: np.zeros(2))  # frame: x' = (x - center) / scale
+    scale: float = 1.0
+
+    def unscale(self, value: float, y: np.ndarray, z: np.ndarray, zp: np.ndarray) -> tuple[float, np.ndarray, np.ndarray]:
+        """Map a solution of the (possibly normalised) program back to map coordinates."""
+        yc = y[:, None] * self.center[None, :]
+        return self.scale * value, self.scale * z + yc, self.scale * zp + yc
+
+
+def normalization_frame(g: GCSGraph) -> tuple[np.ndarray, float]:
+    """``(center, L)``: centre and longer side of the bounding box of all regions (``L >= 1e-12``)."""
+    regs = g.decomposition.regions
+    pts = np.vstack([r.vertices for r in regs] + [g.start[None, :], g.goal[None, :]])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    return 0.5 * (lo + hi), float(max(np.max(hi - lo), 1e-12))
 
 
 @dataclass
@@ -111,9 +140,11 @@ def _incidence(idx: np.ndarray, n_rows: int, n_cols: int) -> sp.csr_matrix:
     return sp.csr_matrix((np.ones(len(idx)), (idx, e)), shape=(n_rows, n_cols))
 
 
-def _stacked_cone(g: GCSGraph, edges: np.ndarray, region_of: np.ndarray) -> tuple[sp.csr_matrix, sp.csr_matrix, sp.csr_matrix]:
+def _stacked_cone(g: GCSGraph, edges: np.ndarray, region_of: np.ndarray,
+                  b_of: list[np.ndarray]) -> tuple[sp.csr_matrix, sp.csr_matrix, sp.csr_matrix]:
     """Sparse ``(Px, Py, Pb)`` with ``Px @ wx + Py @ wy <= Pb @ y`` equal to
-    ``A_r w_e <= b_r y_e`` for every ``e in edges`` and ``r = region_of[e]``."""
+    ``A_r w_e <= b_r y_e`` for every ``e in edges`` and ``r = region_of[e]``
+    (``b_r = b_of[r]``, the offsets in the program's frame)."""
     E = g.n_edges
     rows_x: list[np.ndarray] = []
     cols: list[np.ndarray] = []
@@ -128,7 +159,7 @@ def _stacked_cone(g: GCSGraph, edges: np.ndarray, region_of: np.ndarray) -> tupl
         cols.append(np.full(k, e))
         ax.append(reg.A[:, 0])
         ay.append(reg.A[:, 1])
-        bb.append(reg.b)
+        bb.append(b_of[r])
         r0 += k
     if r0 == 0:
         z = sp.csr_matrix((0, E))
@@ -142,18 +173,18 @@ def _stacked_cone(g: GCSGraph, edges: np.ndarray, region_of: np.ndarray) -> tupl
     return Px, Py, Pb
 
 
-def _region_facets(g: GCSGraph) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _region_facets(g: GCSGraph, b_of: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Stacked ``(A_all (F, 2), b_all (F,), offset (n+1,))`` of all regions' facets."""
     regs = g.decomposition.regions
     if not regs:
         return np.zeros((0, 2)), np.zeros(0), np.zeros(1, dtype=np.int64)
     A_all = np.vstack([r.A for r in regs])
-    b_all = np.concatenate([r.b for r in regs])
+    b_all = np.concatenate(b_of)
     off = np.concatenate([[0], np.cumsum([r.n_facets for r in regs])]).astype(np.int64)
     return A_all, b_all, off
 
 
-def _cycle_cut_matrices(g: GCSGraph) -> tuple[sp.csr_matrix, ...] | None:
+def _cycle_cut_matrices(g: GCSGraph, b_of: list[np.ndarray]) -> tuple[sp.csr_matrix, ...] | None:
     """Sparse ``(Px, Py, Qx, Qy, Pb)`` with ``Px @ zpx + Py @ zpy + Qx @ zx + Qy @ zy <= Pb @ y``
     equal to the two-cycle rows (module docstring), one block of ``n_facets(v)`` rows per
     region-region edge ``e = (u, v)``; the reverse of edge ``e`` is ``e ^ 1``."""
@@ -161,7 +192,7 @@ def _cycle_cut_matrices(g: GCSGraph) -> tuple[sp.csr_matrix, ...] | None:
     if K == 0:
         return None
     E, nv = g.n_edges, g.n_vertices
-    A_all, b_all, off = _region_facets(g)
+    A_all, b_all, off = _region_facets(g, b_of)
     edges = np.arange(K, dtype=np.int64)
     v = np.asarray(g.head[:K], dtype=np.int64)
     nf = off[v + 1] - off[v]
@@ -193,13 +224,20 @@ def build_gcs_program(
     degree_cap: bool = True,
     cycle_cuts: bool = True,
     two_cycle_cut: bool = False,
+    normalize: bool = False,
 ) -> GCSProgram:
     """Build the cvxpy GCS program on graph ``g`` (requires ``g.start_regions`` and
-    ``g.goal_regions`` non-empty)."""
+    ``g.goal_regions`` non-empty). ``normalize=True`` builds it in the unit frame
+    of :func:`normalization_frame` (module docstring); map a solution back with
+    :meth:`GCSProgram.unscale`."""
     if not g.start_regions or not g.goal_regions:
         raise ValueError("start or goal lies in no region; check GCSGraph.reachable() first")
     t0 = time.perf_counter()
     E, n = g.n_edges, g.n_regions
+    center, L = normalization_frame(g) if normalize else (np.zeros(2), 1.0)
+    regs = g.decomposition.regions
+    b_of = [(r.b - r.A @ center) / L for r in regs] if normalize else [r.b for r in regs]
+    start, goal = (g.start - center) / L, (g.goal - center) / L
     tail, head = g.tail, g.head
     y = cp.Variable(E, boolean=not relax, name="y")
     zx, zy = cp.Variable(E, name="zx"), cp.Variable(E, name="zy")
@@ -227,22 +265,22 @@ def build_gcs_program(
         ((zx, zy), tail_e, tail[tail_e]),
         ((zpx, zpy), head_e, head[head_e]),
     ):
-        Px, Py, Pb = _stacked_cone(g, edges, reg_of)
+        Px, Py, Pb = _stacked_cone(g, edges, reg_of, b_of)
         if Px.shape[0]:
             cons.append(Px @ wx + Py @ wy <= Pb @ y)
     if edge_intersection:
         rr = np.arange(g.n_region_edges)
-        Px, Py, Pb = _stacked_cone(g, rr, tail[rr])
+        Px, Py, Pb = _stacked_cone(g, rr, tail[rr], b_of)
         if Px.shape[0]:
             cons.append(Px @ zpx + Py @ zpy <= Pb @ y)
 
     # singletons
     se, te = g.source_edges, g.target_edges
-    cons += [zx[se] == g.start[0] * y[se], zy[se] == g.start[1] * y[se]]
-    cons += [zpx[te] == g.goal[0] * y[te], zpy[te] == g.goal[1] * y[te]]
+    cons += [zx[se] == start[0] * y[se], zy[se] == start[1] * y[se]]
+    cons += [zpx[te] == goal[0] * y[te], zpy[te] == goal[1] * y[te]]
 
     if cycle_cuts:
-        mats = _cycle_cut_matrices(g)
+        mats = _cycle_cut_matrices(g, b_of)
         if mats is not None:
             Px, Py, Qx, Qy, Pb = mats
             cons.append(Px @ zpx + Py @ zpy + Qx @ zx + Qy @ zy <= Pb @ y)
@@ -263,8 +301,9 @@ def build_gcs_program(
         "degree_cap": degree_cap,
         "cycle_cuts": cycle_cuts,
         "two_cycle_cut": two_cycle_cut,
+        "normalize": normalize,
     }
-    return GCSProgram(prob, y, zx, zy, zpx, zpy, relax, on, time.perf_counter() - t0)
+    return GCSProgram(prob, y, zx, zy, zpx, zpy, relax, on, time.perf_counter() - t0, center, L)
 
 
 def solve_gcs_program(
@@ -278,12 +317,16 @@ def solve_gcs_program(
     cycle_cuts: bool = True,
     two_cycle_cut: bool = False,
     precheck: bool = True,
+    normalize: bool = False,
 ) -> GCSResult:
     """Build and solve the GCS program; see :class:`GCSResult`.
 
     With ``precheck`` (default) an s-t reachability BFS runs first and a
     disconnected graph returns ``status="disconnected"`` without calling the
-    solver. A start/goal in no region always returns early.
+    solver. A start/goal in no region always returns early. ``normalize``
+    (default off, see the module docstring) solves in the unit frame; ``LB``,
+    ``z`` and ``zp`` are always returned in map coordinates. Clarabel runs with
+    :func:`~gcsplan.gcs.solvers.clarabel_opts` unless ``solver_opts`` is given.
     """
     t0 = time.perf_counter()
     if not g.start_regions or not g.goal_regions:
@@ -295,7 +338,7 @@ def solve_gcs_program(
                          wall_time_s=time.perf_counter() - t0,
                          reason="goal region not reachable from start region in the region graph")
     prog = build_gcs_program(g, relax, edge_intersection=edge_intersection, degree_cap=degree_cap,
-                             cycle_cuts=cycle_cuts, two_cycle_cut=two_cycle_cut)
+                             cycle_cuts=cycle_cuts, two_cycle_cut=two_cycle_cut, normalize=normalize)
     if solver_opts is None and solver.upper() == "CLARABEL":
         from .solvers import clarabel_opts
 
@@ -315,10 +358,11 @@ def solve_gcs_program(
     res = GCSResult(status, float("inf"), None, None, None, relax, compile_t, solve_t, prog.build_time_s,
                     time.perf_counter() - t0, solver, None, prog.constraints_on, dict(opts))
     if status in ("optimal", "optimal_inaccurate"):
-        res.LB = float(prog.problem.value)
-        res.y = np.clip(np.asarray(prog.y.value, dtype=np.float64), 0.0, 1.0)
-        res.z = np.column_stack([prog.zx.value, prog.zy.value])
-        res.zp = np.column_stack([prog.zpx.value, prog.zpy.value])
+        y_raw = np.asarray(prog.y.value, dtype=np.float64)
+        res.LB, res.z, res.zp = prog.unscale(float(prog.problem.value), y_raw,
+                                             np.column_stack([prog.zx.value, prog.zy.value]),
+                                             np.column_stack([prog.zpx.value, prog.zpy.value]))
+        res.y = np.clip(y_raw, 0.0, 1.0)
     elif status in ("infeasible", "infeasible_inaccurate"):
         res.reason = "solver reports the program infeasible (s and t disconnected in the region graph)"
     return res
