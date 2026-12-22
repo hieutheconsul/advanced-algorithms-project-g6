@@ -23,39 +23,19 @@ jobs:
       OMP_NUM_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: requirements.txt
-
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install -e .
-
       - name: Run tests
         run: pytest -q
 
-  latex:
-    name: latex (report PDF)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Build report with latexmk
-        uses: xu-cheng/latex-action@v3
-        with:
-          root_file: main.tex
-          working_directory: report
-
-      - name: Upload report PDF
-        uses: actions/upload-artifact@v4
-        with:
-          name: report-pdf
-          path: |
-            report/main.pdf
-            report/build/*.pdf
-          if-no-files-found: error
+# The former report/main.tex LaTeX build job was retired when the team
+# froze the final report format to Markdown (23 December 2026).
+# Final PDF production follows the Markdown consolidation step.
