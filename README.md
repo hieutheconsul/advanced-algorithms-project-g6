@@ -29,7 +29,8 @@ Every command to reproduce a result is in [`docs/REPRODUCE.md`](docs/REPRODUCE.m
 
 ```text
 src/gcsplan/            # common package: geometry, instances, visgraph, decomp, gcs, prm, crosscheck, methods, experiments
-src/*.py                # team modules: geometry.py, visibility_graph.py (Hiếu), fpp.py (Thư), prm_star.py, visualization.py
+src/*.py                # team modules: geometry.py, visibility_graph.py (Hiếu), fpp.py (Thư), visualization.py
+                        # (PRM* is gcsplan.prm; the old prototype src/prm_star.py was removed on 22/12)
 experiments/run.py      # common runner (CONFIG.yaml); experiments/configs/*.yaml (e1 frozen, e2_*, milestone, repro_*)
 experiments/run_single.py, benchmark_visibility.py, reproduce_fpp.py, analyze.py, visualize_visibility.py   # team scripts
 instances/              # M01–M04 shared maps, schema.json, README
@@ -181,7 +182,7 @@ export OMP_NUM_THREADS=1
 
 # team scripts (unchanged behaviour)
 python -m experiments.run_single --map instances/M01_simple.json --method visibility
-python -m experiments.run_single --map instances/M01_simple.json --method prm_star --seed 42
+python -m experiments.run_single --map instances/M01_simple.json --method prm_star --seed 42   # PRM* = gcsplan.prm.solve_map
 python -m experiments.benchmark_visibility
 python -m src.visualization --all --method visibility
 ```

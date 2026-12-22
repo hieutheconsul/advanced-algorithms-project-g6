@@ -69,7 +69,7 @@ def main():
             result = solve(instance)
             path = result["path"] if result["success"] else None
         elif args.method == "prm_star":
-            from src.prm_star import solve
+            from gcsplan.prm import solve_map as solve  # PRM* from gcsplan
             result = solve(instance, seed=args.seed)
             path = result["path"] if result["success"] else None
         suffix = "_map" if args.method == "none" else "_" + args.method

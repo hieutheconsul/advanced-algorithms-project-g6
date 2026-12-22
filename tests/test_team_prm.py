@@ -1,5 +1,5 @@
 from src.geometry import load_map, free_segment
-from src.prm_star import solve
+from gcsplan.prm import solve_map as solve  # PRM* from gcsplan (old src/prm_star.py removed)
 
 def test_prm_determinism():
     m = load_map("instances/M01_simple.json")

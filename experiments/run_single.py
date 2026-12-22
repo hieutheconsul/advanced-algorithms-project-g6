@@ -2,11 +2,12 @@
 import argparse
 import json
 from src.geometry import load_map, free_segment, length
-from src import visibility_graph, prm_star, fpp
+from src import visibility_graph, fpp
+from gcsplan.prm import solve_map as prm_star_solve  # PRM* from gcsplan (replaces the old src/prm_star.py)
 
 ALGORITHMS = {
     "visibility": visibility_graph.solve,
-    "prm_star": prm_star.solve,
+    "prm_star": prm_star_solve,
     "fpp": fpp.solve,
 }
 
