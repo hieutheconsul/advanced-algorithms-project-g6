@@ -441,9 +441,12 @@ def test_resume_after_truncation_leaves_no_duplicates(plugin_dir, tmp_path):
 
     # Simulate a kill mid-write: keep the first half of the bytes (torn last line).
     data = out.read_bytes()
-    cut = len(data) // 2
-    if data[cut - 1 : cut] == b"\n":  # make sure the last line really is torn
-        cut += 1
+    # Cut in the middle of the line that contains the half-way byte, so the last line is always
+    # torn (a cut on or right before a line boundary would leave a complete row).
+    half = len(data) // 2
+    start = data.rfind(b"\n", 0, half) + 1
+    end = data.find(b"\n", half)
+    cut = start + (end - start) // 2
     out.write_bytes(data[:cut])
     # Only newline-terminated lines are complete; the text after the last "\n" is the torn part
     # (empty when the cut lands exactly on a line boundary).
