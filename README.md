@@ -1,69 +1,143 @@
-# Geometry-Guided Path Planning — Topic 3
+# Geometry-Guided Path Planning — Topic 3 (Advanced Algorithms, Group 6)
 
-Advanced Algorithms course project — **partial reproduction** of [Fast Path Planning Through Large Collections of Safe Boxes](https://arxiv.org/abs/2305.01072), compared with Visibility Graph + A* and PRM*.
+🔗 **Repository:** https://github.com/hieutheconsul/advanced-algorithms-project-g6
 
-**Status: starter repository.** Visibility Graph + A* and PRM* are educational prototypes, not validated research-grade algorithms. **FPP is not implemented yet**; no experimental results are claimed.
+Course project for **Advanced Algorithms (Graduate CS)** — partial reproduction of *Fast Path Planning Through Large Collections of Safe Boxes* (Marcucci et al., 2024), benchmarked against **Visibility Graph + A\*** and **PRM\*** on a shared suite of 2D polygonal environments (`M01`–`M04`).
 
-## Ownership
+> **Status:** Starter / active development repository. Visibility Graph + A\* and PRM\* are educational prototypes, not validated research-grade algorithms. FPP raises `NotImplementedError` until implementation and validation are completed; no experimental results are claimed until verified.
 
-| Member | Main responsibility | Supporting responsibility |
-|---|---|---|
-| Hiếu | `src/geometry.py`, `src/visibility_graph.py`, `instances/` | report integration, video edit, submission |
-| Thư | `src/fpp.py`, `experiments/reproduce_fpp.py` | partial FPP reproduction and theory |
-| Toàn | `src/prm_star.py`, `experiments/run.py`, `experiments/analyze.py` | Git setup, experiments, results, README |
+---
 
-## Setup
+## 1. Repository Structure
 
+```text
+advanced-algorithms-project-g6/
+├── instances/                  # 4 shared 2D polygonal benchmark maps M01–M04 (.json), schema & rules
+├── src/                        # Core algorithm implementations & shared utilities
+│   ├── geometry.py             # Shared collision checking & map validation policy
+│   ├── visibility_graph.py     # Visibility Graph + A* (Hiếu)
+│   ├── fpp.py                  # Fast Path Planning — Polygonal Phase (Thư)
+│   ├── prm_star.py             # PRM* (Toàn)
+│   └── visualization.py        # Map and shortest-path rendering utilities
+├── experiments/                # Unified runners & statistical benchmark scripts
+│   ├── run.py                  # Single-run executor for any algorithm on a given map
+│   ├── benchmark_visibility.py # Repeated-run benchmark (30 runs) for median / Q1 / Q3 stats
+│   ├── reproduce_fpp.py        # FPP paper reproduction & small-scale scaling study
+│   └── analyze.py              # Result aggregation & gap analysis
+├── results/                    # Raw experiment outputs (.csv) and generated plots
+├── tests/                      # Unit tests (geometry, collision policy, algorithm sanity)
+├── report/
+│   ├── sections/               # Report sections (.md / PDF), numbered by section order
+│   └── figures/                # Final figures and charts included in the report
+└── requirements.txt            # Python dependencies
+```
+
+---
+
+## 2. Team Ownership & Branches
+
+| Member | Branch | Main Responsibility | Supporting Responsibility |
+| :--- | :--- | :--- | :--- |
+| **Hiếu** | `hieu` | `src/geometry.py`, `src/visibility_graph.py`, `instances/` | Report integration, video editing, submission |
+| **Thư** | `thu` | `src/fpp.py`, `experiments/reproduce_fpp.py` | Partial FPP reproduction and theoretical analysis |
+| **Toàn** | `toan` | `src/prm_star.py`, `experiments/run.py`, `experiments/analyze.py` | Git setup, experiments, results, README |
+
+* `main`: Protected shared branch containing reviewed and merged code — **do not code or push unfinished features directly to `main`**.
+
+---
+
+## 3. Setup & Quick Start
+
+### Environment Setup
 ```bash
 python -m venv .venv
-# macOS/Linux: source .venv/bin/activate
-# Windows: .venv\Scripts\activate
+# macOS / Linux:
+source .venv/bin/activate
+# Windows:
+.venv\Scripts\activate
+
 pip install -r requirements.txt
 ```
 
-## Run available baselines
-
+### Run Available Baselines & Tests
 ```bash
+# Single run on a specific map
 python -m experiments.run --map instances/M01_simple.json --method visibility
 python -m experiments.run --map instances/M01_simple.json --method prm_star --seed 42
+
+# Statistical benchmark (30 repeated runs for median, Q1, Q3)
+python -m experiments.benchmark_visibility
+
+# Run unit test suite
 python -m pytest -q
+python -m pytest -q tests/test_geometry.py
 ```
 
-FPP raises `NotImplementedError` until Thư implements and validates it.
+### Visualization
+```bash
+# Render all shared maps
+python -m src.visualization --all
 
-## Common interface
+# Render Visibility Graph shortest paths on all maps
+python -m src.visualization --all --method visibility
+```
 
-Each method exports `solve(instance: dict, seed: int = 42) -> dict` with keys `success`, `path`, `path_length`, `offline_time`, `online_time`, `n_regions`, `status`. Paths contain ordered 2D coordinates from start to goal. Failed queries return an empty path and a null length. `n_regions` is FPP-specific.
+---
 
-Robot is a point. Maps are bounded rectangles with polygonal obstacles. Obstacle interiors are forbidden; touching obstacle boundaries is allowed. Length is Euclidean polyline length. Timing: report preprocessing separately from query execution, and disclose exact per-method measurement boundary.
+## 4. Common Interface & Environment Contract
 
-## Shared maps and visualization
+All algorithms share the exact same maps in `instances/`, collision checker in `src/geometry.py`, and runner entry point in `experiments/run.py`:
 
-- Map contract and collision rules: [`instances/README.md`](instances/README.md); schema: [`instances/schema.json`](instances/schema.json).
-- M03 has offset start/goal so the 2-unit passage requires a bent path.
-- M04 is a seven-obstacle zigzag/clutter stress test, not tuned to any one method.
-- Render all maps: `python -m src.visualization --all`.
-- Render Visibility Graph paths: `python -m src.visualization --all --method visibility`.
-- Validate maps and shared collision policy: `python -m pytest -q tests/test_geometry.py`.
+* **Function signature:** Each method exports:
+  ```python
+  solve(instance: dict, seed: int = 42) -> dict
+  ```
+* **Return dictionary keys:** `success`, `path`, `path_length`, `offline_time`, `online_time`, `n_regions`, `status`.
+  * `path`: Ordered list of 2D coordinates from `start` to `goal`. Failed queries return `path = []` and `path_length = None`.
+  * `n_regions`: FPP-specific (number of safe boxes); `None` for other methods.
+* **Geometry & Collision Policy:**
+  * Robot is modeled as a point; maps are bounded rectangles with polygonal obstacles.
+  * Obstacle interiors are strictly forbidden; touching obstacle edges/vertices is allowed.
+  * Path length is the exact Euclidean polyline length.
+  * Map contract and schema are documented in `instances/README.md` and `instances/schema.json`.
+* **Timing:** Report preprocessing (`offline_time`) separately from query execution (`online_time`), and disclose exact per-method measurement boundaries.
 
-## Experiments
+---
 
-- Shared instances: `M01_simple`, `M02_cluttered`, `M03_narrow_passage`, `M04_complex_maze`; use the same start/goal and collision conventions.
-- PRM* should run with recorded independent seeds, targeting 50–100 repeated runs per instance.
-- Compute gap (%) versus the collision-free Visibility Graph shortest-path length on the **same geometry**: `100*(L_method-L_visibility)/L_visibility` where defined.
-- Keep failed runs; save machine details and random seeds. Do not fabricate results or claim optimality certificates absent from code.
-- FPP paper target: safe-box overlaps, polygonal path optimization, and a reduced Section VII-B scaling study. Smooth/Bézier phase is explicitly excluded. A centroid graph alone is not FPP.
+## 5. Shared Benchmark Maps & Experimental Protocol
 
-## Deliverables
+### Shared Maps (`instances/`)
+* `M01_simple`: Single central obstacle sanity check.
+* `M02_cluttered`: Multi-obstacle cluttered environment.
+* `M03_narrow_passage`: Offset start/goal forcing a bent path through a 2-unit narrow corridor.
+* `M04_complex_maze`: Seven-obstacle zigzag/clutter stress test (not tuned to any single method).
 
-PDF report, 15–20 minute video (each person at least 5 minutes), runnable source/README/tests, raw experimental data, contribution declaration and AI-use statement.
+### Evaluation Rules
+* **Repeated Runs:**
+  * Visibility Graph: 30 runs per map (via `experiments/benchmark_visibility.py`) to report median, Q1, and Q3 timing.
+  * PRM\*: Target **50–100 repeated runs** per instance with recorded independent random seeds.
+* **Optimality Gap (%):** Computed against the collision-free Visibility Graph shortest-path length on the exact same geometry:
+  $$\text{Gap (\%)} = 100 \times \frac{L_{\text{method}} - L_{\text{visibility}}}{L_{\text{visibility}}}$$
+* **FPP Reproduction Scope:**
+  * **Included:** Safe-box overlap line graph (§III), continuous polygonal path optimization (§IV), and a reduced-scale Section VII-B scaling study. *(A centroid graph alone is not FPP.)*
+  * **Excluded:** Smooth/Bézier phase (§V), 3D quadrotor experiment (§VII-C), and MIQP benchmarks (§VII-D).
+* **Data Integrity:** Keep failed runs; record machine specs and random seeds. Do not fabricate results or claim optimality/lower-bound certificates absent from the implemented code.
 
-**Verify LMS due date:** course instructions require submission at least two days before the final exam; the group's proposed 24 December date may not be the effective deadline.
+---
 
-## Git workflow
+## 6. Collaboration & Git Workflow
 
-Use personal branches `hieu`, `thu`, `toan` and short PRs into `main` after review. Do not push unfinished features directly to main. Each student should contribute their own Git commits.
+1. **Personal Branches & PRs:** Work on your personal branch (`hieu`, `thu`, `toan`) and open short Pull Requests into `main` for review. Every member must contribute their own Git commits.
+2. **Shared Module Changes:** Notify the entire team **before** modifying `src/geometry.py`, `experiments/run.py`, or any JSON map in `instances/`, as changes affect all three algorithms.
+3. **Report Organization:**
+   * Place drafted report sections (numbered sequentially) in `report/sections/`.
+   * Save all final report plots/charts in `report/figures/`.
+4. **Keep the Repo Clean:** Never commit `.venv/`, `__pycache__/`, draft screenshots, or unnecessary temporary files.
 
-## Academic integrity
+---
 
-Reference implementations may be used to cross-check, but should not replace team-written core algorithms. Declare all AI assistance and external libraries in the final report.
+## 7. Deliverables & Academic Integrity
+
+* **Deliverables:** PDF report, 15–20 minute presentation video (at least 5 minutes per member), runnable source code / README / unit tests, raw experimental data, team contribution declaration, and AI-use statement.
+* **Deadline Check:** Course instructions require submission via LMS at least **2 days before the final exam** — verify the official LMS due date (the group's internal target of 24 December may differ from the effective deadline).
+* **Academic Integrity:** Official reference implementations may be consulted for cross-checking only and must **not** replace team-written core algorithms. All external libraries and AI assistance must be explicitly declared in the final report.
