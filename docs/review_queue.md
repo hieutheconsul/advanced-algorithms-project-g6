@@ -144,3 +144,8 @@ Final config experiments/configs/e1.yaml: dry-run 47,775 runs, ≈ 6.5 h sequent
 - [ ] Update Global rule 7 / Plan §9.1.2: numbers.tex is written by `analysis/numbers_tex.py` (named so it doesn't shadow Python's `numbers` module).
 - [ ] Layout risks once LaTeX compiles: repro.tex may overflow a column; E3 figure* may be too tall; subcaption + IEEEtran warning.
 - [ ] After idle-machine re-runs: regenerate numbers.tex and re-read §7 wording.
+
+## Team methods in the runner (vg_hieu, fpp_thu) — 22/12
+Cross-check `experiments/configs/team_methods.yaml` (28 maps, tuning seeds), against `vg_sweep` L*:
+- [ ] (Hiếu + team) `vg_hieu` = L* on 20/20 random maps, but on 4/5 mazes and the `enclosed_goal` trap it returns paths that slide along edges shared by touching obstacles: shorter than L* and rejected by our kernel (`path_valid = False`); it also "solves" the infeasible trap. Cause: no slit rule in `src/geometry.py`. Decide one collision convention for the report (our slit rule, or note the difference).
+- [ ] (Thư) `fpp_thu` replaces every obstacle by its bounding box (designed for axis-aligned maps): exact on M01–M04, but false "no path" on 4/20 random maps, 4/5 mazes and `narrow_gap`; found paths are > L* (inner cover). State the limitation in the FPP section, or extend the decomposition to non-axis-aligned obstacles.
