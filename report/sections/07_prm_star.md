@@ -52,6 +52,10 @@ return AStar((V, E), q_s, q_g) with the straight-line heuristic
 - A **spatial index** on the obstacle bounding boxes selects the obstacles near a segment, and only those are tested exactly.
 - **Union-find** records which vertices are connected, so a disconnected query is answered without a search. It never skips an edge test, because PRM\* needs all edges within the radius to improve the path.
 
+![PRM* roadmap and path on M04](../figures/M04_prm_star.png)
+
+*Figure 6. PRM\* on M04 with only 400 samples (seed 42), so that the roadmap stays readable. The best path in this sparse roadmap takes the lower route and has length 32.00, against an optimum of 30.07. With 10,000 samples and the same seed, PRM\* uses the middle corridor and the length falls to 30.47.*
+
 ## 7.3 Correctness and Guarantees
 
 **Every returned path is collision-free**, because each roadmap edge passes the exact segment test before it is added.
