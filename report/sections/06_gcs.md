@@ -24,6 +24,10 @@ triangles. For example, M04 has $n=28$ and $k=7$, which gives $K=44$. Hence $K=O
 
 Two regions are adjacent when they share an edge. Each adjacent pair gives two directed edges $u\to v$ and $v\to u$. For a query, we add a source $s$ with an edge to every region that contains $q_s$, and a target $t$ with an edge from every region that contains $q_g$. We write $E$ for the set of all directed edges.
 
+![Triangulation and GCS path on M04](../figures/M04_gcs.png)
+
+*Figure 5. GCS on M04. The free space is divided into 44 triangles. The blue triangles form the chosen region sequence, and the red line is the shortest path through them. Its length, 30.07, equals the visibility-graph optimum.*
+
 ## Optimisation Model
 
 Each region $v$ on the path gets a point $x_v$, the point where the path **enters** $v$. The path is the polyline through these points, and its cost is its Euclidean length. For every used edge $u\to v$ between two regions we require
