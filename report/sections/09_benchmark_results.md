@@ -29,7 +29,7 @@ This section compares the four implementations on the same 30 maps: VG + A\*, pa
 
 ## 9.2 Success Rate and Path Length
 
-All 2,700 runs finished without an error or a timeout, and all of them found a path.
+All 2,700 runs finished without an error or a timeout, and all of them found a path. Every path was also checked against the team's collision rules in `src/geometry.py`. VG and FPP paths were checked during the runs. The log does not store GCS and PRM\* paths, so we rebuilt all 2,400 of them from their seeds (and, for PRM\*, the recorded number of samples). Every rebuilt path is valid and has the recorded length (`python -m experiments.qa_gcs_prm_benchmark30`).
 
 <!-- BEGIN quality -->
 

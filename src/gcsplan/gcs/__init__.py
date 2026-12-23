@@ -10,6 +10,7 @@ from .restriction import (
     greedy_path,
     solve_restriction,
 )
+from .map_api import solve_map
 from .micp import MICPResult, solve_micp
 from .rounding import RoundingResult, random_path, randomized_rounding
 from .solve import solve_gcs
@@ -39,6 +40,7 @@ __all__ = [
     "build_gcs_program",
     "greedy_path",
     "solve_gcs",
+    "solve_map",
     "solve_gcs_program",
     "solve_relaxation",
     "solve_restriction",
