@@ -16,7 +16,7 @@
 11. Conclusion — Hiếu.
 12. References, contributions, AI use, reproducibility — all.
 
-The existing files `01_introduction.md`, `02_related_work_and_paper_reproduction_scope.md`, `03_problem_formulation.md`, `04_visibility_graph_astar.md`, `05_algorithm2_partial_fpp.md`, and `07_algorithm_analysis_fpp_gcs.md` are working inputs. Missing new sections must be authored; **no placeholder is considered complete**.
+**Current sections:** `01_introduction.md`, `02_related_work_and_paper_reproduction_scope.md`, `03_problem_formulation.md`, `04_visibility_graph_astar.md`, `05_algorithm2_partial_fpp.md`, `06_gcs.md`, `07_prm_star.md`, `08_algorithm_analysis_fpp_gcs.md`, `09_benchmark_results.md`, `10_references.md` (legacy filename; content is FPP paper reproduction, **not a bibliography**), and `11_conclusion_and_limitations.md`. References, author contributions and AI-use disclosure must still be consolidated into the final submission; no placeholder is considered complete.
 
 ## Evidence and freeze
 - Use **original** M01–M04 maps for visual explanation.
@@ -28,3 +28,5 @@ The existing files `01_introduction.md`, `02_related_work_and_paper_reproduction
 - Use Markdown + inline/display LaTeX maths. PDF compilation/export is a separate final step; the old LaTeX CI job is intentionally retired.
 
 **Reviewer checklist:** consistent map and collision contract; named authors; verified citations; no TODO placeholders; matching metrics and units; reproducibility details; contribution and AI-use statement; video and LMS deliverables.
+
+**Map split:** M01–M04 are sanity checks/illustrations only. Generated B01–B30 are the comparative experimental dataset. Hiếu's VG baseline has already been run 5 times per map (150 runs in `results/benchmark30/`).

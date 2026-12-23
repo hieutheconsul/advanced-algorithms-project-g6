@@ -38,7 +38,7 @@ $$
 
 Then $x_u$ and $x_v$ both lie in the convex set $X_u$, so the whole segment between them is collision-free. Without this condition, a segment between two neighbouring triangles could cut through an obstacle corner.
 
-For each edge $e=(u,v)$, let $y_e$ be the flow on the edge, and let $z_e=y_e x_u$ and $z'_e=y_e x_v$ be scaled copies of its end points. (Section 7.3 uses the letters $y$ and $z$ the other way round.) The program is
+For each edge $e=(u,v)$, let $y_e$ be the flow on the edge, and let $z_e=y_e x_u$ and $z'_e=y_e x_v$ be scaled copies of its end points. (Section 8.3 uses the letters $y$ and $z$ the other way round.) The program is
 
 $$
 \min\ \sum_{e\in E}\lVert z'_e-z_e\rVert_2
@@ -119,7 +119,7 @@ So with this cover, any gap between $\mathrm{UB}$ and $L^*$ comes from the round
 
 ## Complexity
 
-The general GCS shortest-path problem is NP-hard [4] (see Section 7.3). The planar problem that we encode with it can be solved in polynomial time, for example by the visibility graph. The value of GCS is that it combines region choice and path optimisation in one convex model.
+The general GCS shortest-path problem is NP-hard [4] (see Section 8.3). The planar problem that we encode with it can be solved in polynomial time, for example by the visibility graph. The value of GCS is that it combines region choice and path optimisation in one convex model.
 
 | Step | Cost | Stage |
 | :--- | :--- | :--- |
