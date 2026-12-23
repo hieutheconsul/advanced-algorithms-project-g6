@@ -1,10 +1,10 @@
-# 7. Algorithm 4 — PRM\*
+# 6.1. Algorithm 4 — PRM\*
 
 PRM\* [3] does not use the geometry of the obstacles directly. It draws random points in the free space, connects nearby points whose segment is collision-free, and searches the resulting graph (the **roadmap**). More samples give a better roadmap, so the method trades computation time for path quality. The implementation is our own (`src/gcsplan/prm/`); it uses the kd-tree of `scipy` and the spatial index of `shapely` as infrastructure.
 
 ---
 
-## 7.1 Connection Radius
+## 6.1.1 Connection Radius
 
 Let $N$ be the number of roadmap vertices, including the start $q_s$ and the goal $q_g$. In the plane, PRM\* connects vertices within the radius
 
@@ -20,7 +20,7 @@ where $\mu(C_{\mathrm{free}})$ is the area of the free space [3]. The radius shr
 
 We use $\gamma=1.1\,\gamma^*$, just above the threshold that the theory requires, and compute $\mu(C_{\mathrm{free}})$ exactly for each map.
 
-## 7.2 Algorithm
+## 6.1.2 Algorithm
 
 A run has a fixed **time budget** instead of a fixed number of samples. We grow one roadmap in batches until the budget is used, so no work is thrown away. Each new vertex $v$ is connected to earlier vertices within $r(v)$, the radius for the number of vertices at that moment. Edges found earlier with a larger radius are kept. The roadmap therefore contains every edge of the standard PRM\* roadmap on the same points.
 
@@ -56,17 +56,21 @@ return AStar((V, E), q_s, q_g) with the straight-line heuristic
 
 *Figure 6. PRM\* on M04 with only 400 samples (seed 42), so that the roadmap stays readable. The best path in this sparse roadmap takes the lower route and has length 32.00, against an optimum of 30.07. With 10,000 samples and the same seed, PRM\* uses the middle corridor and the length falls to 30.47.*
 
-## 7.3 Correctness and Guarantees
+## 6.1.3 Correctness and Guarantees
 
 **Every returned path is collision-free**, because each roadmap edge passes the exact segment test before it is added.
 
-**Probabilistic completeness [3].** If a path with positive clearance exists, the probability that PRM\* finds one tends to 1 as the number of samples grows.
+The theorem numbers below follow the arXiv version of [3] (arXiv:1105.1186).
 
-**Asymptotic optimality [3].** If $\gamma>\gamma^*$, the length of the PRM\* path converges to the optimum almost surely as the number of samples grows, under the clearance conditions of [3]. A shortest path among polygons touches obstacle corners and so has no clearance itself. The guarantee needs collision-free paths with positive clearance whose length is arbitrarily close to the optimum. Our maps have these, because the obstacles are separated and the path can be moved slightly away from each corner.
+**Probabilistic completeness [3, Theorem 22].** If a path with positive clearance exists, the probability that PRM\* finds one tends to 1 as the number of samples grows.
+
+**Asymptotic optimality [3, Theorem 34].** If $\gamma>\gamma^*$ and the problem has a *robustly optimal* solution, the length of the PRM\* path converges to the optimum almost surely as the number of samples grows. A shortest path among polygons touches obstacle corners, so it has no clearance itself. For path length as the cost, robust optimality only requires *weak clearance*: the optimal path can be deformed continuously into a path with positive clearance, and every intermediate path also has positive clearance. The 30 benchmark maps satisfy this, because the obstacles are separated, the start and goal do not touch them, and the path can be moved slightly away from each corner.
+
+Our implementation differs from [3] in two ways. The goal is a single point that is added to the roadmap like the start, not a goal region. The roadmap also grows incrementally and keeps old edges. It contains every edge of the standard PRM\* roadmap on the same points, so its path is never longer and the guarantee carries over.
 
 Both guarantees describe the limit. For a finite budget they give **no bound** on the length of the returned path, which is why we measure the gap against the visibility graph over many seeds.
 
-**No proof of infeasibility.** "No path in this roadmap" never proves that no path exists.
+**No proof of infeasibility.** "No path in this roadmap" never proves that no path exists. The following argument is our own and is not taken from [3].
 
 *Argument.* Take a map in which a wall separates $q_s$ from $q_g$, and open a gap of width $w$ in it. A path now exists. PRM\* finds one only if a sampled edge passes through the gap, or a sample falls inside it. For a fixed number of samples, the probability of both events tends to 0 as $w\to 0$. So for any number of samples there is a solvable map on which PRM\* almost always fails. $\square$
 
@@ -74,7 +78,7 @@ This is a real difference from the visibility graph and from GCS on an exact cov
 
 **Termination.** Construction stops when the budget is used, after finishing the current group of edge tests, and A\* runs on a finite graph.
 
-## 7.4 Complexity
+## 6.1.4 Complexity
 
 Let $c$ be the cost of one segment test. When vertex $v$ is added, the expected number of earlier vertices within the radius is at most
 
@@ -94,7 +98,7 @@ Summing over all vertices gives $O(N\log N)$ expected edge tests.
 
 With a time budget, $N$ is not chosen in advance: it is the number of vertices reached when the time is over. A map with more expensive collision tests therefore gets fewer samples.
 
-## 7.5 Configuration and Limitations
+## 6.1.5 Configuration and Limitations
 
 | Setting | Value |
 | :--- | :--- |

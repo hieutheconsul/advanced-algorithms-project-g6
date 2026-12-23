@@ -2,11 +2,11 @@
 
 GCS [4] splits the free space into convex regions and searches for a sequence of regions and a path through them at the same time. We solve one convex relaxation of this problem, which gives a lower bound on the path length, and then round it to a collision-free path, which gives an upper bound. The gap between the two bounds is a certificate of quality that FPP and PRM\* do not provide.
 
-This is an independent implementation in `src/gcsplan/gcs/`, not a reproduction of a GCS paper. The triangulation (`triangle`) and the convex solver (Clarabel, through `cvxpy`) are external libraries; the graph, the optimisation model, the rounding and the path extraction are our own code. The report uses **one fixed configuration** (Section 6.6).
+This is an independent implementation in `src/gcsplan/gcs/`, not a reproduction of a GCS paper. The triangulation (`triangle`) and the convex solver (Clarabel, through `cvxpy`) are external libraries; the graph, the optimisation model, the rounding and the path extraction are our own code. The report uses **one fixed configuration** (see *Configuration and Limitations* below).
 
 ---
 
-## 6.1 Convex Decomposition
+## Convex Decomposition
 
 We compute a **constrained Delaunay triangulation (CDT)** of $C_{\mathrm{free}}$. Every obstacle edge and workspace edge is kept as a triangle edge, no extra points are inserted, and triangles inside obstacles are removed. The result is a set of closed triangles
 
@@ -28,7 +28,7 @@ Two regions are adjacent when they share an edge. Each adjacent pair gives two d
 
 *Figure 5. GCS on M04. The free space is divided into 44 triangles. The blue triangles form the chosen region sequence, and the red line is the shortest path through them. Its length, 30.07, equals the visibility-graph optimum.*
 
-## 6.2 Optimisation Model
+## Optimisation Model
 
 Each region $v$ on the path gets a point $x_v$, the point where the path **enters** $v$. The path is the polyline through these points, and its cost is its Euclidean length. For every used edge $u\to v$ between two regions we require
 
@@ -38,7 +38,7 @@ $$
 
 Then $x_u$ and $x_v$ both lie in the convex set $X_u$, so the whole segment between them is collision-free. Without this condition, a segment between two neighbouring triangles could cut through an obstacle corner.
 
-For each edge $e=(u,v)$, let $y_e$ be the flow on the edge, and let $z_e=y_e x_u$ and $z'_e=y_e x_v$ be scaled copies of its end points. (Section 7.3 of the analysis chapter uses the letters $y$ and $z$ the other way round.) The program is
+For each edge $e=(u,v)$, let $y_e$ be the flow on the edge, and let $z_e=y_e x_u$ and $z'_e=y_e x_v$ be scaled copies of its end points. (Section 7.3 uses the letters $y$ and $z$ the other way round.) The program is
 
 $$
 \min\ \sum_{e\in E}\lVert z'_e-z_e\rVert_2
@@ -55,9 +55,9 @@ subject to:
 
 With $y_e\in\{0,1\}$ this is a mixed-integer convex program whose optimum we call $\mathrm{OPT}$. With $y_e\in[0,1]$ it is a single second-order cone program (SOCP), the **relaxation**, whose optimum is the lower bound $\mathrm{LB}$. Our method solves only the relaxation; it does not solve the mixed-integer program.
 
-## 6.3 Rounding
+## Rounding
 
-The relaxation may spread the flow over several region sequences. Following the rounding approach of Marcucci et al., *Motion planning around obstacles with convex optimization* (Science Robotics, 2023), we sample candidate sequences from the flow and solve a convex problem for each one. We add deterministic candidates, which are tried first. The candidates come from three sources:
+The relaxation may spread the flow over several region sequences. Following the rounding approach of Marcucci et al. [5], we sample candidate sequences from the flow and solve a convex problem for each one. We add deterministic candidates, which are tried first. The candidates come from three sources:
 
 - **Greedy:** a depth-first search that always tries the edge with the largest flow first.
 - **Flow decomposition:** repeatedly take the path with the largest bottleneck flow and subtract it, up to 10 paths.
@@ -95,7 +95,7 @@ repeat at most 100 times, until 10 new sequences have been tried:
 return path, LB, UB
 ```
 
-## 6.4 Correctness
+## Correctness
 
 **Every returned path is collision-free.** Consecutive points $x_{i-1}$ and $x_i$ both lie in the convex region $X_{v_i}\subseteq C_{\mathrm{free}}$, so the segment between them does too.
 
@@ -117,9 +117,9 @@ So with this cover, any gap between $\mathrm{UB}$ and $L^*$ comes from the round
 
 **Infeasibility.** If the goal cannot be reached in the region graph, the method reports "no path" without calling the solver. Under the same separation condition as in the claim, the cover is exact and connected, so this answer is a **proof** that no path exists. If the goal can be reached, the greedy search always finds a candidate, so a path is returned.
 
-## 6.5 Complexity
+## Complexity
 
-The general GCS shortest-path problem is NP-hard [4] (see Section 7.3 of the analysis chapter). The planar problem that we encode with it can be solved in polynomial time, for example by the visibility graph. The value of GCS is that it combines region choice and path optimisation in one convex model.
+The general GCS shortest-path problem is NP-hard [4] (see Section 7.3). The planar problem that we encode with it can be solved in polynomial time, for example by the visibility graph. The value of GCS is that it combines region choice and path optimisation in one convex model.
 
 | Step | Cost | Stage |
 | :--- | :--- | :--- |
@@ -132,7 +132,7 @@ The general GCS shortest-path problem is NP-hard [4] (see Section 7.3 of the ana
 
 Since $\lvert E\rvert=O(K)=O(n)$ for a triangulation, the model has linear size in the number of obstacle vertices.
 
-## 6.6 Configuration and Limitations
+## Configuration and Limitations
 
 | Setting | Value |
 | :--- | :--- |
@@ -143,6 +143,14 @@ Since $\lvert E\rvert=O(K)=O(n)$ for a triangulation, the model has linear size 
 | Random seeds | 30 per map |
 
 **Why CDT.** It is exact for any polygon and has no resolution parameter to tune. An axis-aligned box grid, in contrast, can close a passage narrower than a cell.
+
+**Why not the exact program.** Solving the mixed-integer program in *Optimisation Model* above would return the optimum $\mathrm{OPT}$ together with a proof of optimality from the solver. We do not use it in the benchmark for three reasons:
+
+- **Cost.** The general problem is NP-hard [4], so the solution time of a mixed-integer solver can grow exponentially with the size of the map. The relaxation is a single convex problem.
+- **No need for a second reference.** In this project, the visibility graph already gives the exact optimum $L^*$ against which every method is measured.
+- **No shorter paths to gain on our maps.** Relaxation and rounding already reach $L^*$ on all 30 benchmark maps (Section 9).
+
+The price is that our method cannot prove optimality by itself when the relaxation is weak, which is the case on these maps (Section 9.4).
 
 **Limitations.**
 

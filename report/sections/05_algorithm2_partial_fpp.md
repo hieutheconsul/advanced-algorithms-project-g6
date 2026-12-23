@@ -126,4 +126,6 @@ Executed via `experiments/qa_fpp_benchmark30.py` (raw log in `results/fpp_benchm
 | **Narrow (`B21`–`B30`)** | 10 | 10 / 10 | 10 / 10 | 10 / 10 | 0 | 9–10 | 0.00% / 0.00% | 12.8 | 4.0 |
 | **All 30 Maps** | **30** | **30 / 30** | **30 / 30** | **30 / 30** | **0** | **4–13** | **0.00% / 0.00%** | **12.8** | **3.9** |
 
+> **Timing note:** the times in this table come from FPP's separate QA run (`results/fpp_benchmark30_qa.csv`). They must not be compared with the times of the other algorithms. The four-algorithm comparison in Section 9 uses a common run on one machine (`results/benchmark30/`).
+
 - **Summary:** FPP achieves **30/30** valid paths, **0** false `no_path`, and **0.00%** optimality gap across all 30 axis-aligned maps, with median online runtime of **3.9 ms** (4.0 ms on narrow passages). For the reduced-scale paper scaling study ($K \in \{25, 100, 400\}$), see **Section 10**. 
