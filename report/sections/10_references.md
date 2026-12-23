@@ -2,7 +2,7 @@
 
 This section documents **Thư's standalone reproduction** of **Fast Path Planning Through Large Collections of Safe Boxes** (Marcucci et al., 2024) [2] and the direct application of the exact same FPP codebase (`src/fpp.py`) to the shared 30-map benchmark suite (`instances/benchmark30`).
 
-> **Scope Separation:** This section covers **only** the Partial FPP reproduction (§III–§IV and §VII-B of [2]) and its 30-map evaluation. It is strictly separated from—and not merged with—the independent GCS and PRM\* implementations (`06_gcs.md`, `07_prm_star.md`) or the four-algorithm benchmark (Section 9).
+> **Scope Separation:** This section covers **only** the Partial FPP reproduction (§III–§IV and §VII-B of [2]) and its 30-map evaluation. It is strictly separated from—and not merged with—the independent GCS and PRM\* implementations (`06_gcs.md`, `06_prm_star.md`) or the four-algorithm benchmark (Section 9).
 
 ---
 

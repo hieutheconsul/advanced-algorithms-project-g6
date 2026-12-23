@@ -80,16 +80,16 @@ The theoretical **rotational-sweep** visibility-graph construction processes obs
 
 ## Benchmark Results
 
-VG + A* was run 30 times on each fixed map. Path lengths are deterministic; reported timing values below are medians of the original measurements. The build and search medians are computed independently, so their sum need not equal the median total time.
+VG + A* was run 30 times on each fixed map. Path lengths are deterministic; reported timing values below are medians with the first and third quartiles. The build and search medians are computed independently, so their sum need not equal the median total time.
 
 | Map | Nodes | Edges | Path length | Build (ms) | A* search (ms) | Total (ms) |
 |---|---:|---:|---:|---:|---:|---:|
-| M01 | 6 | 8 | 17.4164 | 1.347 | 0.0114 | 1.358 |
-| M02 | 14 | 41 | 26.5251 | 18.031 | 0.0231 | 18.050 |
-| M03 | 10 | 26 | 20.0926 | 6.416 | 0.0169 | 6.433 |
-| M04 | 30 | 103 | 30.0725 | 166.304 | 0.0732 | 166.381 |
+| M01 | 6 | 8 | 17.4164 | 1.405 (1.288–1.624) | 0.0125 (0.0110–0.0150) | 1.419 (1.299–1.638) |
+| M02 | 14 | 41 | 26.5251 | 18.122 (17.957–18.217) | 0.0243 (0.0207–0.0286) | 18.147 (17.978–18.246) |
+| M03 | 10 | 26 | 20.0926 | 6.477 (6.446–6.560) | 0.0169 (0.0151–0.0190) | 6.497 (6.464–6.578) |
+| M04 | 30 | 103 | 30.0725 | 172.251 (170.116–173.884) | 0.0805 (0.0748–0.0890) | 172.333 (170.206–173.962) |
 
-*Table 1. Preliminary 30-run medians from the first benchmark. Replace timing columns with the final median/Q1/Q3/IQR values from `results/visibility_summary.csv` after rerunning the updated script.*
+*Table 1. Times over 30 runs per map: median (Q1–Q3), from `results/visibility_summary.csv`.*
 
 For M01, the route follows $(2,10)\to(8,7)\to(12,7)\to(18,10)$, with analytically verified length
 
