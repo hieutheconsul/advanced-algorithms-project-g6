@@ -121,7 +121,7 @@ Measured against exact Visibility Graph ground truth $L^*_{\text{VisGraph}}$:
 | `M03_narrow_passage` | 3 | (2, 1) | 20.093 | 20.093 | **0.00%** | 9.08 | 10.98 |
 | `M04_complex_maze` | 23 | (84, 589) | 30.073 | 30.783 | **+2.36%** | 162.96 | 10.87 |
 
-* **Exact Recovery on `M01`–`M03` (0.00% Gap):** When Dijkstra identifies the globally optimal corridor, Eq. (7) converges to the exact shortest path. Notably, on `M03_narrow_passage`, the 2-unit corridor is represented by a single overlapping safe box ($K = 3$ total), completely eliminating the narrow-passage sampling bottleneck faced by PRM\*.
+* **Exact Recovery on `M01`–`M03` (0.00% Gap):** When Dijkstra identifies the globally optimal corridor, Eq. (7) converges to the exact shortest path. Notably, on `M03_narrow_passage`, the 2-unit corridor is represented by a single overlapping safe box ($K = 3$ total), so FPP does not depend on random samples falling inside the corridor.
 * **Root Cause of +2.36% Gap on `M04_complex_maze` (Homotopy Lock-In):** On `M04`, multiple competing corridors connect `start = (1, 2)` to `goal = (19, 18)`. Because offline representative points $x_v^*$ optimize an average distance across *all* incident edges in $G$ rather than a single query, the Dijkstra edge-weight sum slightly favors the bottom-right corridor over the globally shorter upper-middle diagonal corridor ($30.783$ vs. $30.073$). Because Eq. (7) and local dual box insertion (Eqs. 8–9) cannot jump across obstacles to a different homotopy class, FPP converges to the exact local optimum of the chosen corridor—providing a textbook empirical demonstration of FPP's heuristic suboptimality (§7.3.2).
 
 ---
@@ -138,7 +138,9 @@ To stress-test FPP beyond the 4 shared maps (`M01`–`M04`), we executed an auto
 | **Narrow (`B21`–`B30`)** | 10 | 10 / 10 | 10 / 10 | 10 / 10 | 0 | 9–10 | 0.00% / 0.00% | 12.8 | 4.0 |
 | **All 30 Maps** | **30** | **30 / 30** | **30 / 30** | **30 / 30** | **0** | **4–13** | **0.00% / 0.00%** | **12.8** | **3.9** |
 
-* **Zero False Infeasibility & Exact Optimality:** FPP achieves 100% path validity, 0 false infeasibilities, and **0.00% optimality gap** across all 30 instances, with median online query time of **3.9 ms** (and only **4.0 ms** on narrow-passage maps where sampling-based planners typically degrade).
+> **Timing note:** the times in this table come from FPP's separate QA run (`results/fpp_benchmark30_qa.csv`). They must not be compared with the times of the other algorithms. The four-algorithm comparison in Section 9 uses a common run on one machine (`results/benchmark30/`).
+
+* **Zero False Infeasibility & Exact Optimality:** FPP achieves 100% path validity, 0 false infeasibilities, and **0.00% optimality gap** across all 30 instances, with median online query time of **3.9 ms** (**4.0 ms** on the narrow maps). PRM\* also solves the narrow maps: it finds a path in all 500 runs, and its median gap there (0.05%) is the smallest of the three groups (Section 9).
 
 ### 2. Structural Limitations of Partial FPP
 Despite achieving 30/30 exact recovery on `benchmark30`, our implementation exhibits three fundamental limitations that must be accounted for in general 2D/3D planning:

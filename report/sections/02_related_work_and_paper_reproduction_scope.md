@@ -18,7 +18,7 @@ While the 2D Euclidean shortest path problem among polygonal obstacles is solvab
 
 ## 2. Three Algorithm Families
 
-This project implements from scratch and benchmarks **three representative algorithm families** on a shared suite of 2D polygonal environments:
+This project implements from scratch and benchmarks **four algorithms from three representative families** on a shared suite of 2D polygonal environments. FPP and GCS both belong to the convex-decomposition family:
 
 ### 2.1. Family 1: Exact Geometry-Guided Roadmap — Visibility Graph + A\* [1]
 - **Underlying Paradigm:** Computational Geometry / Exact Cell-Boundary Roadmap.
@@ -26,7 +26,7 @@ This project implements from scratch and benchmarks **three representative algor
 - **Algorithmic Pipeline:**
   1. *Offline Construction:* Build the undirected Visibility Graph $G_{\text{vis}} = (V_{\text{vis}}, E_{\text{vis}})$, where $V_{\text{vis}}$ comprises all obstacle vertices (augmented online with $p^{\text{init}}$ and $p^{\text{term}}$). An edge $(u, v) \in E_{\text{vis}}$ exists if and only if the closed line segment $\overline{uv}$ does not intersect the open interior of any obstacle $O_i \in \mathcal{O}$. Each edge is weighted by $\|u - v\|_2$.
   2. *Online Query:* Execute A\* search on $G_{\text{vis}}$ using the Euclidean distance to $p^{\text{term}}$ as the heuristic $h(v) = \|v - p^{\text{term}}\|_2$, which is both **admissible** and **consistent**.
-- **Role in Evaluation:** Because Visibility Graph + A\* is **complete** and **globally optimal** in 2D, its solution length $L^*$ serves as the exact *ground truth* for computing the empirical **optimality gap** of the other two families.
+- **Role in Evaluation:** Because Visibility Graph + A\* is **complete** and **globally optimal** in 2D, its solution length $L^*$ serves as the exact *ground truth* for computing the empirical **optimality gap** of the other three algorithms.
 
 ### 2.2. Family 2: Convex Decomposition & Convex Optimization — Fast Path Planning (FPP, Polygonal Phase) [2]
 - **Underlying Paradigm:** Free-Space Convex Decomposition + Graph Search + Second-Order Cone Programming (SOCP).
@@ -46,30 +46,32 @@ This project implements from scratch and benchmarks **three representative algor
      $$r_n = \gamma_{\text{PRM}} \left(\frac{\log n}{n}\right)^{1/d} \quad (d = 2)$$
      accelerated by a $k$-d tree. Add edge $(x, x')$ with weight $\|x - x'\|_2$ if the straight-line segment $\overline{xx'}$ passes the collision checker.
   2. *Online Query:* Connect $p^{\text{init}}$ and $p^{\text{term}}$ to their visible neighbors within $r_n$ and run Dijkstra / A\* on the roadmap.
-- **Role in Evaluation:** Canonical sampling-based baseline demonstrating the trade-off between implementation simplicity and stochastic variance, jagged paths at low $n$, and degraded performance in narrow passages.
+- **Role in Evaluation:** Canonical sampling-based baseline demonstrating the trade-off between implementation simplicity and stochastic variance and jagged paths at low $n$. Narrow passages are a known difficulty of sampling-based planners in general, although our narrow benchmark maps do not show it (Section 9).
 
-### 2.4. Theoretical Reference Only: Graphs of Convex Sets (GCS) [4]
-- **Independent Algorithm Family:** Shortest Paths in Graphs of Convex Sets (GCS) [4] formulates convex-region planning as a **Mixed-Integer Convex Program (MICP)** whose perspective convex relaxation yields a provable **global lower-bound certificate**.
-- **Scope Boundary:** GCS is treated strictly as an independent theoretical reference to contrast against FPP (which trades away global lower-bound certificates for millisecond online speed). **We do not implement or reproduce the GCS paper [4].**
+### 2.4. Second Convex-Decomposition Method: Graphs of Convex Sets (GCS) [4], [5]
+- **Formulation:** Shortest Paths in Graphs of Convex Sets (GCS) [4] formulates convex-region planning as a **Mixed-Integer Convex Program (MICP)** whose perspective convex relaxation yields a provable **global lower-bound certificate**.
+- **Our Implementation:** GCS is one of the four benchmarked algorithms. We implement it independently on a triangulation of $\mathcal{C}_{\text{free}}$: the convex relaxation gives a lower bound, and rounding in the style of [5] gives a collision-free path (`06_gcs.md`).
+- **Scope Boundary:** We do **not** reproduce the experiments of the GCS papers [4], [5]; the only paper reproduced in this project is FPP [2].
+- **Role in Evaluation:** Contrast to FPP, which trades away global lower-bound certificates for millisecond online speed.
 
 ---
 
-## 3. Comprehensive Comparison of the Three Approaches
+## 3. Comprehensive Comparison of the Four Algorithms
 
-| Evaluation Criterion | Visibility Graph + A\* [1] | FPP (Box Graph + Polygonal Phase) [2] | PRM\* [3] |
-| :--- | :--- | :--- | :--- |
-| **Algorithm Family** | Exact Geometry-Guided Roadmap | Convex Decomposition + Convex Optimization (SOCP) | Randomized Sampling-Based Roadmap |
-| **Space Representation** | Exact obstacle vertices & visibility edges | Axis-aligned safe boxes $\mathcal{S} = \bigcup_{k=1}^K \mathcal{B}_k$ & intersection line graph | Uniform random samples in $\mathcal{C}_{\text{free}}$ & local straight-line edges |
-| **Completeness** | **Complete** (exact for 2D polygons) | **Complete** with respect to $\mathcal{S}$ *(up to conservatism of box decomposition)* | **Probabilistically complete** ($\mathbb{P}(\text{fail}) \to 0$ as $n \to \infty$) |
-| **Optimality Guarantee** | **Globally optimal** (exact 2D Euclidean shortest path $L^*$) | **Heuristic** (no global optimality or bounded-suboptimality guarantee) | **Asymptotically optimal** (converges to $L^*$ a.s. as $n \to \infty$) |
-| **Infeasibility Certificate** | **Yes** — disconnected $G_{\text{vis}} \implies$ provably infeasible | **Yes** — disconnected augmented line graph $\implies$ provably infeasible in $\mathcal{S}$ | **No** — cannot distinguish infeasibility from insufficient sampling |
-| **Lower-Bound Certificate** | N/A (directly computes exact global optimum $L^*$) | **None** *(FPP is heuristic; lower-bound certificates belong to GCS MICP [4], not FPP)* | **None** |
-| **Offline Complexity** | $O(n^2 \log n)$ rotational sweep; $O(n^3)$ naive ($n = \|\text{vertices}\|$) | Pairwise box intersections + SOCP (6) over $G = (\mathcal{V}, \mathcal{E})$ | $O(n \log n)$ $k$-d tree queries + collision checks on $O(n \log n)$ edges |
-| **Online Complexity** | A\* search: $O(\|E_{\text{vis}}\| \log \|V_{\text{vis}}\|)$ | Stabbing query + Dijkstra + banded SOCP (7), linear in path boxes $N$ (typically $1$–$5$ iters) | Connect $p^{\text{init}}, p^{\text{term}}$ + Dijkstra / A\* on roadmap |
-| **Collision Safety** | Continuous (exact segment-polygon intersection) | **Continuous** (convexity of $\mathcal{B}_k$ guarantees entire segments stay in $\mathcal{S}$) | Relies on line-segment collision checker along discrete roadmap edges |
-| **Determinism** | Deterministic | Deterministic (given fixed box decomposition) | Stochastic (requires $\ge 50$ runs per instance; report median + IQR) |
-| **Primary Strengths** | Exact shortest path; zero optimality gap; ideal 2D ground truth | Ultra-fast online queries; continuous safety; scales well with $K$; certifies infeasibility | Simple to implement; dimension-agnostic; handles arbitrary obstacle shapes |
-| **Primary Limitations** | Does not scale to 3D (3D Euclidean SPP is NP-hard); sensitive to high vertex counts | Path quality depends on box-cover conservatism; freezing box sequence can be suboptimal | High variance at small $n$; poor in narrow passages; jagged paths without smoothing |
+| Evaluation Criterion | Visibility Graph + A\* [1] | FPP (Box Graph + Polygonal Phase) [2] | GCS (Relaxation + Rounding) [4], [5] | PRM\* [3] |
+| :--- | :--- | :--- | :--- | :--- |
+| **Algorithm Family** | Exact Geometry-Guided Roadmap | Convex Decomposition + Convex Optimization (SOCP) | Convex Decomposition + Convex Optimization (SOCP) | Randomized Sampling-Based Roadmap |
+| **Space Representation** | Exact obstacle vertices & visibility edges | Axis-aligned safe boxes $\mathcal{S} = \bigcup_{k=1}^K \mathcal{B}_k$ & intersection line graph | Exact triangulation of $\mathcal{C}_{\text{free}}$ (CDT) & region adjacency graph | Uniform random samples in $\mathcal{C}_{\text{free}}$ & local straight-line edges |
+| **Completeness** | **Complete** (exact for 2D polygons) | **Complete** with respect to $\mathcal{S}$ *(up to conservatism of box decomposition)* | **Complete** when obstacles are separated from each other and from the workspace boundary (exact cover) | **Probabilistically complete** ($\mathbb{P}(\text{fail}) \to 0$ as $n \to \infty$) |
+| **Optimality Guarantee** | **Globally optimal** (exact 2D Euclidean shortest path $L^*$) | **Heuristic** (no global optimality or bounded-suboptimality guarantee) | **No a-priori guarantee** (rounding is heuristic); each run reports a certified gap | **Asymptotically optimal** (converges to $L^*$ a.s. as $n \to \infty$) |
+| **Infeasibility Certificate** | **Yes** — disconnected $G_{\text{vis}} \implies$ provably infeasible | **Yes** — disconnected augmented line graph $\implies$ provably infeasible in $\mathcal{S}$ | **Yes** — goal unreachable in the region graph $\implies$ provably infeasible, under the same separation condition | **No** — cannot distinguish infeasibility from insufficient sampling |
+| **Lower-Bound Certificate** | N/A (directly computes exact global optimum $L^*$) | **None** *(FPP is heuristic; lower-bound certificates belong to GCS [4], not FPP)* | **Yes** — optimal value of the convex relaxation (can be weak; see Section 9.4) | **None** |
+| **Offline Complexity** | $O(n^2 \log n)$ rotational sweep; $O(n^3)$ naive ($n = \|\text{vertices}\|$) | Pairwise box intersections + SOCP (6) over $G = (\mathcal{V}, \mathcal{E})$ | Triangulation $O(n \log n)$ with standard algorithms; region graph with $O(n)$ edges | $O(n \log n)$ $k$-d tree queries + collision checks on $O(n \log n)$ edges |
+| **Online Complexity** | A\* search: $O(\|E_{\text{vis}}\| \log \|V_{\text{vis}}\|)$ | Stabbing query + Dijkstra + banded SOCP (7), linear in path boxes $N$ (typically $1$–$5$ iters) | One SOCP of size $O(n)$ + at most 21 small restriction SOCPs | Connect $p^{\text{init}}, p^{\text{term}}$ + Dijkstra / A\* on roadmap |
+| **Collision Safety** | Continuous (exact segment-polygon intersection) | **Continuous** (convexity of $\mathcal{B}_k$ guarantees entire segments stay in $\mathcal{S}$) | **Continuous** (each segment lies in one convex triangle) | Relies on line-segment collision checker along discrete roadmap edges |
+| **Determinism** | Deterministic | Deterministic (given fixed box decomposition) | Randomized rounding (30 seeds per map); deterministic for a fixed seed | Stochastic (requires $\ge 50$ runs per instance; report median + IQR) |
+| **Primary Strengths** | Exact shortest path; zero optimality gap; ideal 2D ground truth | Ultra-fast online queries; continuous safety; scales well with $K$; certifies infeasibility | Provides a lower bound; exact cover for general polygons, not only axis-aligned ones | Simple to implement; dimension-agnostic; handles arbitrary obstacle shapes |
+| **Primary Limitations** | Does not scale to 3D (3D Euclidean SPP is NP-hard); sensitive to high vertex counts | Path quality depends on box-cover conservatism; freezing box sequence can be suboptimal | Solves an optimization problem per query; rounding can miss the best region sequence; relaxation can be loose | High variance at small $n$; can struggle in very narrow passages; jagged paths without smoothing |
 
 ---
 
@@ -101,7 +103,7 @@ In strict compliance with the course implementation policy, **all core algorithm
 
 1. **Smooth Phase (§V of [2]):**
    - We **do not** reproduce piecewise Bézier curve parameterization, the nonconvex optimal-control problem (23) minimizing squared $L_2$ norms of higher-order derivatives (velocity/acceleration/jerk/snap), the alternating *Projection QP / Tangent SOCP* solver (§V-C), the geometric trust-region update ($\kappa$), or traversal-time ($T_j$) optimization.
-   - *Rationale:* Our benchmark evaluates 2D geometric shortest-path planning (Euclidean length) across Visibility Graph + A\*, FPP, and PRM\*. Excluding the Smooth Phase ensures a fair, apples-to-apples comparison on identical geometric objectives.
+   - *Rationale:* Our benchmark evaluates 2D geometric shortest-path planning (Euclidean length) across Visibility Graph + A\*, FPP, GCS, and PRM\*. Excluding the Smooth Phase ensures a fair, apples-to-apples comparison on identical geometric objectives.
 2. **Large-Scale 3D Quadrotor Experiment (§VII-C of [2]):**
    - We do not reproduce the 3D village environment ($K = 10{,}150$ boxes, differential flatness, minimum-snap $D = 4, M = 9$).
 3. **Commercial MIQP Comparison (§VII-D) & Extensions (§VIII of [2]):**
@@ -111,7 +113,7 @@ In strict compliance with the course implementation policy, **all core algorithm
 > **Methodological Note on Lower-Bound Certificates:**
 > As explicitly stated in Marcucci et al. [2] (§I-A and §VI), **FPP is a heuristic algorithm**: it guarantees *completeness* (and certifies *infeasibility* within $\mathcal{S}$), but it **does not provide a lower-bound certificate** on path optimality. Lower-bound certificates via tight convex relaxation belong to the **Graphs of Convex Sets (GCS)** Mixed-Integer Convex Programming (MICP) formulation in Marcucci et al. [4].
 >
-> Because this project implements FPP (Offline + Polygonal Phase) rather than the GCS MICP relaxation, **we do not attribute any lower-bound certificate to FPP**. Instead, the optimality gap for both FPP and PRM\* is computed directly against the exact global optimum $L^*_{\text{VisGraph}}$ from **Visibility Graph + A\*** on the shared 2D polygonal benchmark maps (`M01`–`M04` and the 30-map suite `instances/benchmark30`):
+> This project implements both FPP (Offline + Polygonal Phase) and, separately, the GCS relaxation. The lower bound belongs only to GCS, and **we do not attribute any lower-bound certificate to FPP**. The optimality gap for FPP, GCS and PRM\* is computed directly against the exact global optimum $L^*_{\text{VisGraph}}$ from **Visibility Graph + A\*** on the shared 2D polygonal benchmark maps (`M01`–`M04` and the 30-map suite `instances/benchmark30`):
 > $$\text{Optimality Gap (\%)} = \frac{L_{\text{algo}} - L^*_{\text{VisGraph}}}{L^*_{\text{VisGraph}}} \times 100\%$$
 
 ---
@@ -121,4 +123,5 @@ In strict compliance with the course implementation policy, **all core algorithm
 1. **Visibility Graph:** T. Lozano-Pérez and M. A. Wesley, "An algorithm for planning collision-free paths among polyhedral obstacles," *Communications of the ACM*, vol. 22, no. 10, pp. 560–570, 1979.
 2. **Fast Path Planning (FPP):** T. Marcucci, P. Nobel, R. Tedrake, and S. Boyd, "Fast Path Planning Through Large Collections of Safe Boxes," *arXiv preprint arXiv:2305.01072v2*, Jan. 2024.
 3. **PRM\*:** S. Karaman and E. Frazzoli, "Sampling-based algorithms for optimal motion planning," *The International Journal of Robotics Research*, vol. 30, no. 7, pp. 846–894, 2011.
-4. **Graphs of Convex Sets (GCS — referenced solely to distinguish lower-bound certificates; not reproduced):** T. Marcucci, J. Umenberger, P. A. Parrilo, and R. Tedrake, "Shortest Paths in Graphs of Convex Sets," *SIAM Journal on Optimization*, vol. 34, no. 1, pp. 507–532, 2024 (preprint *arXiv:2101.11565v5*, Jul. 2023). 
+4. **Graphs of Convex Sets (GCS — basis of our independent GCS implementation; paper experiments not reproduced):** T. Marcucci, J. Umenberger, P. A. Parrilo, and R. Tedrake, "Shortest Paths in Graphs of Convex Sets," *SIAM Journal on Optimization*, vol. 34, no. 1, pp. 507–532, 2024 (preprint *arXiv:2101.11565v5*, Jul. 2023).
+5. **GCS rounding:** T. Marcucci, M. Petersen, D. von Wrangel, and R. Tedrake, "Motion planning around obstacles with convex optimization," *Science Robotics*, vol. 8, no. 84, art. eadf7843, 2023.

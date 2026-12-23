@@ -2,7 +2,7 @@
 
 This section documents **Thư's standalone reproduction** of **Fast Path Planning Through Large Collections of Safe Boxes** (Marcucci et al., 2024) [2] and the direct application of the exact same FPP codebase (`src/fpp.py`) to the shared 30-map benchmark suite (`instances/benchmark30`).
 
-> **Scope Separation:** This section covers **only** the Partial FPP reproduction (§III–§IV and §VII-B of [2]) and its 30-map evaluation. It is strictly separated from—and not merged with—Toàn's separate GCS/FPP-lite reproduction and experimental benchmarking.
+> **Scope Separation:** This section covers **only** the Partial FPP reproduction (§III–§IV and §VII-B of [2]) and its 30-map evaluation. It is strictly separated from—and not merged with—the independent GCS and PRM\* implementations (`06_gcs.md`, `07_prm_star.md`) or the four-algorithm benchmark (Section 9).
 
 ---
 
@@ -49,16 +49,20 @@ We applied the **exact same `src/fpp.py` solver** (without tuning or map-specifi
 | **Narrow (`B21`–`B30`)** | 10 | 10 / 10 | 10 / 10 | 0 | 9–10 | **0.00% / 0.00%** | 12.8 | 4.0 |
 | **All 30 Maps** | **30** | **30 / 30** | **30 / 30** | **0** | **4–13** | **0.00% / 0.00%** | **12.8** | **3.9** |
 
+> **Timing note:** the times in this table come from FPP's separate QA run (`results/fpp_benchmark30_qa.csv`). They must not be compared with the times of the other algorithms. The four-algorithm comparison in Section 9 uses a common run on one machine (`results/benchmark30/`).
+
 ### 2. Comparative Positioning: FPP vs. VG, GCS, and PRM\* on 30 Maps
 
-| Algorithm | Optimality / Gap on `benchmark30` | Narrow Passage (`B21`–`B30`) | Online Runtime Behavior | Certificates & Guarantees |
+All gaps and times in this table come from the common four-algorithm run (Section 9, `results/benchmark30/summary.csv`), not from the QA run above.
+
+| Algorithm | Optimality / Gap on `benchmark30` | Narrow Passage (`B21`–`B30`) | Median Total Time: Simple / Cluttered / Narrow (ms) | Certificates & Guarantees |
 | :--- | :--- | :--- | :--- | :--- |
-| **Visibility Graph + A\* [1]** | **0.00%** (exact 2D global optimum $L^*$) | Exact, deterministic | Fast on low vertex counts; offline scales as $O(n^2 \log n)$–$O(n^3)$ | Complete + globally optimal in 2D; exact infeasibility. |
-| **Partial FPP (Ours, `src/fpp.py`) [2]** | **0.00% med / 0.00% max** (30/30 valid) | **10/10 valid, 0.00% gap, 4.0 ms online** | **3.9 ms median online**; decoupled from $K$ | Complete + exact infeasibility on $\mathcal{S}$; **heuristic** (no LB certificate). |
-| **GCS (MICP / Relaxation) [4]** | Global optimum (MICP) or tight convex LB *(see Section 8/9 for Toàn's benchmark)* | Strong (convex regions bypass narrow-passage sampling) | Heavier per query than FPP due to perspective relaxation / MICP | **Provides global lower-bound certificate**; NP-hard in general. |
-| **PRM\* [3]** | Positive gap & variance at finite $n$ *(see Section 8/9 for Toàn's multi-seed stats)* | Degrades in narrow corridors (higher failure / variance) | Fast graph query, but requires large $n$ for low gap | Probabilistically complete & asymptotically optimal; **no infeasibility certificate**. |
+| **Visibility Graph + A\* [1]** | **0.00%** (exact 2D global optimum $L^*$) | 10/10 maps, exact, deterministic | 0.47 / 9.1 / 4.5 | Complete + globally optimal in 2D; exact infeasibility. |
+| **Partial FPP (Ours, `src/fpp.py`) [2]** | **0.00% med / 0.00% max** (30/30 maps) | **10/10 maps, 0.00% gap** | **1.0 / 3.1 / 2.2** | Complete + exact infeasibility on $\mathcal{S}$; **heuristic** (no LB certificate). |
+| **GCS (relaxation + rounding) [4], [5]** | 0.00% med / 0.00% max (900/900 runs) | 300/300 runs, 0.00% gap | 10.4 / 15.4 / 14.9 | **Provides a global lower bound**, but a weak one on these maps (Section 9.4); the rounded path has no optimality guarantee. |
+| **PRM\* [3]** | 0.26% / 0.68% / 0.05% med by group, 1.47% max (1500/1500 runs) | 500/500 runs, 0.05% med gap (smallest of the three groups) | 1,019 / 1,062 / 1,006, set by its 1.0 s budget | Probabilistically complete & asymptotically optimal; **no infeasibility certificate**. |
 
 ### 3. Explanation of Observed Behavior
 1. **Why FPP Matches VG (0.00% Gap) on All 30 Maps:** Because every map in `benchmark30` is axis-aligned, `decompose_to_safe_boxes` yields an exact cover ($\mathcal{S} = \mathcal{C}_{\text{free}}$) with $K \le 13$ boxes. Once Dijkstra selects the optimal box corridor, continuous waypoint optimization (Eq. 7) pulls the polyline taut onto the exact obstacle corners—recovering the Visibility Graph optimum $L^*$ without discretization error.
-2. **Why FPP Outperforms PRM\* on Narrow Passages (`B21`–`B30`):** A narrow corridor is represented deterministically by a single overlapping safe box ($K = 9\text{–}10$ total), eliminating the low-probability sampling bottleneck that causes PRM\* to suffer high variance or failure.
-3. **Trade-Off vs. GCS and Non-Axis-Aligned Limits:** FPP achieves **3.9 ms** median online speed by dropping GCS's global perspective relaxation, sacrificing the lower-bound certificate (hence the +2.36% homotopy-class gap observed on `M04_complex_maze`). On non-axis-aligned or concave maps outside `benchmark30`, AABB inflation would introduce conservatism ($\mathcal{S} \subsetneq \mathcal{C}_{\text{free}}$) and potential false `no_path`.
+2. **FPP vs. PRM\* on Narrow Passages (`B21`–`B30`):** FPP covers a corridor deterministically with safe boxes ($K = 9\text{–}10$ in total), so it does not depend on random samples and reaches $L^*$ exactly. PRM\* does not fail here either: with about 10,000 samples it finds a path in 500/500 runs, with a median gap of 0.05%. The shortest paths on these maps are almost straight, so the maps do not show the difficulty that sampling-based planners can have in much thinner passages.
+3. **Trade-Off vs. GCS and Non-Axis-Aligned Limits:** In the common run, the median online time per group is **0.42–0.60 ms** for FPP and 9.5–13.7 ms for GCS. FPP avoids GCS's global relaxation, but it gives no lower bound and can commit to a longer route, as in the +2.36% gap on `M04_complex_maze`. On non-axis-aligned or concave maps outside `benchmark30`, AABB inflation would introduce conservatism ($\mathcal{S} \subsetneq \mathcal{C}_{\text{free}}$) and potential false `no_path`.

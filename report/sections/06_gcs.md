@@ -53,7 +53,7 @@ With $y_e\in\{0,1\}$ this is a mixed-integer convex program whose optimum we cal
 
 ## 6.3 Rounding
 
-The relaxation may spread the flow over several region sequences. Following the rounding approach of Marcucci et al., *Motion planning around obstacles with convex optimization* (Science Robotics, 2023), we sample candidate sequences from the flow and solve a convex problem for each one. We add deterministic candidates, which are tried first. The candidates come from three sources:
+The relaxation may spread the flow over several region sequences. Following the rounding approach of Marcucci et al. [5], we sample candidate sequences from the flow and solve a convex problem for each one. We add deterministic candidates, which are tried first. The candidates come from three sources:
 
 - **Greedy:** a depth-first search that always tries the edge with the largest flow first.
 - **Flow decomposition:** repeatedly take the path with the largest bottleneck flow and subtract it, up to 10 paths.
@@ -139,6 +139,14 @@ Since $\lvert E\rvert=O(K)=O(n)$ for a triangulation, the model has linear size 
 | Random seeds | 30 per map |
 
 **Why CDT.** It is exact for any polygon and has no resolution parameter to tune. An axis-aligned box grid, in contrast, can close a passage narrower than a cell.
+
+**Why not the exact program.** Solving the mixed-integer program of Section 6.2 would return the optimum $\mathrm{OPT}$ together with a proof of optimality from the solver. We do not use it in the benchmark for three reasons:
+
+- **Cost.** The general problem is NP-hard [4], so the solution time of a mixed-integer solver can grow exponentially with the size of the map. The relaxation is a single convex problem.
+- **No need for a second reference.** In this project, the visibility graph already gives the exact optimum $L^*$ against which every method is measured.
+- **No shorter paths to gain on our maps.** Relaxation and rounding already reach $L^*$ on all 30 benchmark maps (Section 9).
+
+The price is that our method cannot prove optimality by itself when the relaxation is weak, which is the case on these maps (Section 9.4).
 
 **Limitations.**
 
