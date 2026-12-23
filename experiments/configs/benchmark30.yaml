@@ -1,0 +1,34 @@
+# Final 30-map benchmark: 4 methods on the maps B01-B30 of instances/benchmark30/
+# (10 simple + 10 cluttered + 10 narrow, axis-aligned rectangles, generator seeds 1000-1009).
+#
+# Runs: 30 maps x (5 VG + 5 FPP + 30 GCS + 50 PRM*) = 2,700.
+#   .venv/bin/python experiments/run.py experiments/configs/benchmark30.yaml --dry-run
+#   caffeinate -dims .venv/bin/python experiments/run.py experiments/configs/benchmark30.yaml > /dev/null
+# Resumable: running it again skips finished runs. Run on a clean git tree, plugged in, machine idle.
+# Every run is a fresh single-threaded process; errors, timeouts and "no path" are kept as rows.
+#
+# Fixed choices (Toàn, 23/12/2026), set before any run on these maps:
+#   VG    src/visibility_graph.py (Hiếu); its path length is the reference L* for the optimality gap.
+#   FPP   src/fpp.py (Thư), default settings.
+#   GCS   one configuration only: CDT decomposition, Clarabel relaxation, "mixed" rounding
+#         (max_paths 10, max_trials 100). CDT was chosen on other maps: it reached L* on 265 of 270
+#         generated maps, the most of the four covers tried (branch toan-e1-results, results/e1/REPORT.md).
+#   PRM*  radius rule, gamma = 1.1 gamma*, 1.0 s roadmap budget. The budget is used in full on every
+#         map, so PRM* offline time is about 1 s by design and is not a measured speed.
+# VG and FPP are deterministic: 5 timing repeats. GCS rounding: 30 seeds. PRM*: 50 seeds.
+
+timeout_s: 180
+tracemalloc: false           # timing run
+resume: true
+out: results/benchmark30/runs.jsonl
+
+instances:
+  - {family: rect_simple, size: 1, seeds: {start: 1000, count: 10}}      # B01-B10
+  - {family: rect_cluttered, size: 4, seeds: {start: 1000, count: 10}}   # B11-B20
+  - {family: rect_narrow, size: 3, seeds: {start: 1000, count: 10}}      # B21-B30
+
+methods:
+  - {name: vg_hieu, repeats: 5}
+  - {name: fpp_thu, repeats: 5}
+  - {name: gcs, params: {kind: cdt, rounding: mixed, max_paths: 10, max_trials: 100}, seeds: {start: 1000, count: 30}}
+  - {name: prmstar, params: {mode: radius, gamma_factor: 1.1, budget_s: 1.0}, seeds: {start: 1000, count: 50}}
