@@ -1,0 +1,16 @@
+metric,family,a,b,n,n_nonzero,median_a,median_b,statistic,p,r,reject,p_holm
+gap,random_convex,prmstar,gcs_cdt,90,90,0.00556391,1.81708e-11,132,1.28431e-14,0.935531,True,1.41274e-13
+gap,random_convex,gcs_hm,gcs_cdt,90,4,2.59873e-11,1.81708e-11,0,0.125,1,False,0.5
+gap,random_convex,gcs_trapezoid,gcs_cdt,90,14,6.99762e-12,1.81708e-11,4,0.000854492,0.92381,True,0.00598145
+gap,random_convex,gcs_boxes,gcs_cdt,90,90,0.11649,1.81708e-11,0,1.74379e-16,1,True,2.6155e-15
+gap,random_nonconvex,prmstar,gcs_cdt,90,88,0.00440984,2.18501e-11,114,1.68521e-14,0.941777,True,1.68521e-13
+gap,random_nonconvex,gcs_hm,gcs_cdt,90,6,3.39607e-11,2.18501e-11,0,0.03125,1,False,0.1875
+gap,random_nonconvex,gcs_trapezoid,gcs_cdt,90,16,5.1712e-12,2.18501e-11,6,0.000427246,0.911765,True,0.00341797
+gap,random_nonconvex,gcs_boxes,gcs_cdt,90,90,0.0903979,2.18501e-11,0,1.74367e-16,1,True,2.6155e-15
+gap,maze,prmstar,gcs_cdt,90,90,0.0796823,2.83437e-11,0,1.74367e-16,1,True,2.6155e-15
+gap,maze,gcs_hm,gcs_cdt,90,0,4.13617e-11,2.83437e-11,0,1,0,False,1
+gap,maze,gcs_trapezoid,gcs_cdt,90,0,2.80354e-11,2.83437e-11,0,1,0,False,1
+gap,maze,gcs_boxes,gcs_cdt,90,90,0.0343892,2.83437e-11,0,1.74379e-16,1,True,2.6155e-15
+total,random_convex,gcs_cdt,vg_sweep,90,90,0.0579473,0.0499507,1820,0.359987,-0.111111,False,1
+total,random_nonconvex,gcs_cdt,vg_sweep,90,90,0.0525017,0.0529491,1552,0.0461807,-0.242002,False,0.230904
+total,maze,gcs_cdt,vg_sweep,90,90,0.0386354,0.116708,354,9.48445e-12,-0.827106,True,8.53601e-11
