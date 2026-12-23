@@ -21,6 +21,7 @@ env/
 # Results (raw data is regenerable; env.json and small summaries stay tracked)
 results/**/*.jsonl
 results/oracle_cache/
+results/e2e3_run/
 
 # Licences (MOSEK licence is personal, never commit)
 *.lic
