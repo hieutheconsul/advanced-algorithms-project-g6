@@ -60,13 +60,17 @@ return AStar((V, E), q_s, q_g) with the straight-line heuristic
 
 **Every returned path is collision-free**, because each roadmap edge passes the exact segment test before it is added.
 
-**Probabilistic completeness [3].** If a path with positive clearance exists, the probability that PRM\* finds one tends to 1 as the number of samples grows.
+The theorem numbers below follow the arXiv version of [3] (arXiv:1105.1186).
 
-**Asymptotic optimality [3].** If $\gamma>\gamma^*$, the length of the PRM\* path converges to the optimum almost surely as the number of samples grows, under the clearance conditions of [3]. A shortest path among polygons touches obstacle corners and so has no clearance itself. The guarantee needs collision-free paths with positive clearance whose length is arbitrarily close to the optimum. Our maps have these, because the obstacles are separated and the path can be moved slightly away from each corner.
+**Probabilistic completeness [3, Theorem 22].** If a path with positive clearance exists, the probability that PRM\* finds one tends to 1 as the number of samples grows.
+
+**Asymptotic optimality [3, Theorem 34].** If $\gamma>\gamma^*$ and the problem has a *robustly optimal* solution, the length of the PRM\* path converges to the optimum almost surely as the number of samples grows. A shortest path among polygons touches obstacle corners, so it has no clearance itself. For path length as the cost, robust optimality only requires *weak clearance*: the optimal path can be deformed continuously into a path with positive clearance, and every intermediate path also has positive clearance. The 30 benchmark maps satisfy this, because the obstacles are separated, the start and goal do not touch them, and the path can be moved slightly away from each corner.
+
+Our implementation differs from [3] in two ways. The goal is a single point that is added to the roadmap like the start, not a goal region. The roadmap also grows incrementally and keeps old edges. It contains every edge of the standard PRM\* roadmap on the same points, so its path is never longer and the guarantee carries over.
 
 Both guarantees describe the limit. For a finite budget they give **no bound** on the length of the returned path, which is why we measure the gap against the visibility graph over many seeds.
 
-**No proof of infeasibility.** "No path in this roadmap" never proves that no path exists.
+**No proof of infeasibility.** "No path in this roadmap" never proves that no path exists. The following argument is our own and is not taken from [3].
 
 *Argument.* Take a map in which a wall separates $q_s$ from $q_g$, and open a gap of width $w$ in it. A path now exists. PRM\* finds one only if a sampled edge passes through the gap, or a sample falls inside it. For a fixed number of samples, the probability of both events tends to 0 as $w\to 0$. So for any number of samples there is a solvable map on which PRM\* almost always fails. $\square$
 
