@@ -1,10 +1,12 @@
 """E1 summary tables and paired tests: fills the generated block of ``results/e1/REPORT.md``.
 
     .venv/bin/python analysis/e1_report.py            # reads runs.jsonl, or runs.jsonl.gz if absent
+    .venv/bin/python analysis/e1_report.py --check    # data checks only, writes nothing; exit 1 on a failure
 
 Outputs: ``results/e1/summary.csv`` (one row per family x size x method),
 ``results/e1/tests.csv`` (paired Wilcoxon + Holm) and the text between the
-``GENERATED`` markers of ``REPORT.md``. The prose outside the markers is written by hand.
+``GENERATED`` markers of ``REPORT.md`` (all tables) and ``RESULTS_PROPOSAL.md`` (short tables for the
+report's Results section). Files are written only when all checks pass. The prose outside the markers is written by hand.
 
 Statistics follow ``analysis/stats.py``: seeds are first reduced to one median per map, so the
 sample size of every gap/time value and test is the number of maps, not the number of runs.
@@ -13,6 +15,7 @@ A run that finds no path on a feasible map has gap = inf (kept, never dropped).
 
 from __future__ import annotations
 
+import argparse
 import gzip
 import json
 import math
@@ -25,7 +28,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from analysis.stats import compare_pairs, format_p  # noqa: E402
+from analysis.stats import compare_pairs, format_p, holm  # noqa: E402
 
 E1 = ROOT / "results" / "e1"
 BEGIN, END = "<!-- GENERATED:BEGIN analysis/e1_report.py -->", "<!-- GENERATED:END -->"
@@ -45,6 +48,7 @@ def load() -> pd.DataFrame:
         m = r["metrics"]
         ok = r["status"] == "ok"
         recs.append(dict(
+            run_id=r["run_id"], status=r["status"], commit=r["git"]["commit"], dirty=r["git"]["dirty"],
             family=r["family"], cell=r["instance_name"] or r["size"], map=r["instance_hash"],
             method=r["method"] + (f"_{r['params']['kind']}" if r["method"] == "gcs" else ""),
             ok=ok, found=ok and bool(m.get("found")), length=m.get("length") if ok else None,
@@ -61,6 +65,35 @@ def load() -> pd.DataFrame:
     df["relax"] = np.where(df.found, df.length / df.lb.astype(float) - 1, np.nan)
     df["lb_above"] = df.lb.astype(float) > df.L.astype(float) * (1 + TOL)
     return df
+
+
+def checks(df: pd.DataFrame, expected: set[str] | None = None) -> list[tuple[str, int]]:
+    """``(description, number of violations)``; every count must be 0."""
+    ok = df[df.ok]
+    found = ok[ok.found]
+    exact = found.method.isin(METHODS[1:4])
+    times = ok[["offline", "online"]].astype(float)
+    out = [("runs with status error", int((df.status == "error").sum())),
+           ("runs with status timeout", int((df.status == "timeout").sum())),
+           ("runs with another status", int((~df.status.isin(["ok", "error", "timeout"])).sum())),
+           ("maps without an L* reference run", int(df.loc[df.feasible.isna(), "map"].nunique())),
+           ("found paths without a finite length", int((~np.isfinite(found.length)).sum())),
+           ("found paths shorter than L* (rel. tol 1e-6)", int((found.gap < -TOL).sum())),
+           ("paths returned on an infeasible map", int((found.feasible == False).sum())),  # noqa: E712
+           ("missing or negative times", int((~(times >= 0)).any(axis=1).sum())),
+           ("GCS exact covers: LB > L*", int((exact & found.lb_above).sum())),
+           ("runs from a dirty tree", int((df.dirty != False).sum())),  # noqa: E712
+           ("extra git commits", df.commit.nunique() - 1)]
+    if expected is not None:
+        ids = set(df.run_id)
+        out += [("runs of the config that are missing", len(expected - ids)),
+                ("runs that are not in the config", len(ids - expected))]
+    return out
+
+
+def expected_ids() -> set[str]:
+    from gcsplan.experiments.runner import expand_config, load_config
+    return {x["run_id"] for x in expand_config(load_config(str(ROOT / "experiments/configs/e1.yaml")))}
 
 
 def summarise(df: pd.DataFrame) -> pd.DataFrame:
@@ -104,7 +137,6 @@ def tests(df: pd.DataFrame) -> pd.DataFrame:
         t.insert(0, "metric", value)
         parts.append(t.drop(columns=["p_holm", "reject"]))
     t = pd.concat(parts, ignore_index=True)
-    from analysis.stats import holm
     t["reject"], t["p_holm"] = holm(t["p"].to_numpy())
     t.insert(1, "family", t.a.str.split("|").str[0])
     t["a"], t["b"] = t.a.str.split("|").str[1], t.b.str.split("|").str[1]
@@ -151,16 +183,54 @@ def render(df: pd.DataFrame, s: pd.DataFrame, t: pd.DataFrame) -> str:
     return "\n".join(L)
 
 
-def main() -> None:
+def render_short(df: pd.DataFrame, s: pd.DataFrame) -> str:
+    """Two compact tables for the Results section."""
+    L = ["**Table A.** VG, GCS (CDT cover) and PRM\\*, 30 maps per row. Times are medians of offline + online.", "",
+         "| Family | Size | VG time (ms) | GCS maps at L\\* | GCS worst gap (%) | GCS time (ms) "
+         "| PRM\\* runs with a path (%) | PRM\\* gap, median [IQR] (%) |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    gen = s[s.family.isin(FAMILIES)]
+    for (f, c), g in gen.groupby(["family", "cell"], sort=False):
+        v, g_, p = (g[g.method == m].iloc[0] for m in ("vg_sweep", "gcs_cdt", "prmstar"))
+        L.append(f"| {f} | {c} | {ms(v.total_ms)} | {g_.maps_exact}/{g_.maps} | {pct(g_.gap_max_found_pct)} "
+                 f"| {ms(g_.total_ms)} | {p.correct_pct:.1f} | {pct(p.gap_med_pct)} [{pct(p.gap_q1_pct)}, {pct(p.gap_q3_pct)}] |")
+    L += ["", "**Table B.** GCS covers over the 270 generated maps.", "",
+          "| Cover | Maps at L\\* | Worst gap (%) | Maps with no path found |", "|---|---:|---:|---:|"]
+    d = df[df.family.isin(FAMILIES)]
+    for m in METHODS[1:5]:
+        g = gen[gen.method == m]
+        x = d[d.method == m]
+        L.append(f"| {m[4:]} | {g.maps_exact.sum()}/{g.maps.sum()} | {pct(g.gap_max_found_pct.max())} "
+                 f"| {x.loc[~x.found, 'map'].nunique()} |")
+    return "\n".join(L)
+
+
+def fill(path: Path, block: str) -> None:
+    """Replace the text between the markers of ``path``."""
+    text = path.read_text(encoding="utf-8") if path.exists() else f"{BEGIN}\n{END}\n"
+    head, rest = text.split(BEGIN)
+    path.write_text(head + BEGIN + "\n" + block + "\n" + END + rest.split(END)[1], encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="E1 checks, summary tables and paired tests.")
+    ap.add_argument("--check", action="store_true", help="run the data checks only, write nothing")
+    args = ap.parse_args(argv)
     df = load()
+    res = checks(df, expected_ids())
+    print(f"{len(df)} runs, {df['map'].nunique()} maps")
+    for name, n in res:
+        print(f"[{'ok' if n == 0 else 'FAIL'}] {name}: {n}")
+    if any(n for _, n in res):
+        return 1
+    if args.check:
+        return 0
     s, t = summarise(df), tests(df)
     s.to_csv(E1 / "summary.csv", index=False, float_format="%.6g", lineterminator="\n")
     t.to_csv(E1 / "tests.csv", index=False, float_format="%.6g", lineterminator="\n")
-    rep = E1 / "REPORT.md"
-    text = rep.read_text(encoding="utf-8") if rep.exists() else f"{BEGIN}\n{END}\n"
-    head, rest = text.split(BEGIN)
-    rep.write_text(head + BEGIN + "\n" + render(df, s, t) + "\n" + END + rest.split(END)[1], encoding="utf-8")
+    fill(E1 / "REPORT.md", render(df, s, t))
+    fill(E1 / "RESULTS_PROPOSAL.md", render_short(df, s))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
