@@ -1,6 +1,6 @@
 # 9. Benchmark Results on 30 Maps
 
-This section compares the four implementations on the same 30 maps: VG + A\*, partial FPP, GCS and PRM\*. The visibility graph gives the reference length $L^*$, and every gap is measured against it.
+M01–M04 are sanity checks and illustrations, **not** part of the following aggregates. The generated B01–B30 maps are the exclusive experimental comparison set. This section compares the four implementations on the same 30 maps: VG + A\*, partial FPP, GCS and PRM\*. The visibility graph gives the reference length $L^*$, and every gap is measured against it.
 
 ---
 
@@ -21,7 +21,7 @@ This section compares the four implementations on the same 30 maps: VG + A\*, pa
 | VG + A\* | Default (deterministic) | 5 timing repeats |
 | FPP | Default (deterministic) | 5 timing repeats |
 | GCS | CDT cover, mixed rounding (`06_gcs.md`) | 30 seeds |
-| PRM\* | $\gamma=1.1\,\gamma^*$, 1.0 s roadmap budget (`06_prm_star.md`) | 50 seeds |
+| PRM\* | $\gamma=1.1\,\gamma^*$, 1.0 s roadmap budget (`07_prm_star.md`) | 50 seeds |
 
 **Protocol.** There are 2,700 runs. Each run starts in a new process, uses one numerical thread, and has a limit of 180 s. Errors, timeouts and runs without a path are kept in the data and count against the success rate. All runs were made on one Apple M5 Max computer (macOS, Python 3.12) from one unmodified version of the code.
 

@@ -1,10 +1,10 @@
-# 6.1. Algorithm 4 — PRM\*
+# 7. Algorithm 4 — PRM\*
 
 PRM\* [3] does not use the geometry of the obstacles directly. It draws random points in the free space, connects nearby points whose segment is collision-free, and searches the resulting graph (the **roadmap**). More samples give a better roadmap, so the method trades computation time for path quality. The implementation is our own (`src/gcsplan/prm/`); it uses the kd-tree of `scipy` and the spatial index of `shapely` as infrastructure.
 
 ---
 
-## 6.1.1 Connection Radius
+## 7.1 Connection Radius
 
 Let $N$ be the number of roadmap vertices, including the start $q_s$ and the goal $q_g$. In the plane, PRM\* connects vertices within the radius
 
@@ -20,7 +20,7 @@ where $\mu(C_{\mathrm{free}})$ is the area of the free space [3]. The radius shr
 
 We use $\gamma=1.1\,\gamma^*$, just above the threshold that the theory requires, and compute $\mu(C_{\mathrm{free}})$ exactly for each map.
 
-## 6.1.2 Algorithm
+## 7.2 Algorithm
 
 A run has a fixed **time budget** instead of a fixed number of samples. We grow one roadmap in batches until the budget is used, so no work is thrown away. Each new vertex $v$ is connected to earlier vertices within $r(v)$, the radius for the number of vertices at that moment. Edges found earlier with a larger radius are kept. The roadmap therefore contains every edge of the standard PRM\* roadmap on the same points.
 
@@ -56,7 +56,7 @@ return AStar((V, E), q_s, q_g) with the straight-line heuristic
 
 *Figure 6. PRM\* on M04 with only 400 samples (seed 42), so that the roadmap stays readable. The best path in this sparse roadmap takes the lower route and has length 32.00, against an optimum of 30.07. With 10,000 samples and the same seed, PRM\* uses the middle corridor and the length falls to 30.47.*
 
-## 6.1.3 Correctness and Guarantees
+## 7.3 Correctness and Guarantees
 
 **Every returned path is collision-free**, because each roadmap edge passes the exact segment test before it is added.
 
@@ -78,7 +78,7 @@ This is a real difference from the visibility graph and from GCS on an exact cov
 
 **Termination.** Construction stops when the budget is used, after finishing the current group of edge tests, and A\* runs on a finite graph.
 
-## 6.1.4 Complexity
+## 7.4 Complexity
 
 Let $c$ be the cost of one segment test. When vertex $v$ is added, the expected number of earlier vertices within the radius is at most
 
@@ -98,7 +98,7 @@ Summing over all vertices gives $O(N\log N)$ expected edge tests.
 
 With a time budget, $N$ is not chosen in advance: it is the number of vertices reached when the time is over. A map with more expensive collision tests therefore gets fewer samples.
 
-## 6.1.5 Configuration and Limitations
+## 7.5 Configuration and Limitations
 
 | Setting | Value |
 | :--- | :--- |
