@@ -138,7 +138,7 @@ Since $\lvert E\rvert=O(K)=O(n)$ for a triangulation, the model has linear size 
 | Early stop | $(\mathrm{UB}-\mathrm{LB})/\mathrm{LB}<10^{-6}$ |
 | Random seeds | 30 per map |
 
-**Why CDT.** It is exact for any polygon and has no resolution parameter to tune. An axis-aligned box grid, in contrast, can close a passage narrower than a cell. We chose CDT on separately generated maps before running the final benchmark; that comparison is outside the scope of this report.
+**Why CDT.** It is exact for any polygon and has no resolution parameter to tune. An axis-aligned box grid, in contrast, can close a passage narrower than a cell.
 
 **Limitations.**
 
