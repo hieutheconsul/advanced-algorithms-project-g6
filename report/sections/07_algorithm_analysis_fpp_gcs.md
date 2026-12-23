@@ -123,3 +123,30 @@ Measured against exact Visibility Graph ground truth $L^*_{\text{VisGraph}}$:
 
 * **Exact Recovery on `M01`–`M03` (0.00% Gap):** When Dijkstra identifies the globally optimal corridor, Eq. (7) converges to the exact shortest path. Notably, on `M03_narrow_passage`, the 2-unit corridor is represented by a single overlapping safe box ($K = 3$ total), completely eliminating the narrow-passage sampling bottleneck faced by PRM\*.
 * **Root Cause of +2.36% Gap on `M04_complex_maze` (Homotopy Lock-In):** On `M04`, multiple competing corridors connect `start = (1, 2)` to `goal = (19, 18)`. Because offline representative points $x_v^*$ optimize an average distance across *all* incident edges in $G$ rather than a single query, the Dijkstra edge-weight sum slightly favors the bottom-right corridor over the globally shorter upper-middle diagonal corridor ($30.783$ vs. $30.073$). Because Eq. (7) and local dual box insertion (Eqs. 8–9) cannot jump across obstacles to a different homotopy class, FPP converges to the exact local optimum of the chosen corridor—providing a textbook empirical demonstration of FPP's heuristic suboptimality (§7.3.2).
+
+---
+
+## 7.5 Extended QA on 30-Map Benchmark & Structural Limitations
+
+### 1. QA Validation Summary (`instances/benchmark30`)
+To stress-test FPP beyond the 4 shared maps (`M01`–`M04`), we executed an automated QA suite (`experiments/qa_fpp_benchmark30.py`, raw outputs in `results/fpp_benchmark30_qa.csv`) across all 30 maps in `instances/benchmark30/` (10 Simple, 10 Cluttered, 10 Narrow Passage), verifying start/goal endpoint matching, workspace bounds, continuous segment collision freedom, false infeasibility against Visibility Graph + A\*, optimality gap, and runtime:
+
+| Category | Maps ($n$) | Axis-Aligned | Success | Valid Paths | False Inf. | Safe Boxes ($K$) | Gap Median / Max | Offline Med (ms) | Online Med (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Simple (`B01`–`B10`)** | 10 | 10 / 10 | 10 / 10 | 10 / 10 | 0 | 4 | 0.00% / 0.00% | 1.4 | 2.2 |
+| **Cluttered (`B11`–`B20`)** | 10 | 10 / 10 | 10 / 10 | 10 / 10 | 0 | 13 | 0.00% / 0.00% | 24.5 | 6.6 |
+| **Narrow (`B21`–`B30`)** | 10 | 10 / 10 | 10 / 10 | 10 / 10 | 0 | 9–10 | 0.00% / 0.00% | 12.8 | 4.0 |
+| **All 30 Maps** | **30** | **30 / 30** | **30 / 30** | **30 / 30** | **0** | **4–13** | **0.00% / 0.00%** | **12.8** | **3.9** |
+
+* **Zero False Infeasibility & Exact Optimality:** FPP achieves 100% path validity, 0 false infeasibilities, and **0.00% optimality gap** across all 30 instances, with median online query time of **3.9 ms** (and only **4.0 ms** on narrow-passage maps where sampling-based planners typically degrade).
+
+### 2. Structural Limitations of Partial FPP
+Despite achieving 30/30 exact recovery on `benchmark30`, our implementation exhibits three fundamental limitations that must be accounted for in general 2D/3D planning:
+
+1. **Axis-Aligned Obstacle Assumption & AABB Conservatism:**
+   * All 30 maps in `benchmark30` and `M01`–`M04` consist exclusively of axis-aligned rectangular obstacles, allowing `decompose_to_safe_boxes` to construct an exact maximal empty-rectangle cover with $\mathcal{S} = \mathcal{C}_{\text{free}}$.
+   * However, on general **non-axis-aligned (rotated) or concave polygonal obstacles**, approximating each obstacle by its axis-aligned bounding box (AABB) strictly inflates obstacle geometry ($\mathcal{S} \subsetneq \mathcal{C}_{\text{free}}$). In tight environments, AABB inflation can either (i) swallow `start`/`goal` points located near diagonal edges or inside concave pockets, or (ii) bridge narrow diagonal corridors—causing **false infeasibility** even when a valid Visibility Graph path exists, or forcing longer detours (higher optimality gap). Removing this limitation requires general convex-polytope decomposition (e.g., IRIS-NP / triangulated convex covers) rather than axis-aligned boxes.
+2. **Homotopy-Class Lock-In (Heuristic Suboptimality):**
+   * As demonstrated on `M04_complex_maze` (+2.36% gap), FPP commits to the homotopy class chosen by Dijkstra on the offline line graph. Local continuous waypoint optimization (Eq. 7) and dual box insertion (Eqs. 8–9) cannot jump across obstacles to a globally shorter homotopy class, and FPP provides **no lower-bound certificate** (unlike GCS MICP [4]).
+3. **Offline Decomposition Scaling:**
+   * Exact grid-induced maximal rectangle enumeration scales as $O(g_x^2 g_y^2)$ with unique obstacle coordinates. While fast on $K \le 25$ ($\le 163\text{ ms}$), dense environments with hundreds of distinct obstacle coordinates require randomized box inflation (as in §VII-B) or spatial-index-accelerated decomposition rather than exhaustive grid enumeration. 

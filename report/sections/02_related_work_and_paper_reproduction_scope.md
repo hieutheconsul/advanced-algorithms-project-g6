@@ -21,32 +21,36 @@ While the 2D Euclidean shortest path problem among polygonal obstacles is solvab
 This project implements from scratch and benchmarks **three representative algorithm families** on a shared suite of 2D polygonal environments:
 
 ### 2.1. Family 1: Exact Geometry-Guided Roadmap — Visibility Graph + A\* [1]
-* **Underlying Paradigm:** Computational Geometry / Exact Cell-Boundary Roadmap.
-* **Geometric Foundation:** A fundamental theorem of 2D Euclidean geometry states that any shortest collision-free path among polygonal obstacles is a polygonal chain whose interior vertices are strictly a subset of the reflex vertices of the obstacles (analogous to pulling a taut string around pegs).
-* **Algorithmic Pipeline:**
+- **Underlying Paradigm:** Computational Geometry / Exact Cell-Boundary Roadmap.
+- **Geometric Foundation:** A fundamental theorem of 2D Euclidean geometry states that any shortest collision-free path among polygonal obstacles is a polygonal chain whose interior vertices are strictly a subset of the reflex vertices of the obstacles (analogous to pulling a taut string around pegs).
+- **Algorithmic Pipeline:**
   1. *Offline Construction:* Build the undirected Visibility Graph $G_{\text{vis}} = (V_{\text{vis}}, E_{\text{vis}})$, where $V_{\text{vis}}$ comprises all obstacle vertices (augmented online with $p^{\text{init}}$ and $p^{\text{term}}$). An edge $(u, v) \in E_{\text{vis}}$ exists if and only if the closed line segment $\overline{uv}$ does not intersect the open interior of any obstacle $O_i \in \mathcal{O}$. Each edge is weighted by $\|u - v\|_2$.
   2. *Online Query:* Execute A\* search on $G_{\text{vis}}$ using the Euclidean distance to $p^{\text{term}}$ as the heuristic $h(v) = \|v - p^{\text{term}}\|_2$, which is both **admissible** and **consistent**.
-* **Role in Evaluation:** Because Visibility Graph + A\* is **complete** and **globally optimal** in 2D, its solution length $L^*$ serves as the exact *ground truth* for computing the empirical **optimality gap** of the other two families.
+- **Role in Evaluation:** Because Visibility Graph + A\* is **complete** and **globally optimal** in 2D, its solution length $L^*$ serves as the exact *ground truth* for computing the empirical **optimality gap** of the other two families.
 
 ### 2.2. Family 2: Convex Decomposition & Convex Optimization — Fast Path Planning (FPP, Polygonal Phase) [2]
-* **Underlying Paradigm:** Free-Space Convex Decomposition + Graph Search + Second-Order Cone Programming (SOCP).
-* **Geometric Foundation:** Instead of reasoning over nonconvex obstacle boundaries, the free space is conservatively approximated as a union of $K$ overlapping axis-aligned safe boxes:
+- **Underlying Paradigm:** Free-Space Convex Decomposition + Graph Search + Second-Order Cone Programming (SOCP).
+- **Geometric Foundation:** Instead of reasoning over nonconvex obstacle boundaries, the free space is conservatively approximated as a union of $K$ overlapping axis-aligned safe boxes:
   $$\mathcal{S} = \bigcup_{k=1}^{K} \mathcal{B}_k \subseteq \mathcal{C}_{\text{free}}, \quad \mathcal{B}_k = \{x \in \mathbb{R}^2 \mid l_k \le x \le u_k\}$$
   Because every $\mathcal{B}_k$ is convex, any line segment whose endpoints lie in $\mathcal{B}_k$ is **continuously guaranteed to be collision-free**—eliminating dense discretization checks.
-* **Algorithmic Pipeline:** Following Marcucci et al. [2], FPP decouples the NP-hard combinatorial choice of convex regions from continuous trajectory shaping:
+- **Algorithmic Pipeline:** Following Marcucci et al. [2], FPP decouples the NP-hard combinatorial choice of convex regions from continuous trajectory shaping:
   1. *Offline Preprocessing (§III):* Compute pairwise box intersections to build a *line graph* $G = (\mathcal{V}, \mathcal{E})$, and solve an SOCP to optimize *representative points* inside each intersection so that graph edge weights tightly approximate true traversal distances.
   2. *Online Polygonal Phase (§IV):* Connect $p^{\text{init}}$ and $p^{\text{term}}$ to $G$, run Dijkstra's algorithm to extract an initial feasible box sequence (or certify infeasibility within $\mathcal{S}$), and iteratively shorten the polygonal path by alternating between a banded SOCP and a closed-form dual box-insertion check.
-* **Role in Evaluation:** Primary paper algorithm reproduced from scratch, illustrating how convex-set abstractions achieve ultra-fast online queries and continuous safety guarantees.
+- **Role in Evaluation:** Primary paper algorithm reproduced from scratch, illustrating how convex-set abstractions achieve ultra-fast online queries and continuous safety guarantees.
 
 ### 2.3. Family 3: Sampling-Based Planning — PRM\* (Probabilistic Roadmap\*) [3]
-* **Underlying Paradigm:** Randomized Sampling + Asymptotically Optimal Roadmap.
-* **Geometric Foundation:** Bypasses explicit geometric decomposition by uniformly sampling $n$ collision-free states in $\mathcal{C}_{\text{free}}$ and connecting nearby samples into a multi-query graph.
-* **Algorithmic Pipeline:**
+- **Underlying Paradigm:** Randomized Sampling + Asymptotically Optimal Roadmap.
+- **Geometric Foundation:** Bypasses explicit geometric decomposition by uniformly sampling $n$ collision-free states in $\mathcal{C}_{\text{free}}$ and connecting nearby samples into a multi-query graph.
+- **Algorithmic Pipeline:**
   1. *Offline Construction:* Draw $n$ i.i.d. uniform samples in $\mathcal{C}_{\text{free}}$. For each sample $x$, query all neighbors within a shrinking ball of radius:
      $$r_n = \gamma_{\text{PRM}} \left(\frac{\log n}{n}\right)^{1/d} \quad (d = 2)$$
      accelerated by a $k$-d tree. Add edge $(x, x')$ with weight $\|x - x'\|_2$ if the straight-line segment $\overline{xx'}$ passes the collision checker.
   2. *Online Query:* Connect $p^{\text{init}}$ and $p^{\text{term}}$ to their visible neighbors within $r_n$ and run Dijkstra / A\* on the roadmap.
-* **Role in Evaluation:** Canonical sampling-based baseline demonstrating the trade-off between implementation simplicity and stochastic variance, jagged paths at low $n$, and degraded performance in narrow passages.
+- **Role in Evaluation:** Canonical sampling-based baseline demonstrating the trade-off between implementation simplicity and stochastic variance, jagged paths at low $n$, and degraded performance in narrow passages.
+
+### 2.4. Theoretical Reference Only: Graphs of Convex Sets (GCS) [4]
+- **Independent Algorithm Family:** Shortest Paths in Graphs of Convex Sets (GCS) [4] formulates convex-region planning as a **Mixed-Integer Convex Program (MICP)** whose perspective convex relaxation yields a provable **global lower-bound certificate**.
+- **Scope Boundary:** GCS is treated strictly as an independent theoretical reference to contrast against FPP (which trades away global lower-bound certificates for millisecond online speed). **We do not implement or reproduce the GCS paper [4].**
 
 ---
 
@@ -91,7 +95,7 @@ In strict compliance with the course implementation policy, **all core algorithm
    - **Dual-Based Box Sequence Improvement (§IV-B, Eqs. (8)–(9) & Appendix A):** At each interior node $y_j$, query all boxes $\mathcal{B}_k$ containing $y_j$ and evaluate the closed-form minimum-norm dual multiplier $\lambda^* = \min\{c_2, \max\{c_1, 0\}\}$ derived from KKT complementary slackness. If $\|\lambda^*\|_2 > 1$, inserting $\mathcal{B}_k$ between $s_j$ and $s_{j+1}$ is guaranteed to strictly shorten the curve. The box with largest $\|\lambda^*\|_2$ is inserted, and Eq. (7) is re-solved until no further insertion improves the curve.
 
 3. **Small-Scale Scaling Study (§VII-B of [2]):**
-   - Reproduce the 2D randomized box-grid generator from §VII-B (boxes centered on integer grid $\{1, \dots, P\}^2$ with random horizontal/vertical elongation) at a reduced scale—e.g., $P \in \{5, 10, 20, 40\}$ corresponding to $K \in \{25, 100, 400, 1600\}$ boxes—to measure offline preprocessing time, online polygonal time, graph size ($|\mathcal{V}|, |\mathcal{E}|$), and iteration counts on log-log plots, comparing empirical growth rates against Table I and Fig. 8 of [2].
+   - Reproduce the 2D randomized box-grid generator from §VII-B (boxes centered on integer grid $\{1, \dots, P\}^2$ with random horizontal/vertical elongation) at a reduced scale—$P \in \{5, 10, 20\}$ corresponding to $K \in \{25, 100, 400\}$ boxes—to measure offline preprocessing time, online polygonal time, and graph size ($|\mathcal{V}|, |\mathcal{E}|$) on log–log plots, comparing empirical growth rates against Table I and Fig. 8 of [2].
 
 ### 4.2. Components Explicitly NOT Reproduced from FPP [2]
 
@@ -107,7 +111,7 @@ In strict compliance with the course implementation policy, **all core algorithm
 > **Methodological Note on Lower-Bound Certificates:**
 > As explicitly stated in Marcucci et al. [2] (§I-A and §VI), **FPP is a heuristic algorithm**: it guarantees *completeness* (and certifies *infeasibility* within $\mathcal{S}$), but it **does not provide a lower-bound certificate** on path optimality. Lower-bound certificates via tight convex relaxation belong to the **Graphs of Convex Sets (GCS)** Mixed-Integer Convex Programming (MICP) formulation in Marcucci et al. [4].
 >
-> Because this project implements FPP (Offline + Polygonal Phase) rather than the GCS MICP relaxation, **we do not attribute any lower-bound certificate to FPP**. Instead, the optimality gap for both FPP and PRM\* is computed directly against the exact global optimum $L^*_{\text{VisGraph}}$ from **Visibility Graph + A\*** on the shared 2D polygonal benchmark maps (`M01`–`M04`):
+> Because this project implements FPP (Offline + Polygonal Phase) rather than the GCS MICP relaxation, **we do not attribute any lower-bound certificate to FPP**. Instead, the optimality gap for both FPP and PRM\* is computed directly against the exact global optimum $L^*_{\text{VisGraph}}$ from **Visibility Graph + A\*** on the shared 2D polygonal benchmark maps (`M01`–`M04` and the 30-map suite `instances/benchmark30`):
 > $$\text{Optimality Gap (\%)} = \frac{L_{\text{algo}} - L^*_{\text{VisGraph}}}{L^*_{\text{VisGraph}}} \times 100\%$$
 
 ---
@@ -117,4 +121,4 @@ In strict compliance with the course implementation policy, **all core algorithm
 1. **Visibility Graph:** T. Lozano-Pérez and M. A. Wesley, "An algorithm for planning collision-free paths among polyhedral obstacles," *Communications of the ACM*, vol. 22, no. 10, pp. 560–570, 1979.
 2. **Fast Path Planning (FPP):** T. Marcucci, P. Nobel, R. Tedrake, and S. Boyd, "Fast Path Planning Through Large Collections of Safe Boxes," *arXiv preprint arXiv:2305.01072v2*, Jan. 2024.
 3. **PRM\*:** S. Karaman and E. Frazzoli, "Sampling-based algorithms for optimal motion planning," *The International Journal of Robotics Research*, vol. 30, no. 7, pp. 846–894, 2011.
-4. **Graphs of Convex Sets (GCS — referenced solely to distinguish lower-bound certificates):** T. Marcucci, J. Umenberger, P. A. Parrilo, and R. Tedrake, "Shortest Paths in Graphs of Convex Sets," *arXiv preprint arXiv:2101.11565v5*, Jul. 2023.
+4. **Graphs of Convex Sets (GCS — referenced solely to distinguish lower-bound certificates; not reproduced):** T. Marcucci, J. Umenberger, P. A. Parrilo, and R. Tedrake, "Shortest Paths in Graphs of Convex Sets," *SIAM Journal on Optimization*, vol. 34, no. 1, pp. 507–532, 2024 (preprint *arXiv:2101.11565v5*, Jul. 2023). 

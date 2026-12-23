@@ -1,8 +1,6 @@
 # 5. Algorithm 2 — Partial FPP (Fast Path Planning)
 
-This section presents our partial, from-scratch reproduction of **Fast Path Planning Through Large Collections of Safe Boxes** (Marcucci et al., 2024) [2], covering **Offline Preprocessing (§III)**, **Online Polygonal Phase (§IV)**, theoretical properties, and empirical evaluation on the shared benchmarks (`M01`–`M04`) and the reduced-scale scaling study (§VII-B).
-
-> **Reproduction Scope Boundary (Simplified FPP):** Per our project specification (`docs/fpp_scope.md`), this work reproduces the safe-box decomposition, overlap line graph, representative-point optimization, augmented Dijkstra search, continuous polygonal waypoint optimization, and dual-based box insertion. The **Smooth / Bézier phase (§V)**, 3D quadrotor experiment (§VII-C), commercial MIQP comparisons (§VII-D), and extensions (§VIII) are explicitly excluded.
+This section presents our partial, from-scratch implementation of **Fast Path Planning Through Large Collections of Safe Boxes** (Marcucci et al., 2024) [2], covering **Offline Preprocessing (§III)**, **Online Polygonal Phase (§IV)**, theoretical properties, QA validation on the shared maps (`M01`–`M04`) and the 30-map benchmark suite (`instances/benchmark30`), and structural limitations. The reduced-scale paper reproduction study (§VII-B, $K \in \{25, 100, 400\}$) is reported separately in **Section 10**.
 
 ---
 
@@ -11,7 +9,7 @@ This section presents our partial, from-scratch reproduction of **Fast Path Plan
 Let $\mathcal{W} = [x_{\min}, x_{\max}] \times [y_{\min}, y_{\max}] \subset \mathbb{R}^2$ be a bounded 2D workspace with polygonal obstacles $\mathcal{O}_1, \dots, \mathcal{O}_m$. The free space is covered by a collection of $K$ axis-aligned convex safe boxes:
 $$\mathcal{S} = \bigcup_{k=1}^{K} \mathcal{B}_k \subseteq \mathcal{C}_{\text{free}}, \quad \mathcal{B}_k = \{x \in \mathbb{R}^d \mid l_k \le x \le u_k\}.$$
 
-For the shared 2D axis-aligned benchmarks (`M01`–`M04`), we construct an **exact maximal safe-box cover** (`decompose_to_safe_boxes` in `src/fpp.py`) by partitioning $\mathcal{W}$ along all obstacle boundary coordinates and enumerating all maximal empty rectangles via 2D prefix sums. This guarantees zero conservatism loss ($\mathcal{S} = \mathcal{C}_{\text{free}}$) while preserving the pairwise box overlaps required by FPP.
+For the shared 2D axis-aligned benchmarks (`M01`–`M04` and `instances/benchmark30`), we construct an **exact maximal safe-box cover** (`decompose_to_safe_boxes` in `src/fpp.py`) by partitioning $\mathcal{W}$ along all obstacle boundary coordinates and enumerating all maximal empty rectangles via 2D prefix sums. This guarantees zero conservatism loss ($\mathcal{S} = \mathcal{C}_{\text{free}}$) while preserving the pairwise box overlaps required by FPP.
 
 ---
 
@@ -22,8 +20,8 @@ FPP decouples planning into an **offline preprocessing phase** (query-independen
 ### Phase 1: Offline Preprocessing (§III)
 
 1. **Overlap Line Graph Construction:** Construct an undirected graph $G = (\mathcal{V}, \mathcal{E})$ where:
-   * Each vertex $v = \{k, l\} \in \mathcal{V}$ corresponds to a nonempty pairwise box intersection $\mathcal{I}_v = \mathcal{B}_k \cap \mathcal{B}_l \neq \emptyset$ ($k < l$).
-   * Two vertices $u, v \in \mathcal{V}$ are connected by an edge $\{u, v\} \in \mathcal{E}$ if their corresponding intersections share a common box ($u \cap v \neq \emptyset$).
+   - Each vertex $v = \{k, l\} \in \mathcal{V}$ corresponds to a nonempty pairwise box intersection $\mathcal{I}_v = \mathcal{B}_k \cap \mathcal{B}_l \neq \emptyset$ ($k < l$).
+   - Two vertices $u, v \in \mathcal{V}$ are connected by an edge $\{u, v\} \in \mathcal{E}$ if their corresponding intersections share a common box ($u \cap v \neq \emptyset$).
 2. **Representative Point Optimization (Eq. 6):** Instead of fixing edge weights at intersection centroids, FPP assigns each vertex $v \in \mathcal{V}$ a representative point $x_v \in \mathcal{I}_v$ by solving the convex program:
    $$\min_{\{x_v\}_{v \in \mathcal{V}}} \sum_{\{u, v\} \in \mathcal{E}} \Vert{}x_u - x_v\Vert{}_2 \quad \text{subject to} \quad l_v \le x_v \le u_v, \; \forall v \in \mathcal{V}.$$
    Edge weights are set to $w_{uv} = \Vert{}x_u^* - x_v^*\Vert{}_2$. In `src/fpp.py`, we solve a smoothed Euclidean objective ($\sqrt{\Vert{}x_u - x_v\Vert{}_2^2 + \varepsilon}$) using bound-constrained `L-BFGS-B`.
@@ -31,15 +29,13 @@ FPP decouples planning into an **offline preprocessing phase** (query-independen
 ### Phase 2: Online Polygonal Phase (§IV)
 
 1. **Augmented Dijkstra & Infeasibility Certificate:** Identify stabbing boxes $\mathcal{K}_{\text{init}} = \{k \mid p^{\text{init}} \in \mathcal{B}_k\}$ and $\mathcal{K}_{\text{term}} = \{k \mid p^{\text{term}} \in \mathcal{B}_k\}$.
-   * If $\mathcal{K}_{\text{init}} \cap \mathcal{K}_{\text{term}} \neq \emptyset$, return the direct straight-line segment $[p^{\text{init}}, p^{\text{term}}]$.
-   * Otherwise, augment $G$ with temporary source/sink nodes connected to all vertices $v \in \mathcal{V}$ incident to $\mathcal{K}_{\text{init}}$ and $\mathcal{K}_{\text{term}}$ with Euclidean weights $\Vert{}x_v^* - p^{\text{init}}\Vert{}_2$ and $\Vert{}x_v^* - p^{\text{term}}\Vert{}_2$, and run Dijkstra's algorithm.
-   * If no path exists in the augmented graph, **certify infeasibility** and return `no_path`.
-   * Otherwise, extract the initial sequence of $N$ overlapping boxes $s = (s_1, \dots, s_N)$.
-
+   - If $\mathcal{K}_{\text{init}} \cap \mathcal{K}_{\text{term}} \neq \emptyset$, return the direct straight-line segment $[p^{\text{init}}, p^{\text{term}}]$.
+   - Otherwise, augment $G$ with temporary source/sink nodes connected to all vertices $v \in \mathcal{V}$ incident to $\mathcal{K}_{\text{init}}$ and $\mathcal{K}_{\text{term}}$ with Euclidean weights $\Vert{}x_v^* - p^{\text{init}}\Vert{}_2$ and $\Vert{}x_v^* - p^{\text{term}}\Vert{}_2$, and run Dijkstra's algorithm.
+   - If no path exists in the augmented graph, **certify infeasibility** and return `no_path`.
+   - Otherwise, extract the initial sequence of $N$ overlapping boxes $s = (s_1, \dots, s_N)$.
 2. **Continuous Waypoint Optimization (Eq. 7):** Given a box sequence $s = (s_1, \dots, s_N)$, optimize $N - 1$ continuous waypoints $y_j \in \mathcal{B}_{s_j} \cap \mathcal{B}_{s_{j+1}}$ (with $y_0 = p^{\text{init}}$ and $y_N = p^{\text{term}}$) to minimize Euclidean polyline length:
    $$\min_{y_1, \dots, y_{N-1}} \sum_{j=0}^{N-1} \Vert{}y_{j+1} - y_j\Vert{}_2 \quad \text{subject to} \quad \max(l_{s_j}, l_{s_{j+1}}) \le y_j \le \min(u_{s_j}, u_{s_{j+1}}).$$
-
-3. **Dual Optimality Check & Iterative Box Insertion (Eqs. 8–9):** At each optimized waypoint $y_j^*$, we inspect candidate boxes $k \notin s$ containing $y_j^*$. Using the unit segment directions $\lambda_1 = \frac{y_j^* - y_{j-1}^*}{\Vert{}y_j^* - y_{j-1}^*\Vert{}_2}$ and $\lambda_2 = \frac{y_{j+1}^* - y_j^*}{\Vert{}y_{j+1}^* - y_j^*\Vert{}_2}$, we compute the minimum-norm dual multiplier $\nu_k^*$ satisfying the KKT conditions for inserting box $k$ between $s_j$ and $s_{j+1}$. If $\Vert{}\nu_k^*\Vert{}_2 > 1$, inserting $k$ strictly reduces the polygonal path length. We insert the box with the largest dual violation (enforcing a `used_boxes` set to prevent box repetitions per §VI) and re-solve Eq. (7) until convergence.
+3. **Dual Optimality Check & Iterative Box Insertion (Eqs. 8–9):** At each optimized waypoint $y_j^*$, inspect candidate boxes $k \notin s$ containing $y_j^*$. Using unit segment directions $\lambda_1 = \frac{y_j^* - y_{j-1}^*}{\Vert{}y_j^* - y_{j-1}^*\Vert{}_2}$ and $\lambda_2 = \frac{y_{j+1}^* - y_j^*}{\Vert{}y_{j+1}^* - y_j^*\Vert{}_2}$, compute the minimum-norm dual multiplier $\nu_k^*$ satisfying the KKT conditions for inserting box $k$ between $s_j$ and $s_{j+1}$. If $\Vert{}\nu_k^*\Vert{}_2 > 1$, inserting $k$ strictly reduces the polygonal path length. We insert the box with the largest dual violation (enforcing a `used_boxes` set to prevent box repetitions per §VI) and re-solve Eq. (7) until convergence.
 
 ---
 
@@ -89,58 +85,45 @@ Output: Collision-free polygonal path P = (p_init, y_1*, ..., y_{N-1}*, p_term) 
 
 ---
 
-## 5.4 Theoretical Analysis
+## 5.4 Complexity, Guarantees, and Limitations
 
-### Complexity
-* **Offline Preprocessing:**
-  * Pairwise box intersection takes $O(K^2 d)$ in the worst case (or $O(K \log K + \vert{}\mathcal{V}\vert{})$ with spatial sweep-line indexing).
-  * Line graph edges scale as $\vert{}\mathcal{E}\vert{} = O\big(\sum_{k=1}^K \deg(k)^2\big)$. For sparse/local box covers, $\vert{}\mathcal{V}\vert{} = O(K)$ and $\vert{}\mathcal{E}\vert{} = O(K)$.
-  * Representative-point optimization (Eq. 6) has $\vert{}\mathcal{V}\vert{}d$ variables; each `L-BFGS-B` gradient evaluation costs $O(|\mathcal{E}|d)$.
-* **Online Polygonal Phase:**
-  * Augmented Dijkstra runs in $O((|\mathcal{E}| + |\mathcal{V}|) \log |\mathcal{V}|)$.
-  * Continuous waypoint optimization (Eq. 7) has only $(N-1)d$ variables (typically $N \ll K$), with each gradient evaluation costing $O(Nd)$ — independent of the total map size $K$.
-  * Dual box insertion checks $O(N \cdot \Delta)$ candidate boxes per iteration, where $\Delta$ is the maximum number of boxes overlapping a single waypoint.
-* **Space Complexity:** $O(Kd + |\mathcal{V}|d + |\mathcal{E}|)$ to store the box bounds, representative points, and sparse CSR adjacency matrix.
+### Complexity & Guarantees
+- **Offline Preprocessing:** Pairwise box intersection takes $O(K^2 d)$; line graph edges scale as $\vert{}\mathcal{E}\vert{} = O\big(\sum_{k=1}^K \deg(k)^2\big)$ (linear $O(K)$ for local covers); each `L-BFGS-B` step for Eq. (6) costs $O(\vert{}\mathcal{E}\vert{}d)$.
+- **Online Polygonal Phase:** Augmented Dijkstra runs in $O((\vert{}\mathcal{E}\vert{} + \vert{}\mathcal{V}\vert{})\log\vert{}\mathcal{V}\vert{})$; waypoint optimization (Eq. 7) scales only with active path boxes $N \ll K$ ($O(Nd)$ per gradient); dual checks cost $O(N\Delta d)$ per iteration.
+- **Soundness & Infeasibility Certificate:** Convexity of $\mathcal{B}_{s_{j+1}} \subseteq \mathcal{C}_{\text{free}}$ guarantees continuous collision freedom along every segment $\overline{y_j y_{j+1}}$. Disconnection in $G_{\text{aug}}$ provides a deterministic **infeasibility certificate** on $\mathcal{S}$.
 
-### Correctness, Completeness, and Suboptimality
-* **Soundness (Collision-Free Guarantee):** Every consecutive pair of waypoints $(y_j, y_{j+1})$ lies inside the convex safe box $\mathcal{B}_{s_{j+1}} \subseteq \mathcal{C}_{\text{free}}$. By convexity, the entire line segment $\overline{y_j y_{j+1}}$ is contained in $\mathcal{B}_{s_{j+1}}$, guaranteeing a collision-free polygonal path (additionally verified by `src/geometry.py:free_segment`).
-* **Completeness & Infeasibility Certificate:** Because $G$ captures all nonempty pairwise intersections of $\mathcal{S}$, a continuous path exists in $\mathcal{S}$ between $p^{\text{init}}$ and $p^{\text{term}}$ if and only if $s_0$ and $s_T$ are connected in the augmented graph $G_{\text{aug}}$. Thus, FPP is **complete** with respect to the safe-box cover $\mathcal{S}$ and provides an exact **infeasibility certificate** when disconnected.
-* **Heuristic Suboptimality (No Lower-Bound Certificate):** Unlike GCS MICP [4], FPP is a **heuristic** algorithm and provides **no optimality lower-bound certificate**. Because the initial homotopy class is fixed by Dijkstra on the line graph and refined only via local box insertions, FPP can converge to a locally optimal homotopy class when multiple distinct corridors exist (empirically observed on `M04_complex_maze` below).
+### Limitations
+1. **No Smooth / Bézier Trajectory Phase (§V Excluded):** Per `docs/fpp_scope.md`, our implementation outputs piecewise-linear polygonal paths minimizing Euclidean length. Smooth Bézier curves, higher-order derivative costs (velocity/acceleration/jerk/snap), and traversal-time optimization are excluded to maintain a fair geometric comparison against Visibility Graph and PRM\*.
+2. **Axis-Aligned Obstacle Assumption & AABB Conservatism:** `decompose_to_safe_boxes` is exact ($\mathcal{S} = \mathcal{C}_{\text{free}}$) on axis-aligned rectangular obstacles (such as `M01`–`M04` and all 30 maps in `benchmark30`). On general **non-axis-aligned (rotated) or concave polygons**, bounding-box approximation inflates obstacles ($\mathcal{S} \subsetneq \mathcal{C}_{\text{free}}$), which can swallow `start`/`goal` or block narrow diagonal corridors—causing **false infeasibility** or detours.
+3. **Homotopy-Class Lock-In (Heuristic Suboptimality):** Unlike GCS MICP [4], FPP is a heuristic with **no lower-bound certificate**. Fixing the box sequence via Dijkstra can lock the path into a locally optimal homotopy class when multiple competing corridors exist (observed on `M04_complex_maze`; see §7.3 for full GCS vs. FPP analysis).
 
 ---
 
-## 5.5 Experimental Results
+## 5.5 QA & Test Results (`M01`–`M04` and 30-Map Benchmark)
 
-### 1. Shared Benchmarks (`M01`–`M04`) vs. Visibility Graph Ground Truth
-
-All experiments were executed via `experiments/run.py` on the shared geometry contract (`src/geometry.py`), validated with `pytest` (`28 passed`). Optimality gap is computed against the exact 2D Visibility Graph shortest path $L^*$:
+All outputs were verified using the shared collision validator (`src/geometry.py:free_segment`) and `pytest tests/test_fpp.py` (`28 passed`). Optimality gap is measured against the exact Visibility Graph shortest path $L^*$:
 $$\text{Gap (\%)} = 100 \times \frac{L_{\text{FPP}} - L^*}{L^*}.$$
 
-| Map | Safe Boxes ($K$) | Line Graph ($\|V\|, \|E\|$) | VisGraph $L^*$ | FPP Length ($L$) | Optimality Gap (%) | Offline Time (ms) | Online Time (ms) | Status |
+### 1. Shared Maps (`M01`–`M04`)
+
+| Map | Safe Boxes ($K$) | Line Graph ($\Vert{}V\Vert{}, \Vert{}E\Vert{}$) | VisGraph $L^*$ | FPP Length ($L$) | Optimality Gap (%) | Offline (ms) | Online (ms) | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `M01_simple` | 4 | (4, 4) | 17.416 | 17.416 | **0.00%** | 6.20 | 5.34 | `ok` |
 | `M02_cluttered` | 9 | (17, 52) | 26.525 | 26.525 | **0.00%** | 24.78 | 9.19 | `ok` |
 | `M03_narrow_passage` | 3 | (2, 1) | 20.093 | 20.093 | **0.00%** | 9.08 | 10.98 | `ok` |
-| `M04_complex_maze` | 23 | (84, 589) | 30.073 | 30.783 | **2.36%** | 162.96 | 10.87 | `ok` |
-
-**Key Findings on `M01`–`M04`:**
-* **Exact 0.00% Gap on `M01`–`M03`:** Continuous waypoint optimization (Eq. 7) pulls the polyline taut against the exact obstacle corners. On `M03_narrow_passage`, the 2-unit corridor is captured cleanly by just $K = 3$ overlapping boxes, completely avoiding the narrow-passage sampling bottleneck of PRM\*.
-* **Empirical Confirmation of Heuristic Suboptimality on `M04_complex_maze` (+2.36% Gap):** On `M04`, the initial Dijkstra search selects the bottom-right corridor, whereas the global optimum routes diagonally through the upper-middle openings. Because FPP fixes the homotopy class after Dijkstra, it converges to a locally optimal path ($30.783$ vs. $30.073$), directly illustrating the theoretical suboptimality discussed in §VI of [2].
-* **Consistent Online Speed:** Even as the line graph grows by $147\times$ in edge count from `M01` (4 edges) to `M04` (589 edges), the online polygonal phase remains nearly constant at **5.3–11.0 ms**.
+| `M04_complex_maze` | 23 | (84, 589) | 30.073 | 30.783 | **+2.36%** | 162.96 | 10.87 | `ok` |
 
 ![FPP Safe Boxes and Paths on M01–M04](../figures/fpp_M01_M04_paths.png)
 
-### 2. Reduced-Scale Scaling Study (§VII-B)
+### 2. Extended 30-Map QA (`instances/benchmark30`)
 
-Using `experiments/reproduce_fpp.py`, we reproduced the 2D randomized elongated-box grid generator from §VII-B of [2] at reduced scales $K \in \{25, 100, 400\}$ (seed `0`, all feasible) and compared graph growth against Table I of the original paper:
+Executed via `experiments/qa_fpp_benchmark30.py` (raw log in `results/fpp_benchmark30_qa.csv`), validating endpoint matching, workspace bounds, continuous segment safety, false `no_path`, optimality gap, and runtime:
 
-| Boxes ($K$) | $\|V\|$ (Ours / Paper) | $\|E\|$ (Ours / Paper) | FPP Path Length | Offline Time (s) | Online Time (s) |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| **25** | 42 / 38 | 150 / 127 | 6.642 | 0.0260 | 0.0330 |
-| **100** | 221 / 179 | 1059 / 708 | 14.291 | 0.0253 | 0.0200 |
-| **400** | 840 / 804 | 3951 / 3583 | 29.053 | 0.0938 | 0.0482 |
+| Category | Maps ($n$) | Axis-Aligned | Success | Valid Paths | False `no_path` | Safe Boxes ($K$) | Gap Median / Max | Offline Med (ms) | Online Med (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Simple (`B01`–`B10`)** | 10 | 10 / 10 | 10 / 10 | 10 / 10 | 0 | 4 | 0.00% / 0.00% | 1.4 | 2.2 |
+| **Cluttered (`B11`–`B20`)** | 10 | 10 / 10 | 10 / 10 | 10 / 10 | 0 | 13 | 0.00% / 0.00% | 24.5 | 6.6 |
+| **Narrow (`B21`–`B30`)** | 10 | 10 / 10 | 10 / 10 | 10 / 10 | 0 | 9–10 | 0.00% / 0.00% | 12.8 | 4.0 |
+| **All 30 Maps** | **30** | **30 / 30** | **30 / 30** | **30 / 30** | **0** | **4–13** | **0.00% / 0.00%** | **12.8** | **3.9** |
 
-* **Alignment with Paper Table I:** Both $|\mathcal{V}|$ and $|\mathcal{E}|$ scale linearly with $K$ in close agreement with Table I of Marcucci et al. [2].
-* **Runtime Scaling:** Offline preprocessing remains under $0.1\text{ s}$ up to $K = 400$, while the online polygonal phase stays in the tens-of-milliseconds regime (**20–48 ms**), confirming the decoupling advantage of FPP. (Raw data saved in `results/fpp_scaling.csv`.)
-
-![FPP Small-Scale Scaling Study (§VII-B)](../figures/fpp_scaling.png)
+- **Summary:** FPP achieves **30/30** valid paths, **0** false `no_path`, and **0.00%** optimality gap across all 30 axis-aligned maps, with median online runtime of **3.9 ms** (4.0 ms on narrow passages). For the reduced-scale paper scaling study ($K \in \{25, 100, 400\}$), see **Section 10**. 
