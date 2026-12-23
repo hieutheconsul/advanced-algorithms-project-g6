@@ -60,7 +60,7 @@ This project implements from scratch and benchmarks **four algorithms from three
 
 | Evaluation Criterion | Visibility Graph + A\* [1] | FPP (Box Graph + Polygonal Phase) [2] | GCS (Relaxation + Rounding) [4], [5] | PRM\* [3] |
 | :--- | :--- | :--- | :--- | :--- |
-| **Algorithm Family** | Exact Geometry-Guided Roadmap | Convex Decomposition + Convex Optimization (SOCP) | Convex Decomposition + Convex Optimization (SOCP) | Randomized Sampling-Based Roadmap |
+| **Algorithm Family** | Exact Geometry-Guided Roadmap | Convex decomposition + smoothed bound-constrained optimization in our implementation | Convex decomposition + convex optimization (SOCP) | Randomized sampling-based roadmap |
 | **Space Representation** | Exact obstacle vertices & visibility edges | Axis-aligned safe boxes $\mathcal{S} = \bigcup_{k=1}^K \mathcal{B}_k$ & intersection line graph | Exact triangulation of $\mathcal{C}_{\text{free}}$ (CDT) & region adjacency graph | Uniform random samples in $\mathcal{C}_{\text{free}}$ & local straight-line edges |
 | **Completeness** | **Complete** (exact for 2D polygons) | **Complete** with respect to $\mathcal{S}$ *(up to conservatism of box decomposition)* | **Complete** when obstacles are separated from each other and from the workspace boundary (exact cover) | **Probabilistically complete** ($\mathbb{P}(\text{fail}) \to 0$ as $n \to \infty$) |
 | **Optimality Guarantee** | **Globally optimal** (exact 2D Euclidean shortest path $L^*$) | **Heuristic** (no global optimality or bounded-suboptimality guarantee) | **No a-priori guarantee** (rounding is heuristic); each run reports a certified gap | **Asymptotically optimal** (converges to $L^*$ a.s. as $n \to \infty$) |
@@ -69,9 +69,11 @@ This project implements from scratch and benchmarks **four algorithms from three
 | **Offline Complexity** | $O(n^2 \log n)$ rotational sweep; $O(n^3)$ naive ($n = \|\text{vertices}\|$) | Pairwise box intersections + SOCP (6) over $G = (\mathcal{V}, \mathcal{E})$ | Triangulation $O(n \log n)$ with standard algorithms; region graph with $O(n)$ edges | $O(n \log n)$ $k$-d tree queries + collision checks on $O(n \log n)$ edges |
 | **Online Complexity** | A\* search: $O(\|E_{\text{vis}}\| \log \|V_{\text{vis}}\|)$ | Stabbing query + Dijkstra + banded SOCP (7), linear in path boxes $N$ (typically $1$–$5$ iters) | One SOCP of size $O(n)$ + at most 21 small restriction SOCPs | Connect $p^{\text{init}}, p^{\text{term}}$ + Dijkstra / A\* on roadmap |
 | **Collision Safety** | Continuous (exact segment-polygon intersection) | **Continuous** (convexity of $\mathcal{B}_k$ guarantees entire segments stay in $\mathcal{S}$) | **Continuous** (each segment lies in one convex triangle) | Relies on line-segment collision checker along discrete roadmap edges |
-| **Determinism** | Deterministic | Deterministic (given fixed box decomposition) | Randomized rounding (30 seeds per map); deterministic for a fixed seed | Stochastic (requires $\ge 50$ runs per instance; report median + IQR) |
-| **Primary Strengths** | Exact shortest path; zero optimality gap; ideal 2D ground truth | Ultra-fast online queries; continuous safety; scales well with $K$; certifies infeasibility | Provides a lower bound; exact cover for general polygons, not only axis-aligned ones | Simple to implement; dimension-agnostic; handles arbitrary obstacle shapes |
+| **Determinism** | Deterministic | Deterministic (given fixed box decomposition) | Randomized rounding (30 seeds per map); deterministic for a fixed seed | Stochastic (50 seeds per benchmark map) |
+| **Primary Strengths** | Exact shortest path; zero optimality gap; ideal 2D ground truth | Fast online queries on tested maps; continuous safety; certifies infeasibility within its cover | Provides a lower bound; exact cover for general polygons, not only axis-aligned ones | Handles arbitrary 2D obstacle polygons with sampled collision-free edges |
 | **Primary Limitations** | Does not scale to 3D (3D Euclidean SPP is NP-hard); sensitive to high vertex counts | Path quality depends on box-cover conservatism; freezing box sequence can be suboptimal | Solves an optimization problem per query; rounding can miss the best region sequence; relaxation can be loose | High variance at small $n$; can struggle in very narrow passages; jagged paths without smoothing |
+
+*Table 2.1. Scope and theoretical distinctions among the four active 2D implementations; Section 8 qualifies the complexity and numerical guarantees.*
 
 ---
 
@@ -88,7 +90,7 @@ In strict compliance with the course implementation policy, **all core algorithm
      $$\mathcal{V} = \bigl\{\{k, l\} \subseteq \{1, \dots, K\} \mid \mathcal{B}_k \cap \mathcal{B}_l \neq \emptyset,\; k \neq l\bigr\}, \quad \mathcal{E} = \bigl\{\{v, w\} \subseteq \mathcal{V} \mid v \cap w \neq \emptyset,\; v \neq w\bigr\}$$
    - **Representative Point Optimization (§III-B, Eq. (6)):** Position one representative point $x_v \in \mathcal{B}_k \cap \mathcal{B}_l$ per vertex $v = \{k, l\} \in \mathcal{V}$ by solving the convex optimization problem:
      $$\min_{\{x_v\}} \sum_{\{v, w\} \in \mathcal{E}} \|x_v - x_w\|_2 \quad \text{subject to} \quad x_v \in \mathcal{B}_k \cap \mathcal{B}_l, \;\; \forall v = \{k, l\} \in \mathcal{V}$$
-     and assign each edge $\{v, w\} \in \mathcal{E}$ the Euclidean weight $\|x_v - x_w\|_2$. *(We also support an ablation toggle disabling this step—using intersection centers instead—to quantify its impact on path length and offline runtime.)*
+     and assign each edge $\{v, w\} \in \mathcal{E}$ the Euclidean weight $\|x_v - x_w\|_2$. The implementation exposes a switch to use intersection centers, but no verified component-removal comparison was run for this report.
 
 2. **Online Polygonal Phase — Shortest Path & Iterative Shortening (§IV of [2]):**
    - **Augmented Line Graph & Dijkstra (§IV-A):** Perform stabbing queries to find all boxes containing $p^{\text{init}}$ and $p^{\text{term}}$, connect them to incident vertices in $G$ with Euclidean edge weights, and run Dijkstra's algorithm. If no path exists, immediately return an **infeasibility certificate**; otherwise extract the initial safe box sequence $s_1, \dots, s_N$.
@@ -115,13 +117,3 @@ In strict compliance with the course implementation policy, **all core algorithm
 >
 > This project implements both FPP (Offline + Polygonal Phase) and, separately, the GCS relaxation. The lower bound belongs only to GCS, and **we do not attribute any lower-bound certificate to FPP**. The optimality gap for FPP, GCS and PRM\* is computed directly against the exact global optimum $L^*_{\text{VisGraph}}$ from **Visibility Graph + A\*** on the shared 2D polygonal benchmark maps (`M01`–`M04` and the 30-map suite `instances/benchmark30`):
 > $$\text{Optimality Gap (\%)} = \frac{L_{\text{algo}} - L^*_{\text{VisGraph}}}{L^*_{\text{VisGraph}}} \times 100\%$$
-
----
-
-## 5. References
-
-1. **Visibility Graph:** T. Lozano-Pérez and M. A. Wesley, "An algorithm for planning collision-free paths among polyhedral obstacles," *Communications of the ACM*, vol. 22, no. 10, pp. 560–570, 1979.
-2. **Fast Path Planning (FPP):** T. Marcucci, P. Nobel, R. Tedrake, and S. Boyd, "Fast Path Planning Through Large Collections of Safe Boxes," *arXiv preprint arXiv:2305.01072v2*, Jan. 2024.
-3. **PRM\*:** S. Karaman and E. Frazzoli, "Sampling-based algorithms for optimal motion planning," *The International Journal of Robotics Research*, vol. 30, no. 7, pp. 846–894, 2011.
-4. **Graphs of Convex Sets (GCS — basis of our independent GCS implementation; paper experiments not reproduced):** T. Marcucci, J. Umenberger, P. A. Parrilo, and R. Tedrake, "Shortest Paths in Graphs of Convex Sets," *SIAM Journal on Optimization*, vol. 34, no. 1, pp. 507–532, 2024 (preprint *arXiv:2101.11565v5*, Jul. 2023).
-5. **GCS rounding:** T. Marcucci, M. Petersen, D. von Wrangel, and R. Tedrake, "Motion planning around obstacles with convex optimization," *Science Robotics*, vol. 8, no. 84, art. eadf7843, 2023.

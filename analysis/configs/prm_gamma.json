@@ -1,0 +1,14 @@
+{
+  "purpose": "exploratory_connection_radius_sensitivity",
+  "maps": ["M01_simple", "M02_cluttered", "M03_narrow_passage"],
+  "gamma_factors": [1.0, 1.1, 1.5],
+  "baseline_gamma_factor": 1.1,
+  "seed_start": 1000,
+  "seed_count": 50,
+  "mode": "radius",
+  "n0_samples": 100,
+  "budget_s": 1.0,
+  "outer_timeout_s": 15.0,
+  "execution_order": "for each map and seed, rotate gamma order by seed offset modulo 3",
+  "comparison_families": ["map_success_rate", "map_median_successful_gap_pct"]
+}

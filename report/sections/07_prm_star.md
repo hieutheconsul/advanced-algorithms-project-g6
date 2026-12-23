@@ -54,7 +54,7 @@ return AStar((V, E), q_s, q_g) with the straight-line heuristic
 
 ![PRM* roadmap and path on M04](../figures/M04_prm_star.png)
 
-*Figure 6. PRM\* on M04 with only 400 samples (seed 42), so that the roadmap stays readable. The best path in this sparse roadmap takes the lower route and has length 32.00, against an optimum of 30.07. With 10,000 samples and the same seed, PRM\* uses the middle corridor and the length falls to 30.47.*
+*Figure 7.1. PRM\* on M04 with only 400 samples (seed 42), so that the roadmap stays readable. The best path in this sparse roadmap takes the lower route and has length 32.00, against an optimum of 30.07. With 10,000 samples and the same seed, PRM\* uses the middle corridor and the length falls to 30.47.*
 
 ## 7.3 Correctness and Guarantees
 
@@ -96,6 +96,8 @@ Summing over all vertices gives $O(N\log N)$ expected edge tests.
 | Roadmap storage | $O(N\log N)$ edges | Offline |
 | A\* query | $O(N\log^2 N)$ in the worst case with a binary heap | Online |
 
+*Table 7.1. Expected PRM* work under the stated sampling and geometric assumptions.*
+
 With a time budget, $N$ is not chosen in advance: it is the number of vertices reached when the time is over. A map with more expensive collision tests therefore gets fewer samples.
 
 ## 7.5 Configuration and Limitations
@@ -107,7 +109,9 @@ With a time budget, $N$ is not chosen in advance: it is the number of vertices r
 | Random seeds | 50 per map |
 | Threads | 1 |
 
-These values were fixed before the final benchmark. We did not study the sensitivity to $\gamma$ or to the budget on the benchmark maps, so we make no claim that they are the best choice.
+*Table 7.2. Frozen PRM* benchmark configuration (`experiments/configs/benchmark30.yaml`).*
+
+These values were fixed before the final benchmark. Section 8.6 reports a **separate exploratory** radius-sensitivity sweep on M01–M03; it does not select a best gamma or provide an independent test on B01–B30. Budget sensitivity was not measured.
 
 **Limitations.**
 

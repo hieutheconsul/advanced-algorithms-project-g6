@@ -1,0 +1,293 @@
+{
+  "method": "gcs",
+  "map_hash": "f89bcc1d03b6670380cdaadc626aac74fa51d629478466c245d1f23f9d330788",
+  "plain_runs": [
+    {
+      "status": "ok",
+      "success": true,
+      "path_length": 91.52976436514098,
+      "total_wall_s": 0.03594229184091091,
+      "stages": {
+        "decomp_time_s": 0.003941874951124191,
+        "graph_build_time_s": 0.00028233323246240616,
+        "attach_time_s": 5.7042576372623444e-05,
+        "model_build_time_s": 0.003560374490916729,
+        "compile_time_s": 0.004110813140869141,
+        "solve_time_s": 0.011325542,
+        "restriction_time_s": 0.007471749559044838
+      },
+      "counts": {
+        "n_regions": 50,
+        "graph_edges": 116,
+        "n_candidates": 3,
+        "solver_status": "optimal"
+      }
+    },
+    {
+      "status": "ok",
+      "success": true,
+      "path_length": 91.52976436514098,
+      "total_wall_s": 0.03446516674011946,
+      "stages": {
+        "decomp_time_s": 0.0035470006987452507,
+        "graph_build_time_s": 0.0002437494695186615,
+        "attach_time_s": 4.487484693527222e-05,
+        "model_build_time_s": 0.0032436251640319824,
+        "compile_time_s": 0.00344085693359375,
+        "solve_time_s": 0.011541128,
+        "restriction_time_s": 0.007352207787334919
+      },
+      "counts": {
+        "n_regions": 50,
+        "graph_edges": 116,
+        "n_candidates": 3,
+        "solver_status": "optimal"
+      }
+    }
+  ],
+  "profiled_outcome": {
+    "status": "ok",
+    "success": true,
+    "path_length": 91.52976436514098,
+    "total_wall_s": 0.056735750287771225,
+    "stages": {
+      "decomp_time_s": 0.006273167207837105,
+      "graph_build_time_s": 0.0005747918039560318,
+      "attach_time_s": 8.904095739126205e-05,
+      "model_build_time_s": 0.0076965829357504845,
+      "compile_time_s": 0.009718894958496094,
+      "solve_time_s": 0.011186376,
+      "restriction_time_s": 0.011300457641482353
+    },
+    "counts": {
+      "n_regions": 50,
+      "graph_edges": 116,
+      "n_candidates": 3,
+      "solver_status": "optimal"
+    }
+  },
+  "profiled_total_s": 0.056676089,
+  "stage_medians_s": {
+    "attach_time_s": 5.095871165394783e-05,
+    "compile_time_s": 0.0037758350372314453,
+    "model_build_time_s": 0.0034019998274743557,
+    "restriction_time_s": 0.0074119786731898785,
+    "decomp_time_s": 0.003744437824934721,
+    "graph_build_time_s": 0.00026304135099053383,
+    "solve_time_s": 0.011433335
+  },
+  "dominant_stage": "solve_time_s",
+  "top_functions": [
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<method 'solve' of 'builtins.DefaultSolver' objects>",
+      "calls": 4,
+      "self_time_s_profiled": 0.011214124,
+      "cumulative_s_profiled": 0.011214124
+    },
+    {
+      "file": "rounding.py",
+      "line": 67,
+      "function": "random_path",
+      "calls": 100,
+      "self_time_s_profiled": 0.005704869,
+      "cumulative_s_profiled": 0.008429076
+    },
+    {
+      "file": "clarabel_conif.py",
+      "line": 228,
+      "function": "new_solver",
+      "calls": 1,
+      "self_time_s_profiled": 0.001491459,
+      "cumulative_s_profiled": 0.0015046670000000001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.isinstance>",
+      "calls": 12695,
+      "self_time_s_profiled": 0.0011944800000000002,
+      "cumulative_s_profiled": 0.0018470670000000002
+    },
+    {
+      "file": "region.py",
+      "line": 70,
+      "function": "from_vertices",
+      "calls": 50,
+      "self_time_s_profiled": 0.001043801,
+      "cumulative_s_profiled": 0.005135707000000001
+    },
+    {
+      "file": "numeric.py",
+      "line": 2320,
+      "function": "isclose",
+      "calls": 150,
+      "self_time_s_profiled": 0.001041431,
+      "cumulative_s_profiled": 0.0021699980000000002
+    },
+    {
+      "file": "creation.py",
+      "line": 241,
+      "function": "linearrings",
+      "calls": 522,
+      "self_time_s_profiled": 0.00091788,
+      "cumulative_s_profiled": 0.0009927410000000001
+    },
+    {
+      "file": "performance_utils.py",
+      "line": 74,
+      "function": "_compute_once",
+      "calls": 1891,
+      "self_time_s_profiled": 0.000865421,
+      "cumulative_s_profiled": 0.003810182
+    },
+    {
+      "file": "numerictypes.py",
+      "line": 418,
+      "function": "issubdtype",
+      "calls": 2011,
+      "self_time_s_profiled": 0.0008580590000000001,
+      "cumulative_s_profiled": 0.002069203
+    },
+    {
+      "file": "creation.py",
+      "line": 340,
+      "function": "polygons",
+      "calls": 514,
+      "self_time_s_profiled": 0.000856919,
+      "cumulative_s_profiled": 0.001682763
+    },
+    {
+      "file": "polygon.py",
+      "line": 66,
+      "function": "__new__",
+      "calls": 522,
+      "self_time_s_profiled": 0.000837733,
+      "cumulative_s_profiled": 0.00362414
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.len>",
+      "calls": 12759,
+      "self_time_s_profiled": 0.0007566280000000001,
+      "cumulative_s_profiled": 0.0007598
+    },
+    {
+      "file": "_sputils.py",
+      "line": 263,
+      "function": "get_index_dtype",
+      "calls": 212,
+      "self_time_s_profiled": 0.0006958610000000001,
+      "cumulative_s_profiled": 0.001095796
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+      "calls": 1530,
+      "self_time_s_profiled": 0.0006940910000000001,
+      "cumulative_s_profiled": 0.0006940910000000001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method numpy.array>",
+      "calls": 1415,
+      "self_time_s_profiled": 0.0006693280000000001,
+      "cumulative_s_profiled": 0.0006693280000000001
+    },
+    {
+      "file": "numerictypes.py",
+      "line": 230,
+      "function": "issubclass_",
+      "calls": 4022,
+      "self_time_s_profiled": 0.000643386,
+      "cumulative_s_profiled": 0.001064752
+    },
+    {
+      "file": "numeric.py",
+      "line": 1226,
+      "function": "roll",
+      "calls": 232,
+      "self_time_s_profiled": 0.000601801,
+      "cumulative_s_profiled": 0.0008856710000000001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.issubclass>",
+      "calls": 6098,
+      "self_time_s_profiled": 0.000573095,
+      "cumulative_s_profiled": 0.000573095
+    },
+    {
+      "file": "relaxation.py",
+      "line": 143,
+      "function": "_stacked_cone",
+      "calls": 3,
+      "self_time_s_profiled": 0.0005380210000000001,
+      "cumulative_s_profiled": 0.001835917
+    },
+    {
+      "file": "performance_utils.py",
+      "line": 48,
+      "function": "_cache_key",
+      "calls": 1891,
+      "self_time_s_profiled": 0.0004974010000000001,
+      "cumulative_s_profiled": 0.0011608950000000001
+    }
+  ],
+  "provenance": {
+    "commit": "d9062b48c578bd601497fef8474335787581484f",
+    "dirty": true,
+    "environment": {
+      "timestamp": "2026-12-23T17:55:12.969756+00:00",
+      "os": {
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "system": "Darwin",
+        "release": "25.6.0",
+        "machine": "arm64"
+      },
+      "cpu": {
+        "brand": "arm",
+        "count": 10
+      },
+      "python": {
+        "version": "3.12.14",
+        "implementation": "CPython"
+      },
+      "libraries": {
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "shapely": "2.2.0",
+        "networkx": "3.7",
+        "cvxpy": "1.10.0",
+        "clarabel": "0.11.1",
+        "pyscipopt": null,
+        "triangle": "20250106",
+        "matplotlib": "3.11.2",
+        "pandas": null
+      },
+      "cvxpy_solvers": [
+        "CLARABEL",
+        "HIGHS",
+        "OSQP",
+        "SCIPY",
+        "SCS"
+      ],
+      "git": {
+        "commit": "d9062b48c578bd601497fef8474335787581484f",
+        "dirty": true
+      },
+      "threads": {
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      }
+    },
+    "config_sha256": "98b10c7c0318761e847af4caa6cada79a2f6b623e1bca1697fd9006186f5c8aa",
+    "script_sha256": "4877e50b99adce311cccbcdad88630e01df9ac00dee182f245a78fe5fce762e8"
+  }
+}

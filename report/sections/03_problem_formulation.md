@@ -50,13 +50,36 @@ Common output fields include `success`, `path`, `path_length`, `offline_time`, `
 
 ## Comparison Metrics
 
+The unit of analysis is a planner run on a specified map. A run **succeeds** only if it returns a start-to-goal path whose every continuous segment passes the shared collision rule. For a set of $R$ attempted runs, including errors and timeouts, the success rate is $100S/R$ percent, where $S$ is the number of successes. Path length $L(P)$, defined above in map coordinate units, is undefined for a run without a valid path.
+
+For a valid polyline $P$, define **minimum continuous-segment obstacle clearance** as
+
+$$
+c(P)=\min_{0\le j<m}\min_{1\le i\le k}\operatorname{dist}([p_j,p_{j+1}],O_i).
+$$
+
+The minimum is over entire segments, not sampled waypoints. Boundary contact is permitted, so a valid path may have measured clearance **zero**. If there are no obstacles, the mathematical minimum over obstacles is $+\infty$ and requires a separate reporting convention. Clearance is undefined for a failed path. The frozen 2,700-run log does not store paths or clearance; no benchmark clearance values are reported here.
+
+For nonzero consecutive segment vectors $v_j=p_j-p_{j-1}$, define **polyline smoothness** as total absolute turning angle
+
+$$
+\Theta(P)=\sum_{j=1}^{m-1}\arccos\!\left(\operatorname{clip}\!\left(
+\frac{v_j\cdot v_{j+1}}{\|v_j\|_2\|v_{j+1}\|_2},-1,1\right)\right).
+$$
+
+Consecutive duplicate waypoints should be removed before this calculation. A valid straight or single-segment path has measured $\Theta=0$ radians; a failed path has no defined angle. The frozen log contains no smoothness values, and reconstructed-path QA was a validity/length check rather than a verified WP2 metric dataset.
+
+**Timing** is elapsed wall-clock seconds from the documented run protocol, reported in milliseconds in Section 9. Offline and online labels follow each method's implementation; total time is their sum within each run before aggregation. VG construction includes the query endpoints; PRM* spends its specified 1.0-second roadmap budget before its terminal search. Neither total time nor final path length is a time-to-first-solution or cost–time curve.
+
+**Work and memory** are recorded only where the implementation exposes them. PRM* `collision_checks` counts segment-kernel calls on candidate edges, and `expanded` counts non-stale A* node pops. `n_regions` is the number of FPP safe boxes or GCS CDT regions, not a common operation counter. VG's graph nodes/edges and FPP/GCS graph or candidate counts have different meanings. Peak RSS is the child process's maximum resident set size in bytes (MiB = bytes/$2^{20}$); it includes interpreter, imports and libraries, so it is not incremental algorithm memory.
+
 For a successful path $P_A$ from method $A$, the length gap relative to the VG optimum is
 
 $$
 \operatorname{Gap}_A(\%)=100\frac{L(P_A)-L(P_{\mathrm{VG}})}{L(P_{\mathrm{VG}})}.
 $$
 
-The gap is meaningful only when both paths use the same geometric model and the VG reference is valid. No gap is assigned to an unsuccessful run. For randomized planners, report the success fraction and the distribution of successful-path lengths, while making failed attempts visible rather than silently excluding them. Runtime summaries should use medians and quartiles over repeated trials.
+The gap is meaningful only when both paths use the same geometric model and the VG reference is valid. It is undefined for a failed run. Within a map, medians, first quartiles $Q_1$, third quartiles $Q_3$, and $\operatorname{IQR}=Q_3-Q_1$ summarize available measurements across seeds or repeats. Group summaries first take one median per map, then summarize the ten map medians; seeds on one map are not independent environments. Statistical comparisons use paired map-level values and state their tie and multiple-testing rules. **Undefined** means a mathematical quantity has no value for that run (for example, length after failure); **unavailable** or `N/A` means a valid quantity was not recorded by that method/protocol (for example, VG collision-check count); a measured **zero** is retained as zero, never substituted for either case.
 
 ## Algorithmic Landscape
 

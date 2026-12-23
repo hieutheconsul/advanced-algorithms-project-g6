@@ -1,0 +1,280 @@
+{
+  "method": "prm",
+  "map_hash": "f89bcc1d03b6670380cdaadc626aac74fa51d629478466c245d1f23f9d330788",
+  "plain_runs": [
+    {
+      "status": "ok",
+      "success": true,
+      "path_length": 94.51058357184475,
+      "total_wall_s": 0.023656792007386684,
+      "stages": {
+        "roadmap_build_s": 0.020525874570012093,
+        "sample_time_s": 8.987542241811752e-05,
+        "astar_query_s": 0.00039133429527282715
+      },
+      "counts": {
+        "samples": 400,
+        "graph_edges": 6845,
+        "candidate_pairs": 7369,
+        "collision_checks": 7369,
+        "expanded": 57
+      }
+    },
+    {
+      "status": "ok",
+      "success": true,
+      "path_length": 94.51058357184475,
+      "total_wall_s": 0.022386416792869568,
+      "stages": {
+        "roadmap_build_s": 0.01962800044566393,
+        "sample_time_s": 6.712507456541061e-05,
+        "astar_query_s": 0.00032137520611286163
+      },
+      "counts": {
+        "samples": 400,
+        "graph_edges": 6845,
+        "candidate_pairs": 7369,
+        "collision_checks": 7369,
+        "expanded": 57
+      }
+    }
+  ],
+  "profiled_outcome": {
+    "status": "ok",
+    "success": true,
+    "path_length": 94.51058357184475,
+    "total_wall_s": 0.08074087463319302,
+    "stages": {
+      "roadmap_build_s": 0.07487241644412279,
+      "sample_time_s": 7.370766252279282e-05,
+      "astar_query_s": 0.0010722912847995758
+    },
+    "counts": {
+      "samples": 400,
+      "graph_edges": 6845,
+      "candidate_pairs": 7369,
+      "collision_checks": 7369,
+      "expanded": 57
+    }
+  },
+  "profiled_total_s": 0.08076012499999999,
+  "stage_medians_s": {
+    "sample_time_s": 7.850024849176407e-05,
+    "roadmap_build_s": 0.02007693750783801,
+    "astar_query_s": 0.0003563547506928444
+  },
+  "dominant_stage": "roadmap_build_s",
+  "top_functions": [
+    {
+      "file": "visibility.py",
+      "line": 152,
+      "function": "<genexpr>",
+      "calls": 36845,
+      "self_time_s_profiled": 0.025349949,
+      "cumulative_s_profiled": 0.025355698000000003
+    },
+    {
+      "file": "visibility.py",
+      "line": 168,
+      "function": "_segment_free_xy",
+      "calls": 7369,
+      "self_time_s_profiled": 0.006045601,
+      "cumulative_s_profiled": 0.053192934000000004
+    },
+    {
+      "file": "prmstar.py",
+      "line": 332,
+      "function": "_free_pairs",
+      "calls": 2,
+      "self_time_s_profiled": 0.005855501,
+      "cumulative_s_profiled": 0.062667417
+    },
+    {
+      "file": "prmstar.py",
+      "line": 368,
+      "function": "_build",
+      "calls": 1,
+      "self_time_s_profiled": 0.00557264,
+      "cumulative_s_profiled": 0.074341583
+    },
+    {
+      "file": "visibility.py",
+      "line": 147,
+      "function": "segment_in_bounds",
+      "calls": 7369,
+      "self_time_s_profiled": 0.004906332,
+      "cumulative_s_profiled": 0.035367541
+    },
+    {
+      "file": "visibility.py",
+      "line": 52,
+      "function": "_crosses_interior_xy",
+      "calls": 892,
+      "self_time_s_profiled": 0.003388841,
+      "cumulative_s_profiled": 0.009670920000000001
+    },
+    {
+      "file": "visibility.py",
+      "line": 153,
+      "function": "<genexpr>",
+      "calls": 22107,
+      "self_time_s_profiled": 0.003127836,
+      "cumulative_s_profiled": 0.003127836
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method math.hypot>",
+      "calls": 28466,
+      "self_time_s_profiled": 0.00224081,
+      "cumulative_s_profiled": 0.00224081
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<method 'append' of 'list' objects>",
+      "calls": 28287,
+      "self_time_s_profiled": 0.002154694,
+      "cumulative_s_profiled": 0.002154694
+    },
+    {
+      "file": "predicates.py",
+      "line": 101,
+      "function": "_orient_xy",
+      "calls": 9288,
+      "self_time_s_profiled": 0.002117421,
+      "cumulative_s_profiled": 0.003241129
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.abs>",
+      "calls": 36676,
+      "self_time_s_profiled": 0.0020196890000000003,
+      "cumulative_s_profiled": 0.0020196890000000003
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.all>",
+      "calls": 7395,
+      "self_time_s_profiled": 0.00200702,
+      "cumulative_s_profiled": 0.008580887
+    },
+    {
+      "file": "unionfind.py",
+      "line": 55,
+      "function": "union",
+      "calls": 6845,
+      "self_time_s_profiled": 0.001390926,
+      "cumulative_s_profiled": 0.00245873
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<method 'setdefault' of 'dict' objects>",
+      "calls": 13690,
+      "self_time_s_profiled": 0.001198571,
+      "cumulative_s_profiled": 0.001198571
+    },
+    {
+      "file": "creation.py",
+      "line": 457,
+      "function": "box",
+      "calls": 3,
+      "self_time_s_profiled": 0.001081708,
+      "cumulative_s_profiled": 0.001081708
+    },
+    {
+      "file": "unionfind.py",
+      "line": 47,
+      "function": "find",
+      "calls": 13692,
+      "self_time_s_profiled": 0.001068013,
+      "cumulative_s_profiled": 0.001068013
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.sorted>",
+      "calls": 7737,
+      "self_time_s_profiled": 0.001045512,
+      "cumulative_s_profiled": 0.001411268
+    },
+    {
+      "file": "prmstar.py",
+      "line": 308,
+      "function": "_candidate_pairs",
+      "calls": 1,
+      "self_time_s_profiled": 0.00089775,
+      "cumulative_s_profiled": 0.000916708
+    },
+    {
+      "file": "predicates.py",
+      "line": 124,
+      "function": "_seg_dist_xy",
+      "calls": 3270,
+      "self_time_s_profiled": 0.00074927,
+      "cumulative_s_profiled": 0.0009809270000000001
+    },
+    {
+      "file": "astar.py",
+      "line": 65,
+      "function": "astar",
+      "calls": 1,
+      "self_time_s_profiled": 0.000631777,
+      "cumulative_s_profiled": 0.0010547500000000001
+    }
+  ],
+  "provenance": {
+    "commit": "d9062b48c578bd601497fef8474335787581484f",
+    "dirty": true,
+    "environment": {
+      "timestamp": "2026-12-23T17:55:12.969756+00:00",
+      "os": {
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "system": "Darwin",
+        "release": "25.6.0",
+        "machine": "arm64"
+      },
+      "cpu": {
+        "brand": "arm",
+        "count": 10
+      },
+      "python": {
+        "version": "3.12.14",
+        "implementation": "CPython"
+      },
+      "libraries": {
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "shapely": "2.2.0",
+        "networkx": "3.7",
+        "cvxpy": "1.10.0",
+        "clarabel": "0.11.1",
+        "pyscipopt": null,
+        "triangle": "20250106",
+        "matplotlib": "3.11.2",
+        "pandas": null
+      },
+      "cvxpy_solvers": [
+        "CLARABEL",
+        "HIGHS",
+        "OSQP",
+        "SCIPY",
+        "SCS"
+      ],
+      "git": {
+        "commit": "d9062b48c578bd601497fef8474335787581484f",
+        "dirty": true
+      },
+      "threads": {
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      }
+    },
+    "config_sha256": "98b10c7c0318761e847af4caa6cada79a2f6b623e1bca1697fd9006186f5c8aa",
+    "script_sha256": "4877e50b99adce311cccbcdad88630e01df9ac00dee182f245a78fe5fce762e8"
+  }
+}

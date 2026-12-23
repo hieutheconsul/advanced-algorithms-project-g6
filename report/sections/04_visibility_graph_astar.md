@@ -6,7 +6,7 @@ The Visibility Graph (VG) converts planar geometric path planning into a shortes
 
 ![Visibility graph and A* route on M01](../figures/M01_full_graph.png)
 
-*Figure 2. M01: light-blue lines are valid visibility edges and the highlighted route is the A* shortest path.*
+*Figure 4.1. M01: light-blue lines are valid visibility edges and the highlighted route is the A* shortest path.*
 
 ## Visibility Graph Construction
 
@@ -89,7 +89,7 @@ VG + A* was run 30 times on each fixed map. Path lengths are deterministic; repo
 | M03 | 10 | 26 | 20.0926 | 6.477 (6.446–6.560) | 0.0169 (0.0151–0.0190) | 6.497 (6.464–6.578) |
 | M04 | 30 | 103 | 30.0725 | 172.251 (170.116–173.884) | 0.0805 (0.0748–0.0890) | 172.333 (170.206–173.962) |
 
-*Table 1. Times over 30 runs per map: median (Q1–Q3), from `results/visibility_summary.csv`.*
+*Table 4.1. Times over 30 runs per sanity-check map: median (Q1–Q3), from `results/visibility_summary.csv`.*
 
 For M01, the route follows $(2,10)\to(8,7)\to(12,7)\to(18,10)$, with analytically verified length
 
@@ -97,15 +97,15 @@ $$
 L^*=\sqrt{6^2+3^2}+4+\sqrt{6^2+3^2}=4+2\sqrt{45}\approx17.4164.
 $$
 
-All four benchmark maps yielded feasible paths. Graph construction dominates total measured runtime, especially for M04 (about $99.95\%$ of its median total time). Still, the four maps differ in both vertex count and arrangement, so these measurements alone **do not establish an empirical cubic scaling law**; a controlled scaling experiment would be needed.
+All four sanity-check maps yielded feasible paths. Graph construction dominates total measured runtime, especially for M04 (about $99.95\%$ of its median total time). These four maps differ in vertex count and arrangement, so they alone do not establish a scaling law; the separate controlled current-code sweep is in Section 8.5.
 
 ![Visibility graph and route in the narrow passage](../figures/M03_full_graph.png)
 
-*Figure 3. M03 demonstrates feasible routing through a narrow corridor.*
+*Figure 4.2. M03 demonstrates feasible routing through a narrow corridor.*
 
 ![Visibility graph and route in the complex environment](../figures/M04_full_graph.png)
 
-*Figure 4. M04 has the largest number of visibility nodes and edges in this benchmark set.*
+*Figure 4.3. M04 has the largest number of visibility nodes and edges among the four sanity-check maps.*
 
 ## Limitations and Role as Baseline
 
