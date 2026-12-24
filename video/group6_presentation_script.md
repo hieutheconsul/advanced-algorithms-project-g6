@@ -286,6 +286,8 @@ So we have two values: a lower bound and an upper bound.
 
 The difference between them tells us how much uncertainty remains about the optimality of the returned path.
 
+If the two bounds are very close, then we have much stronger evidence of optimality.
+
 ## PRM\*
 
 Now, let's move to PRM-star.
