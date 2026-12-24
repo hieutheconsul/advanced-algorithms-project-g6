@@ -22,6 +22,7 @@ env/
 results/**/*.jsonl
 results/oracle_cache/
 results/e2e3_run/
+results/e4e5_run/
 
 # Licences (MOSEK licence is personal, never commit)
 *.lic

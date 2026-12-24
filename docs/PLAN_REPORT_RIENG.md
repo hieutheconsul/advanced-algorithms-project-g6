@@ -9,12 +9,12 @@ Report không dùng phần của nhóm (30 map, FPP của Thư, VG của Hiếu)
 | Làm | Không làm |
 |---|---|
 | E1, E2, E3: đã chạy xong, chỉ cần viết | Bézier GCS, clique cover, hoạt hình |
-| E4, E5 rút gọn: chạy thêm khoảng 1 giờ 15 phút | E4 đầy đủ (lưới N × M của rounding, mọi số vùng) |
+| E4, E5 trên đủ 270 map của E1: chạy thêm khoảng 5 giờ rưỡi (Toàn chọn ngày 24/12) | E4 đầy đủ (lưới N × M của rounding, mọi số vùng) |
 | E6: lấy từ các map bẫy trong E1 | Phân công nhóm và phần trăm đóng góp trong phụ lục |
 
 ## Các bước
-1. **Chạy E4 rút gọn:** PRM\* với γ = 0,5 / 1,1 / 2,0 lần γ\* và k-nearest với 2 mức k; VG có và không cắt tỉa cạnh. Dùng 60 map của E1.
-2. **Chạy E5 rút gọn:** MICP trên 60 map nhỏ nhất của E1 (50 đỉnh), chia vùng CDT và HM, rồi so với L\*, LB và UB đã có trong E1.
+1. **Chạy E4:** PRM\* với γ = 0,5 / 1,1 / 2,0 lần γ\* và k-nearest với 2 mức k (1,1 và 2,0 lần ngưỡng); VG có và không cắt tỉa cạnh. Dùng 270 map của E1. Lệnh: `./scripts/run_e4_e5.sh`.
+2. **Chạy E5:** MICP trên 270 map của E1, chia vùng CDT và HM, rồi so với L\*, LB và UB đã có trong E1.
 3. **Cập nhật số và hình:** tạo lại `numbers.tex` và các hình từ `results/e2e3/`; sửa đoạn GCS ở E3 đang sai so với số mới.
 4. **Viết Results** cho E1, E4, E5, E6 và phần Threats to Validity.
 5. **Viết phần còn trống:** Setup, Overview, Intro, Conclusion, Abstract; đổi tác giả thành một người.
@@ -25,9 +25,9 @@ Report không dùng phần của nhóm (30 map, FPP của Thư, VG của Hiếu)
 
 | Lần chạy | Số lượt | Thời gian |
 |---|---|---|
-| E4, PRM\* | 5 cấu hình × 60 map × 10 seed = 3.000 | khoảng 65 phút (đo được 1,2 giây mỗi lượt ở E1) |
-| E4, VG | 2 cấu hình × 60 map × 5 lần = 600 | vài phút |
-| E5, MICP | 2 cách chia × 60 map = 120 | khoảng 3–5 phút (thử 20 lượt: đều giải xong, đa số dưới 2 giây, lâu nhất 7 giây) |
+| E4, VG | 2 cấu hình × 270 map × 5 lần = 2.700 | khoảng 10 phút |
+| E5, MICP | 2 cách chia × 270 map = 540 | khoảng 30 phút (thử 18 lượt: đều giải xong, lâu nhất 10 giây) |
+| E4, PRM\* | 5 cấu hình × 270 map × 10 seed = 13.500 | khoảng 4 giờ 40 phút (1,2 giây mỗi lượt) |
 
 ## Giả định
 - Report này không phải nộp hôm nay; bài nhóm được ưu tiên trước.

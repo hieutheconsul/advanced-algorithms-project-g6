@@ -1,0 +1,24 @@
+# E5: exact GCS (MICP, SCIP, 1 thread) on the maps of E1, to compare with L*, LB and UB from E1.
+# Both covers are exact partitions, so an optimal MICP value equals L* up to solver tolerance.
+# Runs that hit the 60 s limit keep status "time_limit" with their bound: flag them, do not drop them.
+# Run with scripts/run_e4_e5.sh.
+
+timeout_s: 180               # 60 s solver limit + model building and start-up
+tracemalloc: false           # timing run
+out: results/e4e5_run/e5_micp.jsonl
+resume: true
+
+instances:                    # the 270 random maps of E1 (same families, sizes and seeds; the 3 traps are left out)
+  - {family: random_convex, size: 50, seeds: {start: 1000, count: 30}}
+  - {family: random_convex, size: 100, seeds: {start: 1000, count: 30}}
+  - {family: random_convex, size: 200, seeds: {start: 1000, count: 30}}
+  - {family: random_nonconvex, size: 50, seeds: {start: 1000, count: 30}}
+  - {family: random_nonconvex, size: 100, seeds: {start: 1000, count: 30}}
+  - {family: random_nonconvex, size: 200, seeds: {start: 1000, count: 30}}
+  - {family: maze, size: 6, seeds: {start: 1000, count: 30}}
+  - {family: maze, size: 10, seeds: {start: 1000, count: 30}}
+  - {family: maze, size: 14, seeds: {start: 1000, count: 30}}
+
+methods:
+  - {name: gcs_micp, params: {kind: cdt, time_limit_s: 60}}
+  - {name: gcs_micp, params: {kind: hm, time_limit_s: 60}}

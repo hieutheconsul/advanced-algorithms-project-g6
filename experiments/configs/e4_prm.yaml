@@ -1,0 +1,30 @@
+# E4 for PRM*: how the connection rule changes path quality and success rate.
+# Equal time budget (1 s) for every variant, as in E1; 10 method seeds per map.
+#   radius : gamma = gamma_factor * gamma_star; 0.5 is below the theoretical threshold,
+#            1.1 is the setting of E1 (control), 2.0 is far above it
+#   knn    : k = ceil(k_prm * log N); the threshold is e(1 + 1/d) = 1.5e = 4.077 in the plane,
+#            so k_prm = 4.485 is 1.1 times and 8.155 is 2.0 times the threshold
+# Run with scripts/run_e4_e5.sh.
+
+timeout_s: 60
+tracemalloc: false           # timing run
+out: results/e4e5_run/e4_prm.jsonl
+resume: true
+
+instances:                    # the 270 random maps of E1 (same families, sizes and seeds; the 3 traps are left out)
+  - {family: random_convex, size: 50, seeds: {start: 1000, count: 30}}
+  - {family: random_convex, size: 100, seeds: {start: 1000, count: 30}}
+  - {family: random_convex, size: 200, seeds: {start: 1000, count: 30}}
+  - {family: random_nonconvex, size: 50, seeds: {start: 1000, count: 30}}
+  - {family: random_nonconvex, size: 100, seeds: {start: 1000, count: 30}}
+  - {family: random_nonconvex, size: 200, seeds: {start: 1000, count: 30}}
+  - {family: maze, size: 6, seeds: {start: 1000, count: 30}}
+  - {family: maze, size: 10, seeds: {start: 1000, count: 30}}
+  - {family: maze, size: 14, seeds: {start: 1000, count: 30}}
+
+methods:
+  - {name: prmstar, params: {mode: radius, budget_s: 1.0, gamma_factor: 0.5}, seeds: {start: 1000, count: 10}}
+  - {name: prmstar, params: {mode: radius, budget_s: 1.0, gamma_factor: 1.1}, seeds: {start: 1000, count: 10}}
+  - {name: prmstar, params: {mode: radius, budget_s: 1.0, gamma_factor: 2.0}, seeds: {start: 1000, count: 10}}
+  - {name: prmstar, params: {mode: knn, budget_s: 1.0, k_prm: 4.485}, seeds: {start: 1000, count: 10}}
+  - {name: prmstar, params: {mode: knn, budget_s: 1.0, k_prm: 8.155}, seeds: {start: 1000, count: 10}}
