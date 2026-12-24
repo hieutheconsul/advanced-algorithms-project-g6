@@ -1,0 +1,274 @@
+{
+  "method": "fpp",
+  "map_hash": "f89bcc1d03b6670380cdaadc626aac74fa51d629478466c245d1f23f9d330788",
+  "plain_runs": [
+    {
+      "status": "ok",
+      "success": true,
+      "path_length": 91.78740901901698,
+      "total_wall_s": 0.050031499937176704,
+      "stages": {
+        "decomposition_s": 0.010316958650946617,
+        "line_graph_and_representatives_s": 0.026757124811410904,
+        "polygonal_query_s": 0.011217541992664337
+      },
+      "counts": {
+        "n_regions": 31,
+        "graph_vertices": 196,
+        "graph_edges": 2586
+      }
+    },
+    {
+      "status": "ok",
+      "success": true,
+      "path_length": 91.78740901901698,
+      "total_wall_s": 0.04992712568491697,
+      "stages": {
+        "decomposition_s": 0.010337957181036472,
+        "line_graph_and_representatives_s": 0.027046415954828262,
+        "polygonal_query_s": 0.010842125862836838
+      },
+      "counts": {
+        "n_regions": 31,
+        "graph_vertices": 196,
+        "graph_edges": 2586
+      }
+    }
+  ],
+  "profiled_outcome": {
+    "status": "ok",
+    "success": true,
+    "path_length": 91.78740901901698,
+    "total_wall_s": 0.06661445833742619,
+    "stages": {
+      "decomposition_s": 0.012649290263652802,
+      "line_graph_and_representatives_s": 0.029449790716171265,
+      "polygonal_query_s": 0.02087029255926609
+    },
+    "counts": {
+      "n_regions": 31,
+      "graph_vertices": 196,
+      "graph_edges": 2586
+    }
+  },
+  "profiled_total_s": 0.06663654100000004,
+  "stage_medians_s": {
+    "line_graph_and_representatives_s": 0.026901770383119583,
+    "decomposition_s": 0.010327457915991545,
+    "polygonal_query_s": 0.011029833927750587
+  },
+  "dominant_stage": "line_graph_and_representatives_s",
+  "top_functions": [
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<method 'at' of 'numpy.ufunc' objects>",
+      "calls": 224,
+      "self_time_s_profiled": 0.011853383,
+      "cumulative_s_profiled": 0.011853383
+    },
+    {
+      "file": "fpp.py",
+      "line": 59,
+      "function": "is_free_rect",
+      "calls": 28609,
+      "self_time_s_profiled": 0.009531445000000001,
+      "cumulative_s_profiled": 0.009531445000000001
+    },
+    {
+      "file": "fpp.py",
+      "line": 137,
+      "function": "obj_and_grad",
+      "calls": 112,
+      "self_time_s_profiled": 0.005943559,
+      "cumulative_s_profiled": 0.020117872000000002
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method scipy.optimize._lbfgsb.setulb>",
+      "calls": 974,
+      "self_time_s_profiled": 0.004590577,
+      "cumulative_s_profiled": 0.004590577
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+      "calls": 3114,
+      "self_time_s_profiled": 0.003356121,
+      "cumulative_s_profiled": 0.003356121
+    },
+    {
+      "file": "fpp.py",
+      "line": 27,
+      "function": "decompose_to_safe_boxes",
+      "calls": 1,
+      "self_time_s_profiled": 0.0030283470000000002,
+      "cumulative_s_profiled": 0.012640875000000001
+    },
+    {
+      "file": "fpp.py",
+      "line": 184,
+      "function": "obj_and_grad",
+      "calls": 480,
+      "self_time_s_profiled": 0.0025350420000000004,
+      "cumulative_s_profiled": 0.007005975
+    },
+    {
+      "file": "_optimize.py",
+      "line": 71,
+      "function": "_compute_if_needed",
+      "calls": 1184,
+      "self_time_s_profiled": 0.0015315690000000002,
+      "cumulative_s_profiled": 0.030744854000000002
+    },
+    {
+      "file": "_lbfgsb_py.py",
+      "line": 272,
+      "function": "_minimize_lbfgsb",
+      "calls": 6,
+      "self_time_s_profiled": 0.00136493,
+      "cumulative_s_profiled": 0.045987001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method numpy.array>",
+      "calls": 2109,
+      "self_time_s_profiled": 0.0011423190000000001,
+      "cumulative_s_profiled": 0.0013426380000000002
+    },
+    {
+      "file": "fpp.py",
+      "line": 98,
+      "function": "_build_line_graph",
+      "calls": 1,
+      "self_time_s_profiled": 0.000988163,
+      "cumulative_s_profiled": 0.0016794580000000002
+    },
+    {
+      "file": "shape_base.py",
+      "line": 218,
+      "function": "vstack",
+      "calls": 485,
+      "self_time_s_profiled": 0.000808691,
+      "cumulative_s_profiled": 0.0019335160000000001
+    },
+    {
+      "file": "fromnumeric.py",
+      "line": 86,
+      "function": "_wrapreduction_any_all",
+      "calls": 1284,
+      "self_time_s_profiled": 0.0007800460000000001,
+      "cumulative_s_profiled": 0.0014897740000000001
+    },
+    {
+      "file": "fromnumeric.py",
+      "line": 66,
+      "function": "_wrapreduction",
+      "calls": 1184,
+      "self_time_s_profiled": 0.000758353,
+      "cumulative_s_profiled": 0.0033337090000000002
+    },
+    {
+      "file": "_differentiable_functions.py",
+      "line": 35,
+      "function": "__call__",
+      "calls": 592,
+      "self_time_s_profiled": 0.0007261430000000001,
+      "cumulative_s_profiled": 0.0030209750000000004
+    },
+    {
+      "file": "shape_base.py",
+      "line": 78,
+      "function": "atleast_2d",
+      "calls": 491,
+      "self_time_s_profiled": 0.0007041980000000001,
+      "cumulative_s_profiled": 0.001011252
+    },
+    {
+      "file": "numeric.py",
+      "line": 2471,
+      "function": "array_equal",
+      "calls": 593,
+      "self_time_s_profiled": 0.000626778,
+      "cumulative_s_profiled": 0.001331967
+    },
+    {
+      "file": "fromnumeric.py",
+      "line": 2342,
+      "function": "sum",
+      "calls": 1184,
+      "self_time_s_profiled": 0.0006207620000000001,
+      "cumulative_s_profiled": 0.004064983
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.isinstance>",
+      "calls": 7846,
+      "self_time_s_profiled": 0.000583086,
+      "cumulative_s_profiled": 0.000595921
+    },
+    {
+      "file": "_differentiable_functions.py",
+      "line": 409,
+      "function": "fun_and_grad",
+      "calls": 593,
+      "self_time_s_profiled": 0.000577011,
+      "cumulative_s_profiled": 0.038720584
+    }
+  ],
+  "provenance": {
+    "commit": "d9062b48c578bd601497fef8474335787581484f",
+    "dirty": true,
+    "environment": {
+      "timestamp": "2026-12-23T17:55:12.969756+00:00",
+      "os": {
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "system": "Darwin",
+        "release": "25.6.0",
+        "machine": "arm64"
+      },
+      "cpu": {
+        "brand": "arm",
+        "count": 10
+      },
+      "python": {
+        "version": "3.12.14",
+        "implementation": "CPython"
+      },
+      "libraries": {
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "shapely": "2.2.0",
+        "networkx": "3.7",
+        "cvxpy": "1.10.0",
+        "clarabel": "0.11.1",
+        "pyscipopt": null,
+        "triangle": "20250106",
+        "matplotlib": "3.11.2",
+        "pandas": null
+      },
+      "cvxpy_solvers": [
+        "CLARABEL",
+        "HIGHS",
+        "OSQP",
+        "SCIPY",
+        "SCS"
+      ],
+      "git": {
+        "commit": "d9062b48c578bd601497fef8474335787581484f",
+        "dirty": true
+      },
+      "threads": {
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      }
+    },
+    "config_sha256": "98b10c7c0318761e847af4caa6cada79a2f6b623e1bca1697fd9006186f5c8aa",
+    "script_sha256": "4877e50b99adce311cccbcdad88630e01df9ac00dee182f245a78fe5fce762e8"
+  }
+}

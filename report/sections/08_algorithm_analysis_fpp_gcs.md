@@ -1,6 +1,6 @@
-# 8. Algorithm Analysis and Theoretical Guarantees — FPP and GCS
+# 8. Algorithm Analysis
 
-This section presents a rigorous theoretical and empirical analysis of **Fast Path Planning (FPP, Polygonal Phase)** [2] and its foundational counterpart, **Shortest Paths in Graphs of Convex Sets (GCS)** [4]. We cover formal safe-box optimization, soundness, termination, time/space complexity, NP-hardness and lower-bound versus infeasibility certificates. Empirical data appear in Sections 9 and 10; no standalone profiling or ablation is reported.
+This section relates the four active implementations to their theoretical bounds and to separate current-code scaling, profiling, and PRM* radius-sensitivity experiments. The original 2,700-run comparison remains in Section 9; the FPP paper reproduction remains in Section 10.
 
 ---
 
@@ -22,7 +22,7 @@ $$\phi_\varepsilon(z) = \sqrt{\|z\|_2^2 + \varepsilon}, \quad \nabla \phi_\varep
 
 Because $\|z\|_2 \le \sqrt{\|z\|_2^2 + \varepsilon} \le \|z\|_2 + \sqrt{\varepsilon}$ for all $z \in \mathbb{R}^d$, the total objective perturbation for an $N$-segment polygonal path is strictly bounded by:
 $$0 \le \sum_{j=0}^{N-1} \phi_\varepsilon(y_{j+1} - y_j) - \sum_{j=0}^{N-1} \|y_{j+1} - y_j\|_2 \le N \sqrt{\varepsilon} \approx N \cdot 10^{-6}.$$
-This guarantees that `L-BFGS-B` converges to the exact SOCP optimum up to $O(10^{-6})$ while retaining box-constraint feasibility at every iteration.
+This bounds the **difference between objective functions at a fixed feasible waypoint sequence**. It does not bound optimization error or guarantee that the finite-iteration `L-BFGS-B` call reaches the exact nonsmooth SOCP optimum. The implementation uses feasible box bounds and checks the returned path under the shared collision policy.
 
 ### 3. KKT Duality Behind Iterative Box Insertion (Eqs. 8–9)
 At an optimal solution $y^* = (y_1^*, \dots, y_{N-1}^*)$ of Eq. (7) for a fixed sequence $s$, consider an interior waypoint $y_j^*$ and an unused candidate box $\mathcal{B}_k$ ($k \notin s$) that contains $y_j^*$. Inserting $\mathcal{B}_k$ between $\mathcal{B}_{s_j}$ and $\mathcal{B}_{s_{j+1}}$ splits $y_j^*$ into two waypoints $y_j^-, y_j^+$ constrained to $\mathcal{B}_{s_j} \cap \mathcal{B}_k$ and $\mathcal{B}_k \cap \mathcal{B}_{s_{j+1}}$, respectively.
@@ -31,19 +31,18 @@ Let the incoming and outgoing unit segment directions be:
 $$\lambda_1 = \frac{y_j^* - y_{j-1}^*}{\|y_j^* - y_{j-1}^*\|_2}, \qquad \lambda_2 = \frac{y_{j+1}^* - y_j^*}{\|y_{j+1}^* - y_j^*\|_2}.$$
 By KKT stationarity and complementary slackness (Appendix A of [2]), the current path remains locally optimal under the insertion of $\mathcal{B}_k$ if and only if there exists a dual multiplier $\nu_k \in \mathbb{R}^d$ (representing the subgradient of the zero-length middle segment $\|y_j^+ - y_j^-\|_2$) satisfying $\|\nu_k\|_2 \le 1$ and the coordinate-wise box-boundary sign conditions induced by $\mathcal{B}_{s_j}, \mathcal{B}_k, \mathcal{B}_{s_{j+1}}$. Computing the closed-form minimum-norm multiplier $\nu_k^*$ yields an exact local descent test:
 * If $\|\nu_k^*\|_2 \le 1$: inserting $\mathcal{B}_k$ cannot locally shorten the path.
-* If $\|\nu_k^*\|_2 > 1$: inserting $\mathcal{B}_k$ is **guaranteed to strictly decrease** the polygonal path length upon re-solving Eq. (7).
+* If $\|\nu_k^*\|_2 > 1$ under the exact KKT conditions of [2], insertion supplies a local descent direction for the exact fixed-sequence problem. Our finite-iteration, smoothed implementation uses this as a heuristic test; it does not certify a strict decrease in the returned numerical length.
 
 ---
 
 ## 8.2 Soundness, Termination, and Fine-Grained Complexity
 
 ### 1. Proof Sketches of Core Properties
-* **Soundness (Continuous Collision-Free Guarantee):**
-  For each $j \in \{0, \dots, N-1\}$, $y_j \in \mathcal{B}_{s_j} \cap \mathcal{B}_{s_{j+1}} \subseteq \mathcal{B}_{s_{j+1}}$ and $y_{j+1} \in \mathcal{B}_{s_{j+1}} \cap \mathcal{B}_{s_{j+2}} \subseteq \mathcal{B}_{s_{j+1}}$ (with $y_0 \in \mathcal{B}_{s_1}$ and $y_N \in \mathcal{B}_{s_N}$). Because every axis-aligned box $\mathcal{B}_k$ is convex and $\mathcal{B}_k \subseteq \mathcal{C}_{\text{free}}$, every convex combination $(1 - \alpha)y_j + \alpha y_{j+1}$ for $\alpha \in [0, 1]$ lies in $\mathcal{B}_{s_{j+1}} \subseteq \mathcal{C}_{\text{free}}$. Thus, the entire continuous polyline is collision-free without relying on discrete step-size sampling.
+* **Soundness (Continuous Collision-Free Guarantee):** Set $y_0=p^{\mathrm{init}}$, $y_N=p^{\mathrm{term}}$, and $y_j\in\mathcal B_{s_j}\cap\mathcal B_{s_{j+1}}$ for $1\le j<N$. For each segment index $1\le j\le N$, both endpoints $y_{j-1}$ and $y_j$ belong to $\mathcal B_{s_j}$ (using the start and goal memberships at the two boundaries). Convexity gives $[y_{j-1},y_j]\subseteq\mathcal B_{s_j}\subseteq C_{\mathrm{free}}$. This proves continuous feasibility for a valid safe-box sequence; the implementation also validates the output against the shared geometry kernel.
 * **Finite Termination:**
   1. *Offline:* Pairwise box checks iterate over $\binom{K}{2}$ pairs; `L-BFGS-B` is capped at `maxiter` iterations.
   2. *Online Dijkstra:* All edge weights $w_{uv} = \|x_u^* - x_v^*\|_2 \ge 0$ are non-negative, ensuring Dijkstra terminates in finite time without negative-cycle issues.
-  3. *Online Box Insertion:* Following §VI of [2], we maintain a `used_boxes` set initialized with $s$. Each accepted insertion adds at least one previously unused box $k \in \{1, \dots, K\} \setminus \text{used\_boxes}$ and strictly decreases the path length. Since there are only $K$ boxes in total, the loop terminates in at most $K - N$ iterations (in practice, $0$–$3$ iterations).
+  3. *Online Box Insertion:* `used_boxes` prevents repeating an inserted box, and `plan` has `max_iters=15`. The finite set of boxes and iteration cap ensure termination; numerical optimization does not by itself prove strict monotonic improvement.
 
 ### 2. Fine-Grained Time & Space Complexity
 
@@ -51,12 +50,14 @@ Let $m$ be the number of polygonal obstacles, $K$ the number of safe boxes, $d$ 
 
 | Subroutine | Time Complexity | Space Complexity | Dominant Bottleneck / Notes |
 | :--- | :--- | :--- | :--- |
-| **Safe-Box Decomposition** (`decompose_to_safe_boxes`) | $O(g_x^2 g_y^2)$ where $g_x, g_y \le 2m + 2$ | $O(g_x g_y + K)$ | Exact maximal empty rectangles via 2D prefix sums; offline only. |
-| **Line Graph Construction** (§III-A) | $O\big(K^2 d + \sum_{k=1}^K \deg(k)^2\big)$ | $O(Kd + |\mathcal{V}|d + |\mathcal{E}|)$ | Sparse CSR storage; for local box covers, $|\mathcal{V}|, |\mathcal{E}| = O(K)$. |
+| **Safe-Box Decomposition** (`decompose_to_safe_boxes`) | $O(g_xg_y m+g_x^2g_y^2)$ for the implemented cell scan and rectangle enumeration, with $g_x,g_y\le2m+1$ | $O(g_xg_y+K)$ | Prefix sums make each candidate occupancy query constant time; offline only. |
+| **Line Graph Construction** (§III-A) | $O\big(K^2 d + \sum_{k=1}^K \deg(k)^2\big)$ | $O(Kd + |\mathcal{V}|d + |\mathcal{E}|)$ | Pairwise box intersections and a CSR graph; $|\mathcal V|$ and $|\mathcal E|$ need not be linear in $K$. |
 | **Representative Points** (Eq. 6, `L-BFGS-B`) | $O(I_{\text{off}} |\mathcal{E}| d)$ | $O(m_{\text{mem}} |\mathcal{V}| d)$ | $m_{\text{mem}} = 10$ (L-BFGS history); query-independent offline cost. |
-| **Augmented Dijkstra** (§IV-A) | $O\big((|\mathcal{E}| + |\mathcal{V}|) \log |\mathcal{V}| + Kd\big)$ | $O(|\mathcal{V}| + |\mathcal{E}|)$ | Binary-heap Dijkstra (`scipy.sparse.csgraph.dijkstra`). |
+| **Augmented Dijkstra** (§IV-A) | Graph-search cost depends on the CSR graph and SciPy implementation | $O(|\mathcal{V}| + |\mathcal{E}|)$ graph storage | `scipy.sparse.csgraph.dijkstra`; no specific heap implementation is asserted here. |
 | **Waypoint Optimization** (Eq. 7, `L-BFGS-B`) | $O(I_{\text{on}} N d)$ | $O(m_{\text{mem}} N d)$ | **Decoupled from $K$:** scales only with active path length $N$. |
 | **Dual Box Insertion Check** (Eqs. 8–9) | $O(N \Delta d)$ per iteration | $O(N + K)$ | Closed-form $O(d)$ check per candidate box; $\le I_{\text{ins}}$ iterations. |
+
+*Table 8.1. Implementation-oriented FPP subroutine costs; $I_{\mathrm{off}}$ and $I_{\mathrm{on}}$ are actual optimization iterations, not convergence guarantees.*
 
 ---
 
@@ -64,7 +65,7 @@ Let $m$ be the number of polygonal obstacles, $K$ the number of safe boxes, $d$ 
 
 ### 1. NP-Hardness of Shortest Path in Graphs of Convex Sets (GCS)
 In Marcucci et al. [4], the general **Shortest Path Problem in Graphs of Convex Sets (SPP-GCS)** is proven **NP-hard**, even when all sets are simple convex polytopes (or boxes) and edge costs are Euclidean distances.
-* **Source of Hardness:** Unlike standard graph shortest paths (where edge weights are fixed constants), the traversal cost across a convex set $\mathcal{B}_k$ depends on the *entry* and *exit* points $(y_{j-1}, y_j)$, which in turn depend on the entire upstream and downstream sequence of sets. This couples exponential discrete path selection with continuous geometry (analogous to why 3D Euclidean shortest paths among polyhedra are NP-hard [Canny & Reif], whereas 2D polygonal shortest paths remain polynomial-time via Visibility Graphs [1]).
+* **Source of Hardness:** Unlike standard graph shortest paths (where edge weights are fixed constants), the traversal cost across a convex set $\mathcal{B}_k$ depends on the *entry* and *exit* points $(y_{j-1}, y_j)$, which in turn depend on the entire upstream and downstream sequence of sets. This couples exponential discrete path selection with continuous geometry (analogous to why 3D Euclidean shortest paths among polyhedra are NP-hard [6], whereas 2D polygonal shortest paths remain polynomial-time via Visibility Graphs [1]).
 
 ### 2. Lower-Bound Certificate: GCS MICP Perspective Relaxation vs. Heuristic FPP
 A fundamental theoretical boundary separates **GCS** [4] from **FPP** [2]:
@@ -94,4 +95,38 @@ A fundamental theoretical boundary separates **GCS** [4] from **FPP** [2]:
 
 FPP's axis-aligned safe-box construction can exclude valid free space around rotated or concave obstacles; it may also select a longer homotopy class, as M04 illustrates (+2.36% length gap relative to VG). GCS returns a valid relaxation lower bound, but rounding does not generally certify a globally optimal path. PRM* provides asymptotic rather than finite-budget optimality guarantees. These properties do not imply that successful planning on the 30 rectangular maps generalizes to arbitrary maps.
 
-FPP's 25/100/400-box results are presented as **paper reproduction evidence in Section 10**. The 30-map experiment and its validity evidence appear in **Section 9**. There are no additional standalone ablation or profiling experiments in the final project scope.
+FPP's 25/100/400-box results are **paper reproduction evidence in Section 10**. The common 30-map experiment appears in **Section 9**. The studies below use new, separate protocols and are not pooled with either dataset.
+
+## 8.5 Current-Code Scaling and Profiling (WP5)
+
+The controlled generator in `analysis/configs/rubric_scaling.json` creates nested sets of 1, 2, 4, 8, and 16 separated axis-aligned rectangles (4–64 obstacle vertices) in a fixed workspace, at geometry seeds 2100–2102 with two timing repeats per method/map. All four active methods returned validated paths in the **120 geometry runs**. A further **12 PRM*** runs on one fixed four-obstacle map vary fixed sample count $N\in\{100,200,400,800\}$ at method seeds 1000–1002. These are current-code measurements, not archived E2/E3 numeric summaries or benchmark30 runs. The WP5 and WP4 records identify HEAD `d9062b48c578bd601497fef8474335787581484f` with a dirty worktree, source/config hashes and their own environment; their timings are not pooled with the frozen benchmark's different source revision and machine protocol.
+
+![Current-code log–log runtime scaling](../../results/rubric/scaling/runtime_loglog.pdf)
+
+*Figure 8.1. Log–log runtime versus graph vertices (VG build), safe boxes (FPP offline), CDT regions (GCS pipeline), and fixed sample count (PRM*). Source: `results/rubric/scaling/runs.jsonl.gz`, `summary.csv`, and `fits.json`; generation: `analysis/rubric_scaling.py`.*
+
+Descriptive ordinary-least-squares slopes over size medians are **3.00** for VG build (6–66 graph vertices), **2.18** for FPP offline work (4–66 safe boxes), **0.68** for GCS total pipeline (8–98 CDT regions), and **1.17** for fixed-sample PRM* time ($N=100$–800). The VG slope is consistent with the naive pairwise graph builder plus obstacle scans ($O(n^3)$ on this constant-size-rectangle family). FPP's coordinate-grid enumeration, pairwise box intersections and repeated numerical optimization have several size variables, so the measured slope against $K$ is not a tight bound. GCS model and Clarabel costs depend on graph structure and conditioning, not only region count. For PRM*, fixed-sample collision checks have a descriptive slope **1.25** against $N$; kd-tree candidate generation and segment checking dominate the roadmap build. The fixed-300-sample obstacle sweep has nearly flat collision-check counts as free area changes; it is not evidence of constant PRM* complexity. The four or five size points, one map family and one machine cannot establish asymptotic exponents.
+
+![Unprofiled stage times on the WP5 profile map](../../results/rubric/profiles/stage_times.pdf)
+
+*Figure 8.2. Unprofiled stage medians on an eight-rectangle map; separate cProfile files identify expensive functions. Source: `results/rubric/profiles/{vg,fpp,gcs,prm}.json` and `.prof`; generation: `analysis/rubric_scaling.py`.*
+
+VG spends most time building pairwise visibility edges, with Shapely geometry construction prominent in cProfile; A* is small on this case. FPP spends most time constructing its line graph and optimizing representative points, including NumPy scatter accumulation and L-BFGS-B objective evaluations. GCS spends most time in Clarabel's relaxation solve, with restriction solving also material. PRM* spends most time constructing the roadmap and testing candidate segments, rather than in the terminal A* query. Profiled function times include instrumentation overhead; Figure 8.2 uses ordinary wall timing. The full raw profiles and stage definitions are in `results/rubric/profiles/`.
+
+## 8.6 PRM* Connection-Radius Sensitivity (WP4)
+
+The separate exploratory sweep uses sanity/exploration maps **M01, M02, M03**, never B01–B30, with the same **50 paired seeds (1000–1049)** per map and $\gamma/\gamma^*\in\{1.0,1.1,1.5\}$. It keeps radius mode, the original one-second roadmap-growth budget, and the same source revision. All **450/450** runs returned valid paths; no error or timeout occurred. The median gaps to each map's VG length (%) were:
+
+| Map | $\gamma/\gamma^*=1.0$ | Baseline 1.1 | 1.5 |
+| --- | ---: | ---: | ---: |
+| M01 | 0.437 | 0.420 | 0.433 |
+| M02 | 0.263 | 0.260 | 0.277 |
+| M03 | 0.205 | 0.211 | 0.186 |
+
+*Table 8.2. Median successful-run length gap, 50 seeds per cell. Source: `results/rubric/prm_gamma.jsonl.gz` and `prm_gamma_summary.csv`; configuration: `analysis/configs/prm_gamma.json`.*
+
+![Exploratory PRM* radius sensitivity](../figures/rubric_prm_gamma.pdf)
+
+*Figure 8.3. Success, gap and collision-check summaries on M01–M03. Source: `results/rubric/prm_gamma_summary.csv`; generation: `analysis/prm_gamma.py`.*
+
+Larger radius values generally consumed more edge-check work and reached fewer samples within the fixed growth budget; quality did not improve monotonically across maps. Exact paired map-level sign tests of success rates and median gaps, with Holm adjustment within each family, all have adjusted $p=1.0$ (`prm_gamma_comparisons.csv`). Three exploration maps provide little power, and selecting a gamma here would require an independent reporting dataset for a test claim. **Changing gamma is parameter sensitivity, not removal of an algorithm component.** No literal component-removal ablation was run; disabling the union-find connectivity precheck is an interpretable future candidate but is not evidence in this report.

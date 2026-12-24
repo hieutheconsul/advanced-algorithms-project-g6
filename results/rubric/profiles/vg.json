@@ -1,0 +1,267 @@
+{
+  "method": "vg",
+  "map_hash": "f89bcc1d03b6670380cdaadc626aac74fa51d629478466c245d1f23f9d330788",
+  "plain_runs": [
+    {
+      "status": "ok",
+      "success": true,
+      "path_length": 91.52976435856377,
+      "total_wall_s": 0.0996990418061614,
+      "stages": {
+        "graph_build_s": 0.09867954067885876,
+        "astar_s": 3.062468022108078e-05
+      },
+      "counts": {
+        "graph_vertices": 34,
+        "graph_edges": 205
+      }
+    },
+    {
+      "status": "ok",
+      "success": true,
+      "path_length": 91.52976435856377,
+      "total_wall_s": 0.0984255000948906,
+      "stages": {
+        "graph_build_s": 0.09744391683489084,
+        "astar_s": 2.5500543415546417e-05
+      },
+      "counts": {
+        "graph_vertices": 34,
+        "graph_edges": 205
+      }
+    }
+  ],
+  "profiled_outcome": {
+    "status": "ok",
+    "success": true,
+    "path_length": 91.52976435856377,
+    "total_wall_s": 0.21378937549889088,
+    "stages": {
+      "graph_build_s": 0.21159354224801064,
+      "astar_s": 9.591691195964813e-05
+    },
+    "counts": {
+      "graph_vertices": 34,
+      "graph_edges": 205
+    }
+  },
+  "profiled_total_s": 0.213822416,
+  "stage_medians_s": {
+    "graph_build_s": 0.0980617287568748,
+    "astar_s": 2.80626118183136e-05
+  },
+  "dominant_stage": "graph_build_s",
+  "top_functions": [
+    {
+      "file": "creation.py",
+      "line": 241,
+      "function": "linearrings",
+      "calls": 12152,
+      "self_time_s_profiled": 0.020451476,
+      "cumulative_s_profiled": 0.022167539
+    },
+    {
+      "file": "polygon.py",
+      "line": 66,
+      "function": "__new__",
+      "calls": 12152,
+      "self_time_s_profiled": 0.020173661000000002,
+      "cumulative_s_profiled": 0.08575387400000001
+    },
+    {
+      "file": "creation.py",
+      "line": 340,
+      "function": "polygons",
+      "calls": 12152,
+      "self_time_s_profiled": 0.020014033,
+      "cumulative_s_profiled": 0.038907123
+    },
+    {
+      "file": "creation.py",
+      "line": 52,
+      "function": "points",
+      "calls": 9072,
+      "self_time_s_profiled": 0.014784182000000002,
+      "cumulative_s_profiled": 0.016069426
+    },
+    {
+      "file": "numerictypes.py",
+      "line": 418,
+      "function": "issubdtype",
+      "calls": 33376,
+      "self_time_s_profiled": 0.014252441000000001,
+      "cumulative_s_profiled": 0.032323756
+    },
+    {
+      "file": "decorators.py",
+      "line": 182,
+      "function": "wrapper",
+      "calls": 33970,
+      "self_time_s_profiled": 0.012214976,
+      "cumulative_s_profiled": 0.092641527
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.isinstance>",
+      "calls": 176627,
+      "self_time_s_profiled": 0.011941354000000001,
+      "cumulative_s_profiled": 0.011941354000000001
+    },
+    {
+      "file": "point.py",
+      "line": 59,
+      "function": "__new__",
+      "calls": 9072,
+      "self_time_s_profiled": 0.011307533000000002,
+      "cumulative_s_profiled": 0.046331301000000005
+    },
+    {
+      "file": "polygon.py",
+      "line": 92,
+      "function": "_coords",
+      "calls": 48608,
+      "self_time_s_profiled": 0.010626667000000001,
+      "cumulative_s_profiled": 0.013500657000000001
+    },
+    {
+      "file": "numerictypes.py",
+      "line": 230,
+      "function": "issubclass_",
+      "calls": 66752,
+      "self_time_s_profiled": 0.009660452,
+      "cumulative_s_profiled": 0.016078902000000003
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method numpy.array>",
+      "calls": 12152,
+      "self_time_s_profiled": 0.009002962,
+      "cumulative_s_profiled": 0.009002962
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.issubclass>",
+      "calls": 100128,
+      "self_time_s_profiled": 0.008410863000000001,
+      "cumulative_s_profiled": 0.008410863000000001
+    },
+    {
+      "file": "geometry.py",
+      "line": 32,
+      "function": "<genexpr>",
+      "calls": 10206,
+      "self_time_s_profiled": 0.008020043000000001,
+      "cumulative_s_profiled": 0.163374456
+    },
+    {
+      "file": "polygon.py",
+      "line": 238,
+      "function": "__new__",
+      "calls": 12152,
+      "self_time_s_profiled": 0.0077260900000000006,
+      "cumulative_s_profiled": 0.140117677
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method numpy.asarray>",
+      "calls": 21224,
+      "self_time_s_profiled": 0.005465518,
+      "cumulative_s_profiled": 0.005465518
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<relate_scalar>",
+      "calls": 3071,
+      "self_time_s_profiled": 0.005007119,
+      "cumulative_s_profiled": 0.005007119
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.len>",
+      "calls": 73983,
+      "self_time_s_profiled": 0.004347678000000001,
+      "cumulative_s_profiled": 0.004347678000000001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method numpy.empty>",
+      "calls": 12152,
+      "self_time_s_profiled": 0.002539635,
+      "cumulative_s_profiled": 0.002539635
+    },
+    {
+      "file": "base.py",
+      "line": 827,
+      "function": "contains",
+      "calls": 9072,
+      "self_time_s_profiled": 0.002314566,
+      "cumulative_s_profiled": 0.004752041
+    },
+    {
+      "file": "geometry.py",
+      "line": 40,
+      "function": "<genexpr>",
+      "calls": 3637,
+      "self_time_s_profiled": 0.001990907,
+      "cumulative_s_profiled": 0.043712113000000004
+    }
+  ],
+  "provenance": {
+    "commit": "d9062b48c578bd601497fef8474335787581484f",
+    "dirty": true,
+    "environment": {
+      "timestamp": "2026-12-23T17:55:12.969756+00:00",
+      "os": {
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "system": "Darwin",
+        "release": "25.6.0",
+        "machine": "arm64"
+      },
+      "cpu": {
+        "brand": "arm",
+        "count": 10
+      },
+      "python": {
+        "version": "3.12.14",
+        "implementation": "CPython"
+      },
+      "libraries": {
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "shapely": "2.2.0",
+        "networkx": "3.7",
+        "cvxpy": "1.10.0",
+        "clarabel": "0.11.1",
+        "pyscipopt": null,
+        "triangle": "20250106",
+        "matplotlib": "3.11.2",
+        "pandas": null
+      },
+      "cvxpy_solvers": [
+        "CLARABEL",
+        "HIGHS",
+        "OSQP",
+        "SCIPY",
+        "SCS"
+      ],
+      "git": {
+        "commit": "d9062b48c578bd601497fef8474335787581484f",
+        "dirty": true
+      },
+      "threads": {
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      }
+    },
+    "config_sha256": "98b10c7c0318761e847af4caa6cada79a2f6b623e1bca1697fd9006186f5c8aa",
+    "script_sha256": "4877e50b99adce311cccbcdad88630e01df9ac00dee182f245a78fe5fce762e8"
+  }
+}

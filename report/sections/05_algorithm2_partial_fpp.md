@@ -35,7 +35,7 @@ FPP decouples planning into an **offline preprocessing phase** (query-independen
    - Otherwise, extract the initial sequence of $N$ overlapping boxes $s = (s_1, \dots, s_N)$.
 2. **Continuous Waypoint Optimization (Eq. 7):** Given a box sequence $s = (s_1, \dots, s_N)$, optimize $N - 1$ continuous waypoints $y_j \in \mathcal{B}_{s_j} \cap \mathcal{B}_{s_{j+1}}$ (with $y_0 = p^{\text{init}}$ and $y_N = p^{\text{term}}$) to minimize Euclidean polyline length:
    $$\min_{y_1, \dots, y_{N-1}} \sum_{j=0}^{N-1} \Vert{}y_{j+1} - y_j\Vert{}_2 \quad \text{subject to} \quad \max(l_{s_j}, l_{s_{j+1}}) \le y_j \le \min(u_{s_j}, u_{s_{j+1}}).$$
-3. **Dual Optimality Check & Iterative Box Insertion (Eqs. 8–9):** At each optimized waypoint $y_j^*$, inspect candidate boxes $k \notin s$ containing $y_j^*$. Using unit segment directions $\lambda_1 = \frac{y_j^* - y_{j-1}^*}{\Vert{}y_j^* - y_{j-1}^*\Vert{}_2}$ and $\lambda_2 = \frac{y_{j+1}^* - y_j^*}{\Vert{}y_{j+1}^* - y_j^*\Vert{}_2}$, compute the minimum-norm dual multiplier $\nu_k^*$ satisfying the KKT conditions for inserting box $k$ between $s_j$ and $s_{j+1}$. If $\Vert{}\nu_k^*\Vert{}_2 > 1$, inserting $k$ strictly reduces the polygonal path length. We insert the box with the largest dual violation (enforcing a `used_boxes` set to prevent box repetitions per §VI) and re-solve Eq. (7) until convergence.
+3. **Dual Optimality Check & Iterative Box Insertion (Eqs. 8–9):** At each optimized waypoint $y_j^*\in\mathcal B_{s_j}\cap\mathcal B_{s_{j+1}}$ for $1\le j<N$, inspect candidate boxes $k \notin s$ containing $y_j^*$. Using adjacent segment directions, compute the minimum-norm dual multiplier $\nu_k^*$ for inserting $k$ between $s_j$ and $s_{j+1}$. In the exact KKT analysis of [2], $\Vert{}\nu_k^*\Vert{}_2>1$ indicates a descent direction. Our finite-iteration smoothed `L-BFGS-B` implementation uses this test heuristically; it does not certify a strict numerical length decrease. A `used_boxes` set prevents box repetitions, and Eq. (7) is re-solved after insertion.
 
 ---
 
@@ -53,7 +53,7 @@ Output: Weighted overlap line graph G = (V, E, w), representative points {x_v*}
 5:             Add vertex v = {k, l} to V with intersection box I_v = B_k ∩ B_l
 6: for each box k = 1 to K do
 7:     Connect all pairs of vertices u, v in V incident to box k with edge {u, v} in E
-8: Solve convex problem (Eq. 6) via L-BFGS-B to obtain representative points {x_v*}
+8: Approximately optimize smoothed Eq. 6 via L-BFGS-B for representative points
 9: Set edge weights w_{uv} <- ||x_u* - x_v*||_2 for all {u, v} in E
 10: return G = (V, E, w), {x_v*}
 ```
@@ -69,7 +69,7 @@ Output: Collision-free polygonal path P = (p_init, y_1*, ..., y_{N-1}*, p_term) 
 4: Augment G with source s_0 (to K_init) and sink s_T (to K_term); run Dijkstra(G_aug, s_0, s_T)
 5: if dist[s_T] == inf then return INFEASIBLE
 6: Extract initial box sequence s = (s_1, ..., s_N) from shortest vertex path
-7: Solve convex waypoint problem (Eq. 7) to obtain P = (y_0*, y_1*, ..., y_N*)
+7: Approximately optimize smoothed Eq. 7 for P = (y_0, y_1, ..., y_N)
 8: used <- set(s)
 9: repeat
 10:    inserted <- False
@@ -89,13 +89,13 @@ Output: Collision-free polygonal path P = (p_init, y_1*, ..., y_{N-1}*, p_term) 
 
 ### Complexity & Guarantees
 - **Offline Preprocessing:** Pairwise box intersection takes $O(K^2 d)$; line graph edges scale as $\vert{}\mathcal{E}\vert{} = O\big(\sum_{k=1}^K \deg(k)^2\big)$ (linear $O(K)$ for local covers); each `L-BFGS-B` step for Eq. (6) costs $O(\vert{}\mathcal{E}\vert{}d)$.
-- **Online Polygonal Phase:** Augmented Dijkstra runs in $O((\vert{}\mathcal{E}\vert{} + \vert{}\mathcal{V}\vert{})\log\vert{}\mathcal{V}\vert{})$; waypoint optimization (Eq. 7) scales only with active path boxes $N \ll K$ ($O(Nd)$ per gradient); dual checks cost $O(N\Delta d)$ per iteration.
-- **Soundness & Infeasibility Certificate:** Convexity of $\mathcal{B}_{s_{j+1}} \subseteq \mathcal{C}_{\text{free}}$ guarantees continuous collision freedom along every segment $\overline{y_j y_{j+1}}$. Disconnection in $G_{\text{aug}}$ provides a deterministic **infeasibility certificate** on $\mathcal{S}$.
+- **Online Polygonal Phase:** Augmented Dijkstra searches the line graph; waypoint optimization (Eq. 7) has $O(Nd)$ gradient work per iteration for $N$ active path boxes, which can be much smaller than $K$; dual checks cost $O(N\Delta d)$ per iteration. These per-step expressions do not bound the number of numerical optimizer iterations.
+- **Soundness & Infeasibility Certificate:** For box-sequence index $1\le j\le N$, both $y_{j-1}$ and $y_j$ lie in $\mathcal B_{s_j}$. Convexity therefore keeps the entire segment $\overline{y_{j-1}y_j}$ in the safe box. Disconnection in $G_{\text{aug}}$ provides a deterministic **infeasibility certificate** on $\mathcal{S}$.
 
 ### Limitations
 1. **No Smooth / Bézier Trajectory Phase (§V Excluded):** Per `docs/fpp_scope.md`, our implementation outputs piecewise-linear polygonal paths minimizing Euclidean length. Smooth Bézier curves, higher-order derivative costs (velocity/acceleration/jerk/snap), and traversal-time optimization are excluded to maintain a fair geometric comparison against Visibility Graph and PRM\*.
 2. **Axis-Aligned Obstacle Assumption & AABB Conservatism:** `decompose_to_safe_boxes` is exact ($\mathcal{S} = \mathcal{C}_{\text{free}}$) on axis-aligned rectangular obstacles (such as `M01`–`M04` and all 30 maps in `benchmark30`). On general **non-axis-aligned (rotated) or concave polygons**, bounding-box approximation inflates obstacles ($\mathcal{S} \subsetneq \mathcal{C}_{\text{free}}$), which can swallow `start`/`goal` or block narrow diagonal corridors—causing **false infeasibility** or detours.
-3. **Homotopy-Class Lock-In (Heuristic Suboptimality):** Unlike GCS MICP [4], FPP is a heuristic with **no lower-bound certificate**. Fixing the box sequence via Dijkstra can lock the path into a locally optimal homotopy class when multiple competing corridors exist (observed on `M04_complex_maze`; see §7.3 for full GCS vs. FPP analysis).
+3. **Homotopy-Class Lock-In (Heuristic Suboptimality):** Unlike GCS MICP [4], FPP is a heuristic with **no lower-bound certificate**. Fixing the box sequence via Dijkstra can lock the path into a longer corridor when multiple routes exist (observed on `M04_complex_maze`; see Section 8.3 for the GCS/FPP distinction).
 
 ---
 
@@ -113,7 +113,11 @@ $$\text{Gap (\%)} = 100 \times \frac{L_{\text{FPP}} - L^*}{L^*}.$$
 | `M03_narrow_passage` | 3 | (2, 1) | 20.093 | 20.093 | **0.00%** | 9.08 | 10.98 | `ok` |
 | `M04_complex_maze` | 23 | (84, 589) | 30.073 | 30.783 | **+2.36%** | 162.96 | 10.87 | `ok` |
 
+*Table 5.1. Authored FPP sanity-check results on M01–M04; these maps are excluded from the B01–B30 benchmark aggregates.*
+
 ![FPP Safe Boxes and Paths on M01–M04](../figures/fpp_M01_M04_paths.png)
+
+*Figure 5.1. Safe boxes and paths on the four sanity-check maps.*
 
 ### 2. Extended 30-Map QA (`instances/benchmark30`)
 
@@ -126,6 +130,8 @@ Executed via `experiments/qa_fpp_benchmark30.py` (raw log in `results/fpp_benchm
 | **Narrow (`B21`–`B30`)** | 10 | 10 / 10 | 10 / 10 | 10 / 10 | 0 | 9–10 | 0.00% / 0.00% | 12.8 | 4.0 |
 | **All 30 Maps** | **30** | **30 / 30** | **30 / 30** | **30 / 30** | **0** | **4–13** | **0.00% / 0.00%** | **12.8** | **3.9** |
 
+*Table 5.2. Separate FPP QA run on B01–B30; source: `results/fpp_benchmark30_qa.csv`.*
+
 > **Timing note:** the times in this table come from FPP's separate QA run (`results/fpp_benchmark30_qa.csv`). They must not be compared with the times of the other algorithms. The four-algorithm comparison in Section 9 uses a common run on one machine (`results/benchmark30/`).
 
-- **Summary:** FPP achieves **30/30** valid paths, **0** false `no_path`, and **0.00%** optimality gap across all 30 axis-aligned maps, with median online runtime of **3.9 ms** (4.0 ms on narrow passages). For the reduced-scale paper scaling study ($K \in \{25, 100, 400\}$), see **Section 10**. 
+- **Summary:** FPP achieves **30/30** valid paths, **0** false `no_path`, and **0.00%** optimality gap across all 30 axis-aligned maps, with median online runtime of **3.9 ms** (4.0 ms on narrow passages). For the reduced-scale paper scaling study ($K \in \{25, 100, 400\}$), see **Section 10**.

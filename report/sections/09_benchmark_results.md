@@ -105,7 +105,49 @@ GCS is the only one of the four methods that returns a lower bound $\mathrm{LB}$
 
 The lower bound is valid in every run, that is, never above $L^*$. However, it is **weak**: on every map it is equal to the straight-line distance of 18 up to solver tolerance. GCS therefore finds the shortest path on all maps, but cannot prove this by itself. We know that the paths are optimal only because the visibility graph confirms it.
 
-## 9.5 Summary and Limitations
+## 9.5 Additional Recorded Metrics (WP1)
+
+The following summaries are postprocessed from the **same frozen 2,700 runs**, not new planner executions. Every group cell first takes one within-map median, then summarizes ten map medians. `N/A` means that counter was not recorded or does not apply; it does not mean zero work. RSS is the peak resident set size of each **fresh child process**, including Python and imports, rather than incremental planner memory.
+
+| Group | Method | Peak RSS median (MiB) | Regions median | Collision checks median [Q1, Q3] | A* expanded median [Q1, Q3] |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Simple | VG | 35.7 | N/A | N/A | N/A |
+| Simple | FPP | 71.1 | 4 | N/A | N/A |
+| Simple | GCS | 71.9 | 8 | N/A | N/A |
+| Simple | PRM* | 248.1 | N/A | 530,341 [527,247, 533,953] | 886 [812, 990] |
+| Cluttered | VG | 35.8 | N/A | N/A | N/A |
+| Cluttered | FPP | 71.4 | 13 | N/A | N/A |
+| Cluttered | GCS | 73.2 | 26 | N/A | N/A |
+| Cluttered | PRM* | 245.3 | N/A | 525,430 [523,809, 527,400] | 3,362 [3,107, 3,560] |
+| Narrow | VG | 35.8 | N/A | N/A | N/A |
+| Narrow | FPP | 71.3 | 10 | N/A | N/A |
+| Narrow | GCS | 72.7 | 20 | N/A | N/A |
+| Narrow | PRM* | 246.5 | N/A | 528,651 [526,861, 532,543] | 181 [165, 198] |
+
+*Table 9.4. Existing benchmark child-process memory, FPP safe-box/GCS CDT region counts, and available PRM* work counters. Counter summaries are rounded to the nearest count; map-level medians can be fractional, and the CSV retains full precision. Sources: `results/rubric/benchmark_memory.csv` and `benchmark_metrics.csv`, reproduced by `analysis/rubric_wp1.py` from `results/benchmark30/runs.jsonl.gz`.*
+
+PRM* `collision_checks` counts candidate-edge segment-kernel calls; `expanded` counts non-stale terminal A* pops. No matching collision or expansion counters were logged for VG, FPP or GCS, so cross-method work comparisons on those columns are unavailable. The PRM* path-length Q1–Q3 intervals are **18.833–19.114** (Simple), **22.463–22.848** (Cluttered), and **18.013–18.021** (Narrow) coordinate units. Corresponding gap Q1–Q3 intervals are **0.245–0.285%**, **0.635–0.694%**, and **0.046–0.053%**. These quartiles summarize map medians, not 500 independent environments. Complete Q1, Q3 and IQR values for every available metric are in `benchmark_metrics.csv`; memory quartiles are in `benchmark_memory.csv`.
+
+No verified WP2 clearance or total-turning-angle result file is available. Those quantities are defined in Section 3 but are **not measured in this report**. The path reconstruction QA in `results/benchmark30/path_qa.csv` checks validity and recorded length; it is not a clearance/smoothness dataset.
+
+## 9.6 Paired Map-Level Tests (WP1)
+
+The predeclared two-sided Wilcoxon tests pair the **30 map medians**, not seeds within a map. Within each family, three p-values receive Holm correction. Zero paired differences are omitted from ranks; quality gaps within relative tolerance $10^{-6}$ are ties for testing only. The matched-pairs rank-biserial effect $r$ is positive when method A has the larger value. These comparisons describe this rectangular-map protocol; the fixed-budget PRM* run is excluded from the nonbudgeted time family.
+
+| Family | Method A vs B | Nonzero map pairs | Holm-adjusted $p$ | $r$ (A minus B) |
+| --- | --- | ---: | ---: | ---: |
+| Gap vs VG | FPP vs VG | 0/30 | 1 | 0 |
+| Gap vs VG | GCS vs VG | 0/30 | 1 | 0 |
+| Gap vs VG | PRM* vs VG | 30/30 | $5.59\times10^{-9}$ | 1.00 |
+| Total time, no fixed budget | FPP vs VG | 30/30 | $9.90\times10^{-5}$ | $-0.763$ |
+| Total time, no fixed budget | GCS vs VG | 30/30 | $5.59\times10^{-9}$ | 1.00 |
+| Total time, no fixed budget | GCS vs FPP | 30/30 | $5.59\times10^{-9}$ | 1.00 |
+
+*Table 9.5. Paired tests on the original B01–B30 benchmark. Source: `results/rubric/comparison_tests.csv`; formulas and families: `results/rubric/README.md`.*
+
+PRM* had a positive gap on every map. FPP's total time was lower than VG's on most paired maps under this exact hardware and implementation, while GCS total time was higher than both in these runs. These results do not establish general method superiority; the 30 environments are small, structured rectangles. All methods succeeded in every run, so success-rate tests have no variation.
+
+## 9.7 Summary and Limitations
 
 On these maps, VG + A\* is exact and fast, FPP and GCS match its path length, and PRM\* stays within 1.5 % of it.
 

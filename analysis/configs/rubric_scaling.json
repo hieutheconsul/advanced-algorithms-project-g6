@@ -1,0 +1,16 @@
+{
+  "protocol": "current_code_nested_axis_rectangles_v1",
+  "obstacle_counts": [1, 2, 4, 8, 16],
+  "geometry_seeds": [2100, 2101, 2102],
+  "timing_repeats": 2,
+  "bounds": [0, 0, 100, 100],
+  "start": [5, 50],
+  "goal": [95, 50],
+  "rectangle_width": 7,
+  "rectangle_height": 8,
+  "gcs": {"kind": "cdt", "rounding": "mixed", "max_paths": 10, "max_trials": 100, "seed": 1000},
+  "prm": {"mode": "radius", "gamma_factor": 1.1, "fixed_samples": 300, "seed": 1000},
+  "prm_sample_sweep": {"obstacle_count": 4, "geometry_seed": 2100, "samples": [100, 200, 400, 800], "method_seeds": [1000, 1001, 1002]},
+  "profile_case": {"obstacle_count": 8, "geometry_seed": 2100, "prm_samples": 400},
+  "per_run_timeout_s": 30
+}

@@ -1,0 +1,115 @@
+{
+  "fits": {
+    "vg_geometry": {
+      "slope": 3.0015374523294653,
+      "intercept": -12.928484927245872,
+      "r2": 0.999992008108007,
+      "n_points": 5,
+      "x_range": [
+        6,
+        66
+      ]
+    },
+    "fpp_geometry": {
+      "slope": 2.176638358565465,
+      "intercept": -10.758194531934423,
+      "r2": 0.9855483446888376,
+      "n_points": 5,
+      "x_range": [
+        4.0,
+        66.0
+      ]
+    },
+    "gcs_geometry": {
+      "slope": 0.6792709639323744,
+      "intercept": -6.044038286834552,
+      "r2": 0.9864837492671441,
+      "n_points": 5,
+      "x_range": [
+        8.0,
+        98.0
+      ]
+    },
+    "prm_geometry": {
+      "slope": -0.040153247569983584,
+      "intercept": 8.693381303192567,
+      "r2": 0.8983870329467676,
+      "n_points": 5,
+      "x_range": [
+        4,
+        64
+      ]
+    },
+    "prm_fixed_samples_runtime": {
+      "slope": 1.165681172555803,
+      "intercept": -10.801323630750222,
+      "r2": 0.9940942878725758,
+      "n_points": 4,
+      "x_range": [
+        100,
+        800
+      ]
+    },
+    "prm_fixed_samples_collision_checks": {
+      "slope": 1.25261687195844,
+      "intercept": 1.3467287048601557,
+      "r2": 0.9999719184516646,
+      "n_points": 4,
+      "x_range": [
+        100,
+        800
+      ]
+    }
+  },
+  "provenance": {
+    "commit": "d9062b48c578bd601497fef8474335787581484f",
+    "dirty": true,
+    "environment": {
+      "timestamp": "2026-12-23T17:55:12.969756+00:00",
+      "os": {
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "system": "Darwin",
+        "release": "25.6.0",
+        "machine": "arm64"
+      },
+      "cpu": {
+        "brand": "arm",
+        "count": 10
+      },
+      "python": {
+        "version": "3.12.14",
+        "implementation": "CPython"
+      },
+      "libraries": {
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "shapely": "2.2.0",
+        "networkx": "3.7",
+        "cvxpy": "1.10.0",
+        "clarabel": "0.11.1",
+        "pyscipopt": null,
+        "triangle": "20250106",
+        "matplotlib": "3.11.2",
+        "pandas": null
+      },
+      "cvxpy_solvers": [
+        "CLARABEL",
+        "HIGHS",
+        "OSQP",
+        "SCIPY",
+        "SCS"
+      ],
+      "git": {
+        "commit": "d9062b48c578bd601497fef8474335787581484f",
+        "dirty": true
+      },
+      "threads": {
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      }
+    },
+    "config_sha256": "98b10c7c0318761e847af4caa6cada79a2f6b623e1bca1697fd9006186f5c8aa",
+    "script_sha256": "4877e50b99adce311cccbcdad88630e01df9ac00dee182f245a78fe5fce762e8"
+  }
+}

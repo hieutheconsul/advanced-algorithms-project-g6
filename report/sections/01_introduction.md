@@ -24,9 +24,11 @@ The paper-reproduction component concerns **FPP only**, based on Marcucci et al.
 | M03 | Narrow passage | 2 | Connectivity through a constrained corridor |
 | M04 | Complex maze | 7 | More complex geometry and diagnostic suboptimality |
 
+*Table 1.1. Original M01–M04 sanity-check maps; these are not part of the B01–B30 aggregate.*
+
 ![VG + A* visibility graph and path on M04](../figures/M04_full_graph.png)
 
-*Figure 1. M04 sanity-check example. The other existing M01–M03 figures appear in the algorithm sections.* In particular, the M04 test reveals a **2.36% FPP path-length gap** relative to VG, illustrating the heuristic nature of FPP.
+*Figure 1.1. M04 sanity-check example. The other M01–M03 figures appear in the algorithm sections.* In particular, the M04 test reveals a **2.36% FPP path-length gap** relative to VG, illustrating the heuristic nature of FPP.
 
 **B01–B30 (experiments and comparisons).** The common generated benchmark uses **30 fixed maps with axis-aligned rectangular obstacles** from `instances/benchmark30/`: B01–B10 Simple (one rectangle), B11–B20 Cluttered (four rectangles), and B21–B30 Narrow Passage (three rectangles). All use the workspace `[0,0,20,20]`, start `(1,10)`, goal `(19,10)`, fixed map seeds and positive clearance between obstacles. No zero-width slits or touching obstacles are present. All four methods run on **the same 30 map geometries**.
 
@@ -40,4 +42,4 @@ FPP and GCS matched the VG reference path length within the reported tolerance o
 
 ## 1.4 Report Organization
 
-Section 2 reviews related work and the FPP-only reproduction scope; Section 3 formulates the planning problem and the shared final validation policy. Sections **4–7** present the four algorithms in order: **VG + A\***, **FPP**, **GCS**, **PRM\***. Section 8 covers algorithmic analysis and theoretical guarantees without standalone profiling or ablation. Section 9 evaluates B01–B30. Section 10 discusses partial FPP paper reproduction and its application to those 30 maps. Section 11 provides the conclusion, limitations and future work. The final consolidated report must also carry references, author contributions, AI-use disclosure and reproducibility details.
+Section 2 reviews related work and the FPP-only reproduction scope; Section 3 formulates the planning problem and metrics. Sections **4–7** present **VG + A\***, **FPP**, **GCS**, and **PRM\***. Section 8 covers guarantees, current-code scaling/profiling, and a separate exploratory PRM* radius-sensitivity study. Section 9 evaluates B01–B30. Section 10 discusses partial FPP paper reproduction. Section 11 gives limitations and reproducibility details. Section 12 consolidates references, contributions, and AI-use disclosure.

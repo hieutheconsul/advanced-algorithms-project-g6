@@ -26,7 +26,7 @@ Two regions are adjacent when they share an edge. Each adjacent pair gives two d
 
 ![Triangulation and GCS path on M04](../figures/M04_gcs.png)
 
-*Figure 5. GCS on M04. The free space is divided into 44 triangles. The blue triangles form the chosen region sequence, and the red line is the shortest path through them. Its length, 30.07, equals the visibility-graph optimum.*
+*Figure 6.1. GCS on M04. The free space is divided into 44 triangles. The blue triangles form the chosen region sequence, and the red line is the shortest path through them. Its length, 30.07, equals the visibility-graph optimum.*
 
 ## Optimisation Model
 
@@ -130,6 +130,8 @@ The general GCS shortest-path problem is NP-hard [4] (see Section 8.3). The plan
 | Random walks | $O(\lvert E\rvert)$ each, at most 100 | Online |
 | Restrictions | At most 21 SOCPs, each with a number of variables linear in the length of the sequence | Online |
 
+*Table 6.1. GCS implementation stage and model-size accounting.*
+
 Since $\lvert E\rvert=O(K)=O(n)$ for a triangulation, the model has linear size in the number of obstacle vertices.
 
 ## Configuration and Limitations
@@ -141,6 +143,8 @@ Since $\lvert E\rvert=O(K)=O(n)$ for a triangulation, the model has linear size 
 | Rounding | Greedy, up to 10 flow paths, up to 10 random paths in at most 100 walks |
 | Early stop | $(\mathrm{UB}-\mathrm{LB})/\mathrm{LB}<10^{-6}$ |
 | Random seeds | 30 per map |
+
+*Table 6.2. Frozen GCS benchmark configuration (`experiments/configs/benchmark30.yaml`).*
 
 **Why CDT.** It is exact for any polygon and has no resolution parameter to tune. An axis-aligned box grid, in contrast, can close a passage narrower than a cell.
 

@@ -1,0 +1,7 @@
+family,metric,method_a,method_b,n_maps,n_nonzero,n_ties,median_a,median_b,median_paired_difference_a_minus_b,wilcoxon_statistic,p_raw_two_sided,rank_biserial_a_minus_b,p_holm,reject_0_05
+quality_gap_vs_vg,gap_pct_tolerant,fpp_thu,vg_hieu,30,0,30,0,0,0,0,1,0,1,False
+quality_gap_vs_vg,gap_pct_tolerant,gcs,vg_hieu,30,0,30,0,0,0,0,1,0,1,False
+quality_gap_vs_vg,gap_pct_tolerant,prmstar,vg_hieu,30,30,0,0.2606025202,0,0.2606025202,0,1.862645149e-09,1,5.587935448e-09,True
+total_time_nonbudgeted,total_ms,fpp_thu,vg_hieu,30,30,0,2.227833495,4.525917,-2.341812011,55,9.902566671e-05,-0.7634408602,9.902566671e-05,True
+total_time_nonbudgeted,total_ms,gcs,vg_hieu,30,30,0,14.88248974,4.525917,9.932503748,0,1.862645149e-09,1,5.587935448e-09,True
+total_time_nonbudgeted,total_ms,gcs,fpp_thu,30,30,0,14.88248974,2.227833495,12.32134365,0,1.862645149e-09,1,5.587935448e-09,True
