@@ -234,7 +234,9 @@ Thank you.
 
 # 3. Toan — GCS, PRM\* & Experimental Conclusions
 
-Estimated speaking time: ~6–7 minutes | Read naturally, with short pauses.
+Estimated speaking time: ~8–9 minutes | Read naturally, with short pauses.
+
+*[Screen: name and title "GCS, PRM\* and Experimental Results"]*
 
 Thank you, Thu.
 
@@ -245,6 +247,8 @@ In this project, I was mainly responsible for implementing two algorithms: Graph
 I also worked on our common benchmark pipeline and the experimental comparison.
 
 I will first explain the main idea of GCS, then PRM-star, and finally summarize what we learned from comparing all four algorithms.
+
+## GCS
 
 Let's start with GCS.
 
@@ -262,7 +266,7 @@ GCS takes a different approach.
 
 It formulates the problem so that the region sequence and the continuous path can be considered together in one optimization model.
 
-In general, this leads to a mixed-integer convex optimization problem, which can be computationally difficult.
+In general, this is a mixed-integer convex problem, and it is NP-hard.
 
 To make the problem easier, our implementation solves a convex relaxation instead.
 
@@ -272,23 +276,17 @@ Then, we use rounding to select candidate region sequences, and solve a smaller 
 
 The best feasible path gives us an upper bound.
 
+*[Screen: `report/figures/M04_gcs.png`. Point to the blue triangles, then to the red line]*
+
+In this figure, the blue triangles are the chosen sequence, and the red line is the final path.
+
+Its length is 30.07, which is equal to the optimum.
+
 So we have two values: a lower bound and an upper bound.
 
 The difference between them tells us how much uncertainty remains about the optimality of the returned path.
 
-For example, if the lower bound is 18 and the feasible path has length 20, we cannot claim from these two numbers alone that the path is optimal.
-
-But if the two bounds are very close, then we have much stronger evidence of optimality.
-
-One interesting result from our project is that GCS matched the Visibility Graph path length on all 30 benchmark maps.
-
-However, the GCS relaxation lower bounds were often quite weak.
-
-For the Cluttered maps, the median certified gap was about 25 percent, even though the final paths matched the Visibility Graph optimum.
-
-This means GCS found excellent paths, but its own relaxation was not strong enough to prove that they were optimal.
-
-This is an important distinction between finding a good solution and being able to certify its quality.
+## PRM\*
 
 Now, let's move to PRM-star.
 
@@ -308,7 +306,7 @@ If the radius is too small, the roadmap may be disconnected.
 
 If it is too large, we have to perform many more collision checks, making construction expensive.
 
-PRM-star uses a radius that changes with the number of samples.
+In PRM-star, the radius shrinks as we add samples, in proportion to the square root of log N over N.
 
 Under suitable assumptions, this allows the algorithm to approach the optimal path length as the number of samples increases.
 
@@ -316,13 +314,35 @@ This is called asymptotic optimality.
 
 However, it does not mean that a finite number of samples will always give the shortest path.
 
-In our benchmark, we gave PRM-star a fixed roadmap construction budget of one second per run.
+*[Screen: `report/figures/M04_prm_star.png`. Point to the red line]*
 
-We used 50 random seeds for each of the 30 maps, giving us 1,500 PRM-star runs.
+This figure uses only four hundred samples, and the path length is 32.
 
-All of these runs were successful.
+With ten thousand samples, it goes down to 30.47, which is close to the optimum of 30.07.
 
-The median optimality gaps were approximately 0.26 percent for Simple maps, 0.68 percent for Cluttered maps, and only 0.05 percent for Narrow Passage maps.
+PRM-star has another limitation. If it finds no path, this does not prove that no path exists. Maybe we just need more samples.
+
+## Experimental Setup
+
+*[Screen: the table of map groups in Section 9.1]*
+
+Now, let us look at the experiments.
+
+We ran all four algorithms on the same thirty maps. There are three groups of ten maps: simple maps with one obstacle, cluttered maps with four obstacles, and maps with narrow passages.
+
+Each algorithm has one fixed configuration, which we chose before the experiment. GCS and PRM-star are randomized, so we ran them with many seeds: thirty seeds per map for GCS, and fifty for PRM-star. The visibility graph and FPP are deterministic, so we repeated them five times, only to measure the time.
+
+Failed runs would also be recorded and counted in the success rate. Our reference is the visibility graph, because it gives the exact shortest path.
+
+## Results
+
+*[Screen: Table 9.1]*
+
+Let us start with path quality. All four algorithms found a path in every run.
+
+One interesting result from our project is that GCS matched the Visibility Graph path length on all 30 benchmark maps.
+
+For PRM-star, the median optimality gaps were approximately 0.26 percent for Simple maps, 0.68 percent for Cluttered maps, and only 0.05 percent for Narrow Passage maps.
 
 The largest observed gap was around 1.47 percent.
 
@@ -334,15 +354,31 @@ But in our generated maps, the shortest routes were actually quite close to a st
 
 So even though we called these environments Narrow Passage maps, they were not necessarily the most difficult cases for PRM-star.
 
-This taught us that the name of a benchmark category does not always reflect the actual difficulty of the planning problem.
+*[Screen: Table 9.2]*
+
+Next, the running time. GCS takes about ten to fifteen milliseconds in total. PRM-star takes about one second, because that is the time budget we gave it.
+
+*[Screen: Table 9.3]*
+
+GCS also gives us a lower bound. However, on every map, this bound was just the straight-line distance from start to goal.
+
+So it was tight when the path was almost straight, but weak on the Cluttered maps, where the median certified gap was about 25 percent.
+
+This means GCS found excellent paths, but its own relaxation was not strong enough to prove that they were optimal.
+
+This is an important distinction between finding a good solution and being able to certify its quality.
+
+*[Screen: Table 8.2]*
 
 We also ran a separate experiment to understand how the PRM-star connection radius affects performance.
 
-We compared three radius factors: 1.0, 1.1, and 1.5 times the theoretical reference value.
+We compared three radius factors: 1.0, 1.1, and 1.5 times the theoretical reference value, on three exploratory maps.
 
-Using the same random seeds on three exploratory maps, we found that a larger radius generally required more collision checking, but it did not consistently produce shorter paths.
+With the largest radius, the algorithm had time for far fewer samples, and the paths were not consistently shorter.
 
 This was a useful result because it showed that increasing connectivity is not always beneficial when computation time is limited.
+
+*[Screen: Section 8.5]*
 
 Another part of our analysis was runtime scaling and profiling.
 
@@ -358,13 +394,13 @@ And for PRM-star, most of the work was spent constructing the roadmap and checki
 
 These observations help explain the differences in running time between the algorithms.
 
+## Limitations and Conclusion
+
 But we also recognize the limitations of our experiments.
 
 Our main benchmark uses relatively small, rectangular environments.
 
 PRM-star has a fixed one-second budget, while the other algorithms run until completion, so a direct speed ranking would not be fair.
-
-We also did not complete every possible evaluation metric, including time to first solution and cost-versus-time curves.
 
 Therefore, our conclusions should be understood within the exact conditions of our experiments.
 
@@ -383,3 +419,16 @@ By implementing and testing these four methods, we were able to connect the theo
 That's the end of our presentation.
 
 Thank you for listening.
+
+## Pronunciation Notes (Toan, not spoken)
+
+| Written | Say |
+| :--- | :--- |
+| PRM\*, A\* | "P-R-M star", "A star" |
+| NP-hard | "N-P hard" |
+| 30.07 | "thirty point zero seven" |
+| 30.47 | "thirty point four seven" |
+| 1.47 % | "one point four seven percent" |
+| Delaunay | "de-lo-NAY" |
+| convex | "KON-veks" |
+| asymptotic | "a-simp-TOT-ik" |
