@@ -10,9 +10,19 @@ Three consecutive speaking parts • Approximately 18–19 minutes total
 
 Estimated speaking time: ~6 minutes | Read naturally, with short pauses.
 
+> *Hiếu: this part is the longer, older version. Your final version is “final script Hieu.docx”, and slides 1–7 follow that file. If you read from here, the slide order is 1, 2, 3, 5, 6, 4, 7.*
+
+> **SLIDE 1: Geometry-Guided Planning in 2D Polygonal Environments**
+>
+> *On screen: project title, team names, drawing of map M04*
+
 Hello everyone. My name is Hieu, and I'm representing Group 6.
 
 Today, our group will present our Advanced Algorithms project, titled Geometry-Guided Planning in 2D Polygonal Environments.
+
+> **SLIDE 2: Find the shortest collision-free path**
+>
+> *On screen: input, robot and goal; drawing of map M02 with the blocked straight line and the shortest path*
 
 In this project, we study a fairly simple question: how can we find the shortest possible path from a starting point to a destination while avoiding obstacles?
 
@@ -24,6 +34,10 @@ For our project, we focus on a two-dimensional environment. We assume that the r
 
 Our main objective is to find a collision-free path with the shortest possible Euclidean length.
 
+> **SLIDE 3: Four algorithms, one planning problem**
+>
+> *On screen: four pictures of map M04, one per algorithm*
+
 We decided to implement and compare four algorithms.
 
 The first is Visibility Graph combined with A-star. The second is Fast Path Planning, or FPP. The third is Graphs of Convex Sets, or GCS. And the final algorithm is Probabilistic Roadmap Star, or PRM-star.
@@ -33,6 +47,10 @@ These algorithms take different approaches to the same planning problem, so comp
 In our group, I was mainly responsible for the Visibility Graph implementation, the experiment environment, and the integration of our work.
 
 Thư worked on FPP and reproduced selected parts of the original research paper, while Toàn implemented GCS and PRM-star and helped build our common benchmark.
+
+> **SLIDE 5: Shortest paths turn only at obstacle corners**
+>
+> *On screen: the three steps; visibility graph of map M04*
 
 Now, let me explain the Visibility Graph algorithm.
 
@@ -60,6 +78,10 @@ This heuristic is admissible because the straight-line distance can never be lon
 
 As a result, A-star can find the shortest path in the visibility graph, and under our geometric assumptions, this gives us the globally shortest path in the environment.
 
+> **SLIDE 6: VG is exact, so it is our baseline**
+>
+> *On screen: O(n³) on the left; the 20 and 21 example on the right*
+
 One important limitation is computational cost.
 
 Our implementation uses a straightforward approach that checks pairs of vertices. In the usual geometric cost model, constructing this graph can take up to O of n cubed time, where n is the number of obstacle vertices.
@@ -71,6 +93,10 @@ Because Visibility Graph provides an optimal path-length reference for our two-d
 For example, if another algorithm produces a path of length 21, while Visibility Graph finds a path of length 20, the optimality gap is 5 percent.
 
 This gives us a consistent way to measure solution quality.
+
+> **SLIDE 4: We tested on 4 hand-made and 30 generated maps**
+>
+> *On screen: the two map groups; bar chart of the 2,700 runs*
 
 Moving on to our experiments, we prepared two groups of environments.
 
@@ -87,6 +113,10 @@ All four algorithms were tested on the same 30 maps.
 In total, we collected 2,700 runs: 150 for Visibility Graph, 150 for FPP, 900 for GCS, and 1,500 for PRM-star.
 
 We measured path success, path length, optimality gap, running time, and other available performance metrics.
+
+> **SLIDE 7: Building the graph dominates the run time**
+>
+> *On screen: bar chart of graph building and A\* search times on M01–M04*
 
 For Visibility Graph, one result worth mentioning is that graph construction takes much longer than the A-star search itself.
 
@@ -106,11 +136,19 @@ I will now hand over to Thu, who will explain our Fast Path Planning implementat
 
 Estimated speaking time: ~6 minutes | Read naturally, with short pauses.
 
+> **SLIDE 8: Fast Path Planning**
+>
+> *On screen: section title and the paper; drawing of map M02*
+
 Thank you, Hieu.
 
 Hello everyone, my name is Thu. In this project, I was mainly responsible for implementing Fast Path Planning, or FPP, and reproducing selected parts of the original research paper.
 
 The paper we studied is called Fast Path Planning Through Large Collections of Safe Boxes, by Marcucci and his co-authors.
+
+> **SLIDE 9: FPP plans through overlapping safe boxes**
+>
+> *On screen: safe boxes on map M02; three key ideas*
 
 Before explaining the implementation, I want to start with the main idea behind FPP.
 
@@ -123,6 +161,10 @@ And because a rectangle is convex, any straight-line segment connecting two poin
 This is a very useful property, because it gives us a simple way to guarantee collision-free movement.
 
 Instead of checking every possible path through the whole environment, we can work with a collection of safe regions and the connections between them.
+
+> **SLIDE 10: Prepare offline, then answer online**
+>
+> *On screen: offline steps, the difference from the paper, online steps*
 
 The FPP algorithm has two main stages: offline preprocessing and online planning.
 
@@ -170,6 +212,10 @@ This is based on a dual optimality condition from the original paper.
 
 Our implementation uses that condition as a heuristic, because we use finite-iteration numerical optimization rather than the exact conic-solver workflow.
 
+> **SLIDE 11: Always safe, but not always shortest**
+>
+> *On screen: FPP path (blue) and VG path (dashed) on map M04; 3 of 4 and +2.36%*
+
 Now, a natural question is: how do we know the final path is safe?
 
 The answer comes from convexity.
@@ -194,6 +240,10 @@ But on the fourth map, M04, FPP produced a path approximately 2.36 percent longe
 
 This was an interesting result because it showed that a collision-free and locally improved path is not necessarily globally optimal.
 
+> **SLIDE 12: FPP matched VG on all 30 benchmark maps**
+>
+> *On screen: bar chart of VG and FPP times; 150 / 150*
+
 For the main 30-map benchmark, FPP performed very well.
 
 All 150 FPP runs were successful, and its path lengths matched the Visibility Graph baseline within numerical tolerance on every map.
@@ -205,6 +255,10 @@ For example, on the Cluttered maps, the median total time was about 3.1 millisec
 On the Narrow Passage maps, FPP took about 2.2 milliseconds, compared with 4.5 milliseconds for Visibility Graph.
 
 These results are specific to our small rectangular maps and our implementations. We do not claim that FPP is always faster.
+
+> **SLIDE 13: We reproduced part of the paper at small scale**
+>
+> *On screen: bar chart for 25, 100 and 400 boxes; what we reproduced and left out*
 
 Another important part of my work was reproducing selected experiments from the original research paper.
 
@@ -236,7 +290,9 @@ Thank you.
 
 Estimated speaking time: ~8–9 minutes | Read naturally, with short pauses.
 
-*[Screen: name and title "GCS, PRM\* and Experimental Results"]*
+> **SLIDE 14: GCS, PRM\* and results**
+>
+> *On screen: section title; triangulation of map M04*
 
 Thank you, Thu.
 
@@ -249,6 +305,10 @@ I also worked on our common benchmark pipeline and the experimental comparison.
 I will first explain the main idea of GCS, then PRM-star, and finally summarize what we learned from comparing all four algorithms.
 
 ## GCS
+
+> **SLIDE 15: GCS optimizes the regions and the path together**
+>
+> *On screen: the three steps; line with the lower and upper bounds*
 
 Let's start with GCS.
 
@@ -276,7 +336,9 @@ Then, we use rounding to select candidate region sequences, and solve a smaller 
 
 The best feasible path gives us an upper bound.
 
-*[Screen: `report/figures/M04_gcs.png`. Point to the blue triangles, then to the red line]*
+> **SLIDE 16: On M04, GCS finds the optimal path**
+>
+> *On screen: triangulation of map M04. Point to the blue triangles, then to the red line*
 
 In this figure, the blue triangles are the chosen sequence, and the red line is the final path.
 
@@ -289,6 +351,10 @@ The difference between them tells us how much uncertainty remains about the opti
 If the two bounds are very close, then we have much stronger evidence of optimality.
 
 ## PRM\*
+
+> **SLIDE 17: PRM\* connects random samples into a roadmap**
+>
+> *On screen: the three steps; chart of the shrinking radius*
 
 Now, let's move to PRM-star.
 
@@ -316,7 +382,9 @@ This is called asymptotic optimality.
 
 However, it does not mean that a finite number of samples will always give the shortest path.
 
-*[Screen: `report/figures/M04_prm_star.png`. Point to the red line]*
+> **SLIDE 18: More samples bring PRM\* closer to the optimum**
+>
+> *On screen: PRM\* roadmap on map M04 with 400 samples; table of path lengths. Point to the red line, then to the table*
 
 This figure uses only four hundred samples, and the path length is 32.
 
@@ -326,7 +394,9 @@ PRM-star has another limitation. If it finds no path, this does not prove that n
 
 ## Experimental Setup
 
-*[Screen: the table of map groups in Section 9.1]*
+> **SLIDE 19: Same 30 maps, one fixed setup per algorithm**
+>
+> *On screen: table of map groups; table of runs per map*
 
 Now, let us look at the experiments.
 
@@ -338,7 +408,9 @@ Failed runs would also be recorded and counted in the success rate. Our referenc
 
 ## Results
 
-*[Screen: Table 9.1]*
+> **SLIDE 20: Every run found a path, and PRM\* came close**
+>
+> *On screen: bar chart of the PRM\* gaps; 30 / 30 and 1.47%*
 
 Let us start with path quality. All four algorithms found a path in every run.
 
@@ -356,11 +428,15 @@ But in our generated maps, the shortest routes were actually quite close to a st
 
 So even though we called these environments Narrow Passage maps, they were not necessarily the most difficult cases for PRM-star.
 
-*[Screen: Table 9.2]*
+> **SLIDE 21: GCS needs 10–15 ms; PRM\* uses its full budget**
+>
+> *On screen: table of running times. Point to the GCS row, then to the PRM\* row*
 
 Next, the running time. GCS takes about ten to fifteen milliseconds in total. PRM-star takes about one second, because that is the time budget we gave it.
 
-*[Screen: Table 9.3]*
+> **SLIDE 22: GCS finds the best path but cannot prove it**
+>
+> *On screen: bar chart of the certified gaps*
 
 GCS also gives us a lower bound. However, on every map, this bound was just the straight-line distance from start to goal.
 
@@ -370,7 +446,9 @@ This means GCS found excellent paths, but its own relaxation was not strong enou
 
 This is an important distinction between finding a good solution and being able to certify its quality.
 
-*[Screen: Table 8.2]*
+> **SLIDE 23: A larger PRM\* radius gave no clear benefit**
+>
+> *On screen: two bar charts: samples and gap for three radius factors*
 
 We also ran a separate experiment to understand how the PRM-star connection radius affects performance.
 
@@ -380,7 +458,9 @@ With the largest radius, the algorithm had time for far fewer samples, and the p
 
 This was a useful result because it showed that increasing connectivity is not always beneficial when computation time is limited.
 
-*[Screen: Section 8.5]*
+> **SLIDE 24: Each algorithm has a different bottleneck**
+>
+> *On screen: bar chart of the largest stage of each algorithm*
 
 Another part of our analysis was runtime scaling and profiling.
 
@@ -397,6 +477,10 @@ And for PRM-star, most of the work was spent constructing the roadmap and checki
 These observations help explain the differences in running time between the algorithms.
 
 ## Limitations and Conclusion
+
+> **SLIDE 25: No single method is best in every situation**
+>
+> *On screen: limits of our experiments, the four methods, "Thank you"*
 
 But we also recognize the limitations of our experiments.
 
