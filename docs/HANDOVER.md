@@ -9,6 +9,72 @@ Related files: `docs/WORKLOG.md` (method, results, full commit list), `docs/REPR
 
 ---
 
+## 0. Current state (2026-12-24): start here
+
+Sections 1–5 below describe the move into the team repo on 22/12 and are partly out of date. This section replaces them where they differ.
+
+There are now **two separate reports**:
+
+| | Team report | Toàn's independent report |
+|---|---|---|
+| Branch | `main` | `toan-e1-results` (this branch; not meant to be merged into `main`) |
+| Format | Markdown, `report/sections/*.md` | LaTeX, `report/main.tex` and `report/sections/*.tex` |
+| Experiments | 30 maps, four methods (`results/benchmark30/`) | E1–E6 on generated maps, three methods: VG + A*, GCS, PRM* |
+| State | Submission due 24/12. PRs #17–#20 are merged | Data for E1–E3 complete, text partly written |
+
+### 0.1 Done for the independent report
+
+| Item | Result | Where |
+|---|---|---|
+| E1, main comparison | 47,775 runs on 273 maps, all ok. GCS with CDT reaches L* on 265/270 maps | `results/e1/REPORT.md`, `RESULTS_PROPOSAL.md`, `runs.jsonl.gz` |
+| E2, scaling | 1,420 runs, all ok, clean tree (`a152256`), idle machine. Slopes: naive VG 2.39, sweep VG 1.93, PRM* build 1.19, GCS solve 1.44 (CDT) and 3.93 (boxes) | `results/e2e3/*.jsonl.gz`, `*_slopes.json`, `prm_fits.json` |
+| E3, profiles | Largest stage: GCS relaxation solve 59–87 %, PRM* segment checks 71–97 %, sweep status structure 71–77 % | `results/e2e3/*_profile.json` |
+| Checks on E2 | No GCS or PRM* path shorter than L*; naive and sweep VG give equal lengths on all 40 maps | – |
+
+`results/e2` and `results/e3` hold the **old development timings**. Use `results/e2e3` instead.
+
+Points to state correctly in the text:
+- GCS on boxes: 80 of 225 E2 runs found no path because the regions were not connected, mostly on coarse grids.
+- MICP on boxes: 9 of 30 runs hit the 60 s limit and 17 were disconnected. The fitted slope 9.32 rests on 4 points: do not quote it.
+- `report/sections/07_results.tex`, E3, paragraph "GCS", and the caption of the E3 figure say that the restriction is among the most expensive stages. **This is no longer true**: the solve takes 81–87 % on the two larger covers, the restriction about 5–7 %.
+- Two GCS figures still carry the label "DEV timings", and the legend of the MICP panel covers some points.
+
+### 0.2 Next steps
+
+The plan is `docs/PLAN_REPORT_RIENG.md` (in Vietnamese). **It is a draft: Toàn has not approved it yet, and nothing in it has been started.**
+
+1. Reduced E4 (PRM* radius factor and k-nearest; VG pruning on/off). About 70 min. Configs and run script not written.
+2. Reduced E5 (exact MICP on the 60 smallest random maps of E1, CDT and HM). About 5 min: a trial on 20 of these runs solved all of them, most in under 2 s, the slowest in 7 s. Config not written.
+3. Regenerate `report/tables/numbers.tex` and the E2/E3 figures. `analysis/numbers_tex.py` still reads `results/e2` and `results/e3`, so its paths must be changed to `results/e2e3` (it also needs the unpacked `gcs.jsonl` and `prm.jsonl`).
+4. Write Results (E1, E4, E5, E6), Setup, Overview, Introduction, Conclusion and Abstract. About 110 `\todoA/B/C` notes remain; A, B and C are roles from the old plan, not people.
+5. Check the proofs and the 5 `UNVERIFIED` references, then compile (never compiled; `pdflatex` is installed, `latexmk` is not).
+
+Open questions for Toàn: what the independent report is for (deadline, page limit), and whether to close PR #15 (`toan-e1-results` → `main`, still open).
+
+Rules while an experiment runs: no edits, commits, branch switches or tests in this folder, and the tree must be clean at the start. Do not run PRM* jobs in parallel, because each run has a fixed time budget of 1 s.
+
+### 0.3 Continuing from `main`
+
+`main` is 34 commits ahead of the point where this branch started (`7205ce8`) and has moved the older work to `archive/`. This file on `main` is `archive/docs/HANDOVER.md`, in its **old version without this section**.
+
+- **Team report:** work on `main` directly. Nothing from this branch is needed.
+- **Independent report:** staying on `toan-e1-results` is simplest, because the LaTeX files and the E2 configs are in their normal places here.
+- **Read one file without switching branch:** `git show toan-e1-results:docs/HANDOVER.md`
+- **Bring this work into a branch made from `main`:** `git switch -c <new-branch> origin/main`, then `git merge toan-e1-results`. A trial merge on 24/12 had no conflicts. The results, `analysis/e1_report.py` and `scripts/run_e2_e3.sh` keep their paths, but these stay in `archive/`:
+
+| On this branch | After merging with `main` |
+|---|---|
+| `report/main.tex`, `report/sections/*.tex`, `report/tables/` | `archive/report-latex/` |
+| `experiments/configs/e2_*.yaml`, `repro_*.yaml` | `archive/experiments/configs/` |
+| `report/figures/e2_*.pdf`, `e3_*.pdf` | `archive/report-figures/` |
+| `docs/HANDOVER.md` | `archive/docs/HANDOVER.md` |
+
+  After such a merge `scripts/run_e2_e3.sh` does not find its configs until its `CFG` path is changed.
+
+The team README on `main` puts E1–E6 out of scope for the team report, so do not copy these numbers into it.
+
+---
+
 ## 1. Decisions for the move (agreed 2026-12-22)
 
 | # | Decision | Why |
